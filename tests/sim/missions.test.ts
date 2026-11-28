@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { loadWorld, nodeLoader } from '../../src/sim/world/load';
 import type { WorldData } from '../../src/sim/world/types';
 import { Sim } from '../../src/sim/Sim';
-import { neutralInput, type InputFrame } from '../../src/sim/input';
+import { neutralInput } from '../../src/sim/input';
 import type { SimEvent } from '../../src/sim/events';
 import { MissionBot } from '../../src/debug/bot';
 
