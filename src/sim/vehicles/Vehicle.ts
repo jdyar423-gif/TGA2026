@@ -35,6 +35,9 @@ export class Vehicle {
   private prevSpeed = 0;
   /** speed (m/s) lost to impacts in the last tick, and seconds since spawn (no crash injuries while settling) */
   impactLoss = 0;
+  /** world velocity at the end of the previous tick (= just before this tick's contacts) */
+  preVx = 0; preVz = 0;
+  private curVx = 0; private curVz = 0;
   age = 0;
   private readonly yaw0Axis = { x: 0, y: 1, z: 0 };
 
@@ -175,6 +178,7 @@ export class Vehicle {
     const accel = (v - this.prevSpeed) / DT;
     // velocity lost in one tick beyond what brakes can do (~1 g) = an impact
     this.impactLoss = Math.max(0, Math.hypot(this.prevSpeed) - Math.hypot(v, lat) - 0.2);
+    this.preVx = this.curVx; this.preVz = this.curVz; this.curVx = lv.x; this.curVz = lv.z;
     this.age += DT;
     this.prevSpeed = v;
     this.speed = v;
@@ -219,7 +223,7 @@ export class Vehicle {
     this.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
     this.color = s.color; this.damage = s.damage;
     this.steer = 0; this.lean = 0; this.pitchVis = 0; this.rollVis = 0; this.speed = 0; this.prevSpeed = 0; this.rpm01 = 0;
-    this.skid = 0; this.lastImpact = 0; this.impactLoss = 0; this.age = 0;
+    this.skid = 0; this.lastImpact = 0; this.impactLoss = 0; this.age = 0; this.preVx = this.preVz = this.curVx = this.curVz = 0;
     this.savePrevPose();
   }
 

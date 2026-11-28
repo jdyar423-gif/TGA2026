@@ -202,16 +202,23 @@ export class MissionSystem implements SimSystem {
   }
 
   /** Objective for the UI receipt. */
-  objective(): { id: string; titleKey: string; key: string; vars?: Record<string, string | number>; target: [number, number] | null; timerS?: number; payout: number; failReason?: string; stepIndex: number; steps: { key: string }[] } | null {
+  objective(): { id: string; titleKey: string; key: string; vars?: Record<string, string | number>; target: [number, number] | null; timerS?: number; payout: number; failReason?: string; stepIndex: number; steps: { key: string; vars?: Record<string, string | number> }[] } | null {
     const run = this.active; if (!run) return null;
     const s = run.def.steps[run.step]; const c = this.ctx();
     return {
       id: run.def.id, titleKey: run.def.titleKey, key: s.objKey, vars: s.vars?.(c), target: s.target ? s.target(c) : null,
       timerS: isNaN(run.deadline) ? undefined : Math.max(0, run.deadline), payout: run.def.reward,
-      failReason: run.failT > 0 ? run.failReason : undefined, stepIndex: run.step, steps: run.def.steps.map((x) => ({ key: x.objKey })),
+      failReason: run.failT > 0 ? run.failReason : undefined, stepIndex: run.step,
+      // every line of the receipt gets its variables (future steps preview their street / shop when already known)
+      steps: run.def.steps.map((x) => ({ key: x.objKey, vars: stepVars(x, c) })),
     };
   }
 
   serialize(): unknown { return { completed: [...this.completed].sort(), progress: Math.round((this.completed.size / this.defs.length) * 100) / 100 }; }
   load(d: unknown): void { const o = d as { completed?: string[] }; this.completed = new Set(o.completed ?? []); this.active = null; }
+}
+
+function stepVars(st: { vars?: (c: MissionCtx) => Record<string, string | number> }, c: MissionCtx): Record<string, string | number> | undefined {
+  if (!st.vars) return undefined;
+  try { return st.vars(c); } catch { return undefined; } // data for a later step may not exist yet
 }

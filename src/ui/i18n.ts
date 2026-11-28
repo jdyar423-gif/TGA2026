@@ -38,7 +38,7 @@ export function t(key: string, vars?: I18nVars, lang: Lang = current): string {
     if (!warned.has(key)) { warned.add(key); if (typeof console !== 'undefined') console.warn(`[i18n] missing key ${key}`); }
     return key;
   }
-  return vars ? interpolate(raw, vars, lang) : raw;
+  return raw.includes('{') ? interpolate(raw, vars ?? {}, lang) : raw;
 }
 
 /** Same key in the other language (bilingual sublabels, like Taipei street signs). */
@@ -49,10 +49,16 @@ export function tOr(key: string | null | undefined, fallback: string, vars?: I18
   return key && (has(key) || has(key, 'zh-TW')) ? t(key, vars) : fallback;
 }
 
+const warnedVars = new Set<string>();
+function warnMissing(s: string, m: string): void {
+  if (warnedVars.has(s)) return; warnedVars.add(s);
+  if (import.meta.env?.DEV) console.warn(`[i18n] missing ${m} in "${s}"`);
+}
+
 export function interpolate(s: string, vars: I18nVars, lang: Lang = current): string {
   return s.replace(/\{(\w+)\}/g, (m, name: string) => {
     const v = vars[name];
-    if (v === undefined) return m;
+    if (v === undefined) { warnMissing(s, m); return '…'; } // never show a raw {placeholder} to the player
     if (typeof v === 'number') return Number.isInteger(v) && Math.abs(v) >= 1000 ? groupInt(v) : String(v);
     return v.startsWith('@') ? t(v.slice(1), undefined, lang) : v;
   });

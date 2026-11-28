@@ -74,7 +74,7 @@ export const MAIN_MISSIONS: MissionDef[] = [
       },
       {
         id: 'deliver', objKey: 'mis.lastorder.obj.deliver', checkpoint: true,
-        vars: (c) => { const [x, z] = pt(c, 'dropoff'); return { street: streetAt(c, x, z), food: Math.round((c.run.data.food as number) * 100) }; },
+        vars: (c) => { const [x, z] = pt(c, 'dropoff'); return { street: streetAt(c, x, z), food: Math.round(((c.run.data.food as number | undefined) ?? 1) * 100) }; },
         target: (c) => pt(c, 'dropoff'),
         // deadline from the real GPS route (one-way streets): an average of ~4.5 m/s incl. red lights, + 30 s
         timeLimit: (c) => {

@@ -61,7 +61,10 @@ export class TrafficSystem implements SimSystem {
   private twoBoxes = new Map<string, WaitBox>();    // `${seg}:${node}`
   private grid = new Map<number, Agent[]>();        // 6 m spatial hash for proximity sensing
   private boxCount = new Map<number, number>();     // lane -> scooters assigned to its box
-  cap = 230;
+  /** agents at time-of-day density 1.0 (the rush-hour peaks reach ~1.15×) */
+  base = 230;
+  /** hard limit on simultaneous agents, whatever the density or settings scale */
+  cap = 260;
   spawnRadius = 330;
   densityScale = 1;
   private spawnAcc = 0;
@@ -176,10 +179,13 @@ export class TrafficSystem implements SimSystem {
     }
   }
 
+  /** Population target for the current hour, never above the hard cap. */
+  target(): number { return Math.min(this.cap, Math.round(this.base * this.densityAt(this.sim.clock.state.hours) * this.densityScale)); }
+
   /** Fill the neighbourhood to the time-of-day target at once (start, teleports, bookmarks). */
   prewarm(): void {
     const pp = this.sim.player.pos;
-    const target = Math.round(this.cap * this.densityAt(this.sim.clock.state.hours) * this.densityScale);
+    const target = this.target();
     for (let k = 0; k < target * 4 && this.agents.length < target; k++) this.trySpawn(pp.x, pp.z, 99, 12);
   }
 
@@ -214,7 +220,7 @@ export class TrafficSystem implements SimSystem {
     this.spawnAcc += DT;
     if (this.spawnAcc > 0.2) {
       this.spawnAcc = 0;
-      const target = Math.round(this.cap * this.densityAt(sim.clock.state.hours) * this.densityScale);
+      const target = this.target();
       for (let i = this.agents.length - 1; i >= 0; i--) {
         const a = this.agents[i];
         if (a.scripted) continue;
@@ -373,7 +379,8 @@ export class TrafficSystem implements SimSystem {
       const ahead = dx * fx + dz * fz, side = Math.abs(dx * fz - dz * fx);
       if (ahead > 0 && ahead < 30 && side < sp.halfW + (pv ? 0.9 : 0.6)) {
         consider(ahead - sp.len / 2 - (pv ? 1.2 : 0.6), pv ? Math.max(0, pv.speed) : 0);
-        if (a.v < 0.5 && ahead < 12) { a.honkT -= DT; if (a.honkT <= 0) { a.honkT = this.sim.rng.range(3, 7); sim.emit({ type: 'horn', source: 'ai', x: a.x, z: a.z, vehicleId: a.id }); } }
+        // stuck behind the player (directly or behind the queue the player holds up) and not just waiting for a red: honk
+        if (a.v < 0.5 && ahead < 20 && !this.redAhead(a, sim)) { a.honkT -= DT; if (a.honkT <= 0) { a.honkT = this.sim.rng.range(3, 7); sim.emit({ type: 'horn', source: 'ai', x: a.x, z: a.z, vehicleId: a.id }); } }
       }
     }
     // parked / abandoned player vehicles (a car left in the lane must block traffic, not be driven through)

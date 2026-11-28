@@ -9,6 +9,7 @@ import { Sim } from '../../src/sim/Sim';
 import { neutralInput } from '../../src/sim/input';
 import type { SimEvent } from '../../src/sim/events';
 import { MissionBot } from '../../src/debug/bot';
+import { TABLES, interpolate } from '../../src/ui/i18n';
 
 const ROOT = resolve(import.meta.dirname, '../..');
 let W: WorldData;
@@ -135,4 +136,28 @@ describe('missions', () => {
     expect(keys.length).toBeGreaterThan(50);
     expect(missing).toEqual([]);
   });
+  it('M1-MIS-007b: receipt lines of every mission resolve all placeholders (no raw {var}, no NaN) in both languages', async () => {
+    const bad: string[] = []; let lines = 0;
+    for (const [id, done] of [['lastOrder', []], ['nightRun', ['lastOrder']], ['temple', ['lastOrder', 'nightRun']]] as [string, string[]][]) {
+      const sim = await makeSim(21, 'ximending');
+      sim.missions.load({ completed: done });
+      const bot = new MissionBot(sim);
+      // teleport next to the start marker (on foot), then walk in like a player
+      const def = sim.missions.defs.find((d) => d.id === id)!; const [sx, sz] = sim.missions.startPos(def);
+      if (def.character !== 'any' && sim.player.active !== def.character) sim.switchCharacter(def.character); // = pressing Q
+      sim.player.teleport(sx + 3, 1, sz, 0);
+      expect(walkToStart(sim, id, bot, 60)).toBe(true);
+      for (let k = 0; k < 30; k++) sim.step(neutralInput());
+      const o = sim.missions.objective()!;
+      o.steps.forEach((st, i) => {
+        const vars = i === o.stepIndex ? o.vars : st.vars;
+        for (const lang of ['zh-TW', 'en'] as const) {
+          const out = interpolate(TABLES[lang][st.key], vars ?? {}, lang); lines++;
+          if (/[{}]|NaN|undefined|…/.test(out)) bad.push(`${id}/${st.key}/${lang}: ${out}`);
+        }
+      });
+    }
+    console.log(`[mis007b] receipt lines checked=${lines} unresolved=${bad.length ? bad.join(' | ') : 'none'}`);
+    expect(bad).toEqual([]);
+  }, 200000);
 });

@@ -3,7 +3,7 @@ import { loadWorld, nodeLoader } from '../../src/sim/world/load';
 import { Sim } from '../../src/sim/Sim';
 import { MissionBot } from '../../src/debug/bot';
 const W = await loadWorld(nodeLoader(join('/home/user', 'public')));
-const sim = await Sim.create({ seed: 31, world: W, startTime: 21, weather: 'clear', spawn: 'ximending' });
+const sim = await Sim.create({ seed: Number(process.argv[2] ?? 21), world: W, startTime: 21, weather: 'clear', spawn: 'ximending' });
 sim.clock.weatherLocked = true; sim.peds.prewarm(); sim.traffic.prewarm();
 const bot = new MissionBot(sim);
 for (let i = 0; i < 120 * 60 && !sim.missions.active; i++) sim.step(bot.toStart('lastOrder'));

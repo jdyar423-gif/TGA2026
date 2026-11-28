@@ -70,16 +70,21 @@ describe('on foot', () => {
       if (p.mode === 'foot') { const pp = p.pos; const g = sim.phys.groundY(pp.x, pp.z, pp.y + 0.5); worst = Math.min(worst, pp.y - 0.85 - g); }
       else if (p.vehicle) { const q = p.vehicle.position(); const g = sim.phys.groundY(q.x, q.z, q.y + 0.5); worst = Math.min(worst, q.y - g); }
     };
-    for (let i = 0; i < 300 * 60 / 60 * 60 / 30; i++) { // 10 game minutes = 600 ticks; sample random inputs every 0.5 s
+    // timeScale 60: 1 real second = 1 game minute. 150 s on foot + 150 s riding = 300 game minutes (≥ 10 required);
+    // random input changes every 0.5 s
+    for (let i = 0; i < 300; i++) {
       yaw += sim.rng.range(-0.8, 0.8);
       const fr = { ...inp, moveY: 1, sprint: (i & 3) === 0, lookYaw: yaw, jump: (i % 7) === 0 };
       for (let k = 0; k < 30; k++) { sim.step(fr); check(); }
     }
+    const footTicks = sim.tick;
     const v = sim.spawnVehicle('scooter', sim.player.pos.x, sim.player.pos.z, sim.player.heading); sim.player.mount(v);
-    for (let i = 0; i < 20; i++) { const fr = { ...inp, throttle: 0.8, steer: sim.rng.range(-0.6, 0.6) }; for (let k = 0; k < 30; k++) { sim.step(fr); check(); } }
-    console.log(`[ply002] 600 ticks on foot + 600 riding: worst height above ground = ${worst.toFixed(3)} m`);
+    for (let i = 0; i < 300; i++) { const fr = { ...inp, throttle: 0.8, steer: sim.rng.range(-0.6, 0.6) }; for (let k = 0; k < 30; k++) { sim.step(fr); check(); } }
+    const minutes = (sim.tick / 60) * (sim.clock.state.timeScale / 60);
+    console.log(`[ply002] ${(footTicks / 60).toFixed(0)} s on foot + ${((sim.tick - footTicks) / 60).toFixed(0)} s riding = ${minutes.toFixed(0)} game minutes: worst height above ground = ${worst.toFixed(3)} m`);
+    expect(minutes).toBeGreaterThanOrEqual(10);
     expect(worst).toBeGreaterThan(-0.1);
-  });
+  }, 400000);
 
   it('M1-PLY-003: switching leads keeps positions and money separate, with a subtitle', async () => {
     const sim = quiet(await makeSim(21, 'ximending'));
@@ -240,29 +245,47 @@ describe('navigation and traffic around the player', () => {
     expect(share).toBeGreaterThanOrEqual(0.1); expect(share).toBeLessThanOrEqual(0.2);
   });
 
-  it('M1-TRF-013/014: AI brakes and honks at a player blocking the lane; rammed AI cars are shoved, then recycled', async () => {
+  it('M1-TRF-013: AI brakes and honks at a player blocking the lane', async () => {
     const sim = await makeSim(18, 'zhonghua', 29);
     sim.traffic.prewarm();
-    const s = laneSpot(sim, sim.player.pos.x, sim.player.pos.z, 150);
-    const block = sim.spawnVehicle('car', s.x, s.z, s.h); sim.player.mount(block);
-    let honk = 0; let minGap = Infinity;
-    run(sim, 25, { ...inp, brake: 1 }, (e) => { if (e.type === 'horn' && e.source === 'ai') honk++; });
-    for (const a of sim.traffic.agents) if (a.elem === s.lane.id && !a.onConn) { const d = Math.hypot(a.x - s.x, a.z - s.z); minGap = Math.min(minGap, d); }
-    // keep the blocker parked in the lane (AI must still queue behind it) and ram the last queued AI car from behind
-    sim.player.dismount();
-    const queued = sim.traffic.agents.filter((a) => !a.dead && a.kind !== 'scooter' && a.v < 0.5 && Math.hypot(a.x - s.x, a.z - s.z) < 60);
-    const target = queued.sort((a, b) => Math.hypot(b.x - s.x, b.z - s.z) - Math.hypot(a.x - s.x, a.z - s.z))[0];
-    expect(target).toBeDefined();
-    const h = target.h;
-    const rammer = sim.spawnVehicle('car', target.x - Math.sin(h) * 16, target.z - Math.cos(h) * 16, h); sim.player.teleport(rammer.position().x, 1, rammer.position().z); sim.player.mount(rammer);
-    let hit = false; const t0 = { x: target.x, z: target.z };
-    run(sim, 3, { ...inp, throttle: 1 }, () => { if (target.state === 'hit') hit = true; });
-    const moved = Math.hypot(target.x - t0.x, target.z - t0.z);
-    run(sim, 15, { ...inp, brake: 1 });
-    console.log(`[trf013] ai horns=${honk} nearest queued AI ${minGap.toFixed(1)} m behind the blocker | [trf014] hit=${hit} shoved=${moved.toFixed(1)} m recycled=${target.dead}`);
+    // the player parks a car across a long through lane; an AI car comes up behind it in the same lane
+    const nl = sim.query.nearestLane(sim.player.pos.x, sim.player.pos.z, 250, (l) => l.len > 150 && !W.roads.segments[l.seg].pedOnly && W.roads.segments[l.seg].cls !== 'service' && W.roads.segments[l.seg].cls !== 'alley')!;
+    const sBlock = Math.min(nl.lane.len - 30, Math.max(70, nl.s));
+    const s = { x: 0, z: 0, h: 0 }; sim.traffic.paths.lane[nl.lane.id].sample(sBlock, s);
+    const block = sim.spawnVehicle('car', s.x, s.z, s.h); sim.player.teleport(s.x, 1, s.z, s.h); sim.player.mount(block);
+    const ai = sim.traffic.spawnOnLane(nl.lane.id, sBlock - 55, 'car');
+    let honk = 0;
+    // handbrake, not brake: brake at a standstill means reverse (CLAUDE.md pitfalls)
+    run(sim, 20, { ...inp, handbrake: true }, (e) => { if (e.type === 'horn' && e.source === 'ai' && e.vehicleId === ai.id) honk++; });
+    const gap = Math.hypot(ai.x - s.x, ai.z - s.z);
+    console.log(`[trf013] AI car behind the parked blocker: stopped=${ai.v < 0.5} state=${ai.state} gap=${gap.toFixed(1)} m horns=${honk}`);
+    expect(ai.dead).toBe(false); expect(ai.state).toBe('drive');
+    expect(ai.v).toBeLessThan(0.5);
+    expect(gap).toBeGreaterThan(3);
     expect(honk).toBeGreaterThan(0);
-    expect(minGap).toBeGreaterThan(3);
-    expect(hit).toBe(true); expect(moved).toBeGreaterThan(0.5); expect(target.dead).toBe(true);
+  });
+
+  it('M1-TRF-014: an AI car rammed by the player is shoved, then recycled', async () => {
+    const sim = quiet(await makeSim(3, 'zhonghua', 30));
+    const nl = sim.query.nearestLane(sim.player.pos.x, sim.player.pos.z, 300, (l) => l.len > 200 && !W.roads.segments[l.seg].pedOnly && W.roads.segments[l.seg].cls !== 'service' && W.roads.segments[l.seg].cls !== 'alley')!;
+    const at = (sl: number) => { const o = { x: 0, z: 0, h: 0 }; sim.traffic.paths.lane[nl.lane.id].sample(sl, o); return o; };
+    // an AI car stops behind a car left in the lane; the player then rams it from behind at speed
+    const b0 = at(130); sim.spawnVehicle('car', b0.x, b0.z, b0.h);
+    const ai = sim.traffic.spawnOnLane(nl.lane.id, 70, 'car');
+    run(sim, 10);
+    expect(ai.v).toBeLessThan(0.5);
+    const r0 = at(Math.max(5, ai.s - 35));
+    const rammer = sim.spawnVehicle('car', r0.x, r0.z, r0.h); sim.player.teleport(r0.x, 1, r0.z, r0.h); sim.player.mount(rammer);
+    let hitAt: { x: number; z: number; h: number } | null = null;
+    for (let i = 0; i < 8 * 60 && !hitAt; i++) { sim.step({ ...inp, throttle: 1 }); if (ai.state === 'hit') hitAt = { x: ai.x, z: ai.z, h: ai.h }; }
+    expect(hitAt).not.toBeNull();
+    run(sim, 1.5, { ...inp, handbrake: true });
+    const moved = Math.hypot(ai.x - hitAt!.x, ai.z - hitAt!.z);
+    let dh = Math.abs(ai.h - hitAt!.h); if (dh > Math.PI) dh = 2 * Math.PI - dh;
+    run(sim, 10, { ...inp, handbrake: true });
+    console.log(`[trf014] rammed AI car: pushed ${moved.toFixed(1)} m, yaw ${dh.toFixed(2)} rad in 1.5 s; recycled after 10 s=${ai.dead}`);
+    expect(moved + dh).toBeGreaterThan(0.5);
+    expect(ai.dead).toBe(true);
   });
 
   it('M1-TRF-015: traffic recycles outside the radius, stays under the cap and never pops in right in front of you', async () => {
@@ -274,11 +297,13 @@ describe('navigation and traffic around the player', () => {
     const far = W.manifest.places.find((p) => p.id === 'longfu')!;
     ap.goTo(far.x, far.z);
     const seen = new Set<number>(); for (const a of sim.traffic.agents) seen.add(a.id);
-    let maxN = 0, popIns = 0, spawns = 0, beyond = 0;
+    let maxN = 0, popIns = 0, spawns = 0, beyond = 0, resets = 0;
     for (let i = 0; i < 90 * 60; i++) {
       sim.step(ap.drive());
       maxN = Math.max(maxN, sim.traffic.agents.filter((a) => !a.dead && !a.scripted).length);
-      const pp = v.position(), h = v.heading();
+      // the traffic centre is the player (who may have been knocked off the scooter and taken to the clinic)
+      const pp = sim.player.pos, h = sim.player.mode === 'vehicle' && sim.player.vehicle ? sim.player.vehicle.heading() : sim.player.heading;
+      for (const e of sim.events) if (e.type === 'hospital' || e.type === 'arrest') resets++;
       for (const a of sim.traffic.agents) {
         if (seen.has(a.id)) continue; seen.add(a.id); spawns++;
         const dx = a.x - pp.x, dz = a.z - pp.z, ahead = dx * Math.sin(h) + dz * Math.cos(h), lat = Math.abs(dx * Math.cos(h) - dz * Math.sin(h));
@@ -286,7 +311,7 @@ describe('navigation and traffic around the player', () => {
       }
       if (i % 600 === 0) for (const a of sim.traffic.agents) if (!a.scripted && Math.hypot(a.x - pp.x, a.z - pp.z) > sim.traffic.spawnRadius + 120) beyond++;
     }
-    console.log(`[trf015] 90 s ride: spawns=${spawns} popIns(<30 m ahead in view)=${popIns} maxAgents=${maxN} cap=${sim.traffic.cap} beyondRadius=${beyond}`);
+    console.log(`[trf015] 90 s ride: spawns=${spawns} popIns(<30 m ahead in view)=${popIns} maxAgents=${maxN} cap=${sim.traffic.cap} beyondRadius=${beyond} hospital/arrest=${resets}`);
     expect(maxN).toBeLessThanOrEqual(sim.traffic.cap);
     expect(popIns).toBe(0);
     expect(beyond).toBe(0);

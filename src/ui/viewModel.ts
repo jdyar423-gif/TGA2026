@@ -182,7 +182,7 @@ export function buildUIView(game: Game): UIView {
   if (mo) {
     objective = {
       id: mo.id, titleKey: mo.titleKey,
-      lines: mo.steps.map((st, i) => ({ key: st.key, vars: i === mo.stepIndex ? mo.vars : undefined, state: i < mo.stepIndex ? 'done' as const : i === mo.stepIndex ? 'active' as const : 'todo' as const })),
+      lines: mo.steps.map((st, i) => ({ key: st.key, vars: i === mo.stepIndex ? mo.vars : st.vars, state: i < mo.stepIndex ? 'done' as const : i === mo.stepIndex ? 'active' as const : 'todo' as const })),
       timerS: mo.timerS, payout: mo.payout, target: mo.target ?? undefined,
     };
     if (mo.failReason) objective.lines.unshift({ key: 'toast.missionFailed', vars: { reason: `@${mo.failReason}` }, state: 'active' });

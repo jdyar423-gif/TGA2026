@@ -181,9 +181,9 @@ export class Sim {
         const pv = this.player.vehicle;
         if (pv && (pv.collider.handle === h1 || pv.collider.handle === h2)) {
           const f = ev.totalForceMagnitude();
-          const lv = pv.body.linvel();
           if (f > pv.def.mass * 9.81 * 3) {
-            this.traffic.onImpact(ag, lv.x * 0.7, lv.z * 0.7, f);
+            // push with the pre-impact velocity: by the time the contact is reported the solver has already stopped us
+            this.traffic.onImpact(ag, pv.preVx * 0.7, pv.preVz * 0.7, f);
             pv.damage = Math.min(1, pv.damage + Math.min(0.2, f / (pv.def.mass * 2000)));
             const p = pv.position();
             const force = Math.min(1, f / (pv.def.mass * 400));
