@@ -1,0 +1,258 @@
+// Buildings: OSM footprints + Taipei SHP floors + procedural infill of empty frontage (ADR-011).
+import type { OsmData } from './sources';
+import { wayRing, relationOuterRings } from './sources';
+import type { TpeBuilding } from './sources';
+import type { P2 } from '../../src/core/geom';
+import { centroid, pointInPolygon, signedArea, polygonBounds, offsetPolyline, polylineLength, samplePolyline, distPointSeg } from '../../src/core/geom';
+import type { Building, BuildingStyle, RoadSegment } from '../../src/sim/world/types';
+import { Rng } from '../../src/core/rng';
+import { hashString } from '../../src/core/math';
+
+export const FLOOR_H = 3.1;
+export const GROUND_H = 3.8;
+export const ARCADE_DEPTH = 3.4;
+
+const TILE_COLORS = [0xd8cfc0, 0xb9c4b4, 0xc9a9a0, 0xaebccb, 0x8a6d5a, 0xe6e3dc, 0xa86450, 0xd9c99a, 0x9a9a96, 0xc7bba4, 0xb3a28e, 0xd2c6b6, 0x9fb2a8, 0xc4b2a7];
+
+export interface Raster { w: number; h: number; ox: number; oz: number; cell: number; data: Uint8Array }
+export const R_FREE = 0, R_ROAD = 1, R_BUILDING = 2, R_OPEN = 3;
+
+export function makeRaster(bounds: { minX: number; minZ: number; maxX: number; maxZ: number }, cell = 1): Raster {
+  const w = Math.ceil((bounds.maxX - bounds.minX) / cell) + 1, h = Math.ceil((bounds.maxZ - bounds.minZ) / cell) + 1;
+  return { w, h, ox: bounds.minX, oz: bounds.minZ, cell, data: new Uint8Array(w * h) };
+}
+
+export function rasterPoly(r: Raster, poly: readonly P2[], value: number, onlyIfFree = false): void {
+  const b = polygonBounds(poly);
+  const z0 = Math.max(0, Math.floor((b.minZ - r.oz) / r.cell)), z1 = Math.min(r.h - 1, Math.ceil((b.maxZ - r.oz) / r.cell));
+  for (let zi = z0; zi <= z1; zi++) {
+    const z = r.oz + (zi + 0.5) * r.cell;
+    const xs: number[] = [];
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const a = poly[i], c = poly[j];
+      if ((a[1] > z) !== (c[1] > z)) xs.push(a[0] + ((z - a[1]) * (c[0] - a[0])) / (c[1] - a[1]));
+    }
+    xs.sort((p, q) => p - q);
+    for (let k = 0; k + 1 < xs.length; k += 2) {
+      const x0 = Math.max(0, Math.floor((xs[k] - r.ox) / r.cell)), x1 = Math.min(r.w - 1, Math.floor((xs[k + 1] - r.ox) / r.cell));
+      for (let xi = x0; xi <= x1; xi++) { const idx = zi * r.w + xi; if (!onlyIfFree || r.data[idx] === R_FREE) r.data[idx] = value; }
+    }
+  }
+}
+
+function freeFraction(r: Raster, poly: readonly P2[]): number {
+  const b = polygonBounds(poly);
+  let tot = 0, free = 0;
+  for (let z = b.minZ + 0.5; z < b.maxZ; z += r.cell) for (let x = b.minX + 0.5; x < b.maxX; x += r.cell) {
+    if (!pointInPolygon(x, z, poly)) continue;
+    tot++;
+    const xi = Math.floor((x - r.ox) / r.cell), zi = Math.floor((z - r.oz) / r.cell);
+    if (xi < 0 || zi < 0 || xi >= r.w || zi >= r.h) continue;
+    if (r.data[zi * r.w + xi] === R_FREE) free++;
+  }
+  return tot ? free / tot : 0;
+}
+
+/** Segment spatial index (20 m grid) for nearest-road queries. */
+export class SegIndex {
+  private grid = new Map<string, number[]>();
+  constructor(private segs: RoadSegment[], private cell = 20) {
+    for (const s of segs) for (let i = 0; i < s.pts.length - 1; i++) {
+      const a = s.pts[i], b = s.pts[i + 1];
+      const minX = Math.min(a[0], b[0]) - 30, maxX = Math.max(a[0], b[0]) + 30, minZ = Math.min(a[1], b[1]) - 30, maxZ = Math.max(a[1], b[1]) + 30;
+      for (let gx = Math.floor(minX / cell); gx <= Math.floor(maxX / cell); gx++) for (let gz = Math.floor(minZ / cell); gz <= Math.floor(maxZ / cell); gz++) {
+        const k = `${gx},${gz}`; const l = this.grid.get(k) ?? []; if (l[l.length - 1] !== s.id * 1000 + i) l.push(s.id * 1000 + i); this.grid.set(k, l);
+      }
+    }
+  }
+  nearest(x: number, z: number, filter?: (s: RoadSegment) => boolean): { seg: RoadSegment; d: number; tx: number; tz: number; px: number; pz: number } | null {
+    const l = this.grid.get(`${Math.floor(x / this.cell)},${Math.floor(z / this.cell)}`);
+    if (!l) return null;
+    let best: { seg: RoadSegment; d: number; tx: number; tz: number; px: number; pz: number } | null = null;
+    for (const code of l) {
+      const s = this.segs[Math.floor(code / 1000)], i = code % 1000;
+      if (filter && !filter(s)) continue;
+      const a = s.pts[i], b = s.pts[i + 1];
+      const r = distPointSeg(x, z, a[0], a[1], b[0], b[1]);
+      if (!best || r.d < best.d) { const l2 = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; best = { seg: s, d: r.d, tx: (b[0] - a[0]) / l2, tz: (b[1] - a[1]) / l2, px: r.x, pz: r.z }; }
+    }
+    return best;
+  }
+}
+
+function floorsToHeight(f: number): number { return f <= 1 ? 4.2 : GROUND_H + (f - 1) * FLOOR_H; }
+
+function estimateFloors(tags: Record<string, string>, area: number, rng: Rng): number {
+  const lv = Number(tags['building:levels']);
+  if (lv > 0) return Math.min(40, Math.round(lv));
+  const h = Number(tags.height);
+  if (h > 0) return Math.max(1, Math.round((h - GROUND_H) / FLOOR_H) + 1);
+  const b = tags.building;
+  if (b === 'house' || b === 'detached' || b === 'terrace') return rng.int(2, 4);
+  if (b === 'apartments' || b === 'residential') return rng.int(4, 7);
+  if (b === 'roof' || b === 'shed' || b === 'kiosk' || b === 'toilets' || b === 'garage') return 1;
+  if (area < 60) return rng.int(2, 4);
+  if (area < 400) return rng.weighted([3, 4, 5, 6, 7], [1, 3, 4, 3, 2]);
+  return rng.int(5, 8);
+}
+
+export interface BuildingBuild { buildings: Building[]; report: Record<string, number> }
+
+export function buildBuildings(
+  osm: OsmData, tpe: TpeBuilding[], segs: RoadSegment[], segIndex: SegIndex,
+  bounds: { minX: number; minZ: number; maxX: number; maxZ: number }, raster: Raster,
+): BuildingBuild {
+  const report: Record<string, number> = {};
+  const rng = new Rng(20261128);
+  const inArea = (p: P2) => p[0] > bounds.minX - 100 && p[0] < bounds.maxX + 100 && p[1] > bounds.minZ - 100 && p[1] < bounds.maxZ + 100;
+  const out: Building[] = [];
+  interface Cand { ring: P2[]; tags: Record<string, string>; src: 'osm' | 'tpe' }
+  const cands: Cand[] = [];
+  for (const w of osm.ways.values()) {
+    if (!w.tags.building || w.tags.building === 'no') continue;
+    if (Number(w.tags.layer ?? 0) < 0 || w.tags.building === 'roof' && !w.tags.name) continue;
+    const ring = wayRing(osm, w); if (!ring) continue;
+    if (!inArea(centroid(ring))) continue;
+    cands.push({ ring, tags: w.tags, src: 'osm' });
+  }
+  for (const r of osm.rels.values()) {
+    if (!r.tags.building || r.tags.type !== 'multipolygon') continue;
+    for (const ring of relationOuterRings(osm, r)) if (inArea(centroid(ring))) cands.push({ ring, tags: r.tags, src: 'osm' });
+  }
+  report.osmBuildings = cands.length;
+  // SHP: override floors where overlapping, else add
+  let shpOverride = 0, shpAdded = 0;
+  for (const t of tpe) {
+    const c = centroid(t.ring);
+    const hit = cands.find((k) => k.src === 'osm' && pointInPolygon(c[0], c[1], k.ring));
+    if (hit) {
+      if (t.floors > 0) { hit.tags = { ...hit.tags, 'building:levels': String(t.floors), _tpe: '1' }; shpOverride++; }
+    } else if (t.floors > 0 && !cands.some((k) => { const kc = centroid(k.ring); return pointInPolygon(kc[0], kc[1], t.ring); })) {
+      cands.push({ ring: t.ring, tags: { building: 'yes', 'building:levels': String(t.floors) }, src: 'tpe' }); shpAdded++;
+    }
+  }
+  report.shpOverride = shpOverride; report.shpAdded = shpAdded;
+
+  for (const c of cands) {
+    const area = signedArea(c.ring);
+    if (area < 6) continue;
+    const seed = hashString(c.ring.map((p) => p.join(',')).join(';').slice(0, 64));
+    const r2 = new Rng(seed);
+    const floors = estimateFloors(c.tags, area, r2);
+    out.push(makeBuilding(out.length, c.ring, floors, c.tags, c.src, seed));
+    rasterPoly(raster, c.ring, R_BUILDING);
+  }
+  report.fromData = out.length;
+
+  // infill along street frontage
+  let infill = 0;
+  for (const s of segs) {
+    if (s.cls === 'trunk' || s.cls === 'service') continue;
+    for (const side of [-1, 1]) {
+      const front = s.width / 2 + s.sidewalk + (s.pedOnly ? 0.2 : 0.4);
+      const line = offsetPolyline(s.pts, side * front);
+      const L = polylineLength(line);
+      let pos = 6;
+      while (pos < L - 6) {
+        const lotW = rng.weighted([4, 5, 6, 7, 8, 10], [2, 3, 3, 2, 2, 1]);
+        if (pos + lotW > L - 4) break;
+        const a = samplePolyline(line, pos), b = samplePolyline(line, pos + lotW);
+        // outward = away from road: right normal * side
+        const tx = b.x - a.x, tz = b.z - a.z; const tl = Math.hypot(tx, tz) || 1;
+        const nx = (-tz / tl) * side, nz = (tx / tl) * side;
+        let placed = false;
+        for (const depth of [rng.range(12, 18), 10, 7]) {
+          const ring: P2[] = [[a.x, a.z], [b.x, b.z], [b.x + nx * depth, b.z + nz * depth], [a.x + nx * depth, a.z + nz * depth]];
+          const pos2 = signedArea(ring) < 0 ? ring.slice().reverse() : ring;
+          const ctr = centroid(pos2);
+          if (ctr[0] < bounds.minX - 90 || ctr[0] > bounds.maxX + 90 || ctr[1] < bounds.minZ - 90 || ctr[1] > bounds.maxZ + 90) break;
+          if (freeFraction(raster, pos2) > 0.92) {
+            const seed = hashString(`infill:${s.id}:${side}:${Math.round(pos)}`);
+            const r2 = new Rng(seed);
+            const floors = s.cls === 'alley' ? r2.weighted([2, 3, 4, 5], [2, 3, 3, 2]) : r2.weighted([2, 3, 4, 5, 6, 7, 12], [1, 2, 4, 5, 3, 2, 0.4]);
+            out.push(makeBuilding(out.length, pos2, floors, { building: 'yes', _infill: '1' }, 'infill', seed));
+            rasterPoly(raster, pos2, R_BUILDING);
+            infill++; placed = true; break;
+          }
+        }
+        pos += placed ? lotW : 2;
+      }
+    }
+  }
+  report.infill = infill;
+
+  // interior fill: Taipei blocks are solid; fill free block interiors with rows of 4–6 floor walk-ups
+  let interior = 0;
+  for (let z = bounds.minZ - 60; z < bounds.maxZ + 60; z += 7) {
+    for (let x = bounds.minX - 60; x < bounds.maxX + 60; x += 7) {
+      const xi = Math.floor((x - raster.ox) / raster.cell), zi = Math.floor((z - raster.oz) / raster.cell);
+      if (xi < 0 || zi < 0 || xi >= raster.w || zi >= raster.h || raster.data[zi * raster.w + xi] !== 0) continue;
+      const near = segIndex.nearest(x, z);
+      if (!near || near.d > 120) continue;
+      const tx = near.tx, tz = near.tz, nx = -tz, nz = tx;
+      const seed = hashString(`interior:${Math.round(x)}:${Math.round(z)}`);
+      const r2 = new Rng(seed);
+      const w = r2.range(6, 10), d = r2.range(8, 14);
+      const ring: P2[] = [[x, z], [x + tx * w, z + tz * w], [x + tx * w + nx * d, z + tz * w + nz * d], [x + nx * d, z + nz * d]];
+      const pos2 = signedArea(ring) < 0 ? ring.slice().reverse() : ring;
+      if (freeFraction(raster, pos2) < 0.97) continue;
+      out.push(makeBuilding(out.length, pos2, r2.weighted([3, 4, 5, 6], [2, 4, 4, 2]), { building: 'yes', _infill: '1' }, 'infill', seed));
+      rasterPoly(raster, pos2, R_BUILDING);
+      interior++;
+    }
+  }
+  report.interior = interior;
+
+  // fronts & arcades
+  for (const b of out) {
+    const front: number[] = [], arcade: number[] = [];
+    for (let i = 0; i < b.poly.length; i++) {
+      const p = b.poly[i], q = b.poly[(i + 1) % b.poly.length];
+      const el = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      if (el < 2.5) continue;
+      const mx = (p[0] + q[0]) / 2, mz = (p[1] + q[1]) / 2;
+      // outward normal (dz,-dx)
+      const nx = (q[1] - p[1]) / el, nz = -(q[0] - p[0]) / el;
+      const near = segIndex.nearest(mx + nx * 2, mz + nz * 2, (s) => s.cls !== 'trunk');
+      if (!near) continue;
+      const reach = near.seg.width / 2 + near.seg.sidewalk + 6;
+      if (near.d > reach) continue;
+      // must face the road: normal points toward the road
+      const tox = near.px - mx, toz = near.pz - mz; const tl = Math.hypot(tox, toz) || 1;
+      if ((tox * nx + toz * nz) / tl < 0.55) continue;
+      front.push(i);
+      if (near.seg.arcade && b.floors >= 2 && (b.style === 'apartment70' || b.style === 'apartment90' || b.style === 'shophouse' || b.style === 'tower') && el >= 3) arcade.push(i);
+    }
+    b.front = front; b.arcade = arcade;
+  }
+  report.total = out.length;
+  report.withArcade = out.filter((b) => b.arcade.length).length;
+  report.medianFloors = [...out].sort((a, b) => a.floors - b.floors)[Math.floor(out.length / 2)]?.floors ?? 0;
+  return { buildings: out, report };
+}
+
+function makeBuilding(id: number, ring: P2[], floors: number, tags: Record<string, string>, src: Building['src'], seed: number): Building {
+  const rng = new Rng(seed);
+  const name = tags.name;
+  let style: BuildingStyle;
+  let landmark: string | undefined;
+  const rel = tags.religion ?? '';
+  if (name && /西門紅樓/.test(name)) { style = 'octagon'; landmark = 'octagon'; }
+  else if (name && /龍山寺/.test(name) && tags.amenity === 'place_of_worship') { style = 'temple'; landmark = 'longfu'; }
+  else if ((tags.amenity === 'place_of_worship' || tags.building === 'temple') && !/christian/.test(rel)) style = 'temple';
+  else if (tags.historic || /剝皮寮|老街/.test(name ?? '')) style = 'redbrick';
+  else if (tags.amenity === 'school' || tags.building === 'school') style = 'school';
+  else if (tags.amenity === 'marketplace' || tags.building === 'retail' && floors <= 2) style = 'market';
+  else if (floors <= 1) style = 'shed';
+  else if (floors <= 3) style = 'shophouse';
+  else if (floors >= 10) style = (tags.building === 'commercial' || tags.building === 'office') && rng.chance(0.4) ? 'glass' : 'tower';
+  else style = rng.chance(0.58) ? 'apartment70' : 'apartment90';
+  const h = style === 'temple' ? Math.max(8, Math.min(14, floors * 4.5)) : style === 'octagon' ? 11 : floorsToHeight(floors);
+  const roof: Building['roof'] = style === 'temple' ? 'temple' : style === 'octagon' || style === 'redbrick' ? 'pitched'
+    : (style === 'apartment70' || style === 'apartment90') && floors <= 7 && rng.chance(0.72) ? 'addon' : 'flat';
+  const color = style === 'redbrick' || style === 'octagon' ? 0xa4523c : style === 'temple' ? 0xb84a32 : TILE_COLORS[rng.int(0, TILE_COLORS.length - 1)];
+  const b: Building = { id, poly: ring.map((p) => [Math.round(p[0] * 100) / 100, Math.round(p[1] * 100) / 100] as P2), h: Math.round(h * 10) / 10, floors, style, arcade: [], front: [], roof, src, seed, color };
+  if (name) b.name = name;
+  if (landmark) b.landmark = landmark;
+  return b;
+}
