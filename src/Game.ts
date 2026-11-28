@@ -222,7 +222,7 @@ export class Game {
       this.sim.traffic.prewarm();
       return true;
     }
-    const r = b.scene ? this.sceneCamera(b) : b.arcade ? resolveArcade(b, this.world.manifest.places, (x, z, rr) => this.sim.query.buildingsNear(x, z, rr)) : resolveBookmark(b, this.world.manifest.places);
+    const r = b.scene && b.scene !== 'peds' ? this.sceneCamera(b) : b.arcade ? resolveArcade(b, this.world.manifest.places, (x, z, rr) => this.sim.query.buildingsNear(x, z, rr)) : resolveBookmark(b, this.world.manifest.places);
     if (!r) return false;
     const pl = this.world.manifest.places.find((p) => p.id === b.place)!;
     // put the player a few metres in front of the camera, walking into the shot (visible, never inside the lens)
@@ -241,6 +241,7 @@ export class Game {
     this.sim.peds.prewarm();
     this.sim.traffic.prewarm();
     if (b.scene && this.staged) this.stageScene(this.staged);
+    if (b.scene === 'peds') this.stagePeds(r);
     return true;
   }
 
@@ -305,7 +306,7 @@ export class Game {
     const nl = this.sim.query.nearestLane(pl.x, pl.z, 120, (l) => { const sg = net.segments[l.seg]; return !sg.pedOnly && MAIN.has(sg.cls) && l.len > 70; });
     if (!nl) return null;
     // smallest nearest the camera (it stands ahead of the line looking back), so nothing hides behind the bus or the truck
-    const kinds: AgentKind[] = b.scene === 'police' ? ['police', 'policeScooter', 'police'] : ['garbageTruck', 'bus', 'police', 'taxi', 'car', 'policeScooter', 'scooter'];
+    const kinds: AgentKind[] = b.scene === 'police' ? ['police', 'policeScooter', 'police'] : ['bus', 'garbageTruck', 'police', 'taxi', 'car', 'policeScooter', 'scooter'];
     const at: number[] = [];
     let s = 0;
     kinds.forEach((k, i) => { if (i) s += AGENT_SPECS[kinds[i - 1]].len / 2 + 2.2 + AGENT_SPECS[k].len / 2; at.push(s); });
@@ -321,11 +322,21 @@ export class Game {
     return { pos: clear(target[0], 1.2, target[2], head.x + lx * 1.2, b.scene === 'police' ? 5.0 : 7.0, head.z + lz * 1.2), target };
   }
 
+  /** Pose review (M1-REN-002): of the people ahead of the camera, three hold their phones up to film and two have just
+   *  been bumped over (they lie there for the shot, then get up as usual); the rest walk, stand and shelter. */
+  private stagePeds(r: { pos: [number, number, number]; target: [number, number, number] }): void {
+    const fx = r.target[0] - r.pos[0], fz = r.target[2] - r.pos[2], fl = Math.hypot(fx, fz) || 1, ux = fx / fl, uz = fz / fl;
+    const near = this.sim.peds.peds.map((p) => { const dx = p.x - r.pos[0], dz = p.z - r.pos[2]; return { p, along: dx * ux + dz * uz, lat: Math.abs(-dx * uz + dz * ux) }; })
+      .filter((o) => o.along > 5 && o.along < 22 && o.lat < o.along * 0.42 && o.p.state === 'walk').sort((a, b2) => a.along - b2.along);
+    near.slice(0, 3).forEach(({ p }) => { p.state = 'film'; p.timer = 90; p.heading = Math.atan2(r.pos[0] - p.x, r.pos[2] - p.z) + 0.7; p.umbrella = false; });
+    near.slice(3, 5).forEach(({ p }) => { this.sim.peds.knockDown(p, p.x + ux, p.z + uz); p.timer = 90; });
+  }
+
   private stageScene(st: { lane: number; kinds: AgentKind[]; at: number[] }): void {
     const tr = this.sim.traffic;
     // clear the stretch, then park the line-up (scripted agents hold still and are rendered like any other traffic)
     const lo = st.at[0] - 12, hi = st.at[st.at.length - 1] + 14;
     for (const a of tr.agents) if (!a.onConn && a.elem === st.lane && a.s > lo && a.s < hi) tr.despawn(a);
-    st.kinds.forEach((k, i) => { const a = tr.spawnOnLane(st.lane, st.at[i], k, true); a.v = 0; a.braking = true; });
+    st.kinds.forEach((k, i) => { const a = tr.spawnOnLane(st.lane, st.at[i], k, true); a.v = 0; a.braking = true; if (k === 'bus' && tr.busRoutes.length) a.route = 0; });
   }
 }

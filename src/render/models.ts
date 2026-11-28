@@ -119,18 +119,30 @@ export function carGeometry(kind: 'car' | 'taxi' | 'police' | 'van' = 'car'): TH
 }
 
 export function busGeometry(): THREE.BufferGeometry {
+  // Taipei low-floor city bus: big windshield under an LED destination board, a run of side windows split by pillars,
+  // a white livery band, doors on the kerb side (-x is the right-hand side), AC pod on the roof
   const p: THREE.BufferGeometry[] = [];
-  for (const [x, z] of [[-1.05, 3.6], [1.05, 3.6], [-1.05, -3.2], [1.05, -3.2]]) p.push(cyl(0.5, 0.3, x, 0.5, z, 'x', { color: TIRE }));
-  p.push(box(2.5, 2.2, 11.5, 0, 1.75, 0, { color: BODY }), box(2.52, 1.0, 10.6, 0, 2.15, -0.2, { color: GLASS }), box(2.2, 0.32, 0.06, 0, 2.95, 5.77, { color: 0xff8a1a, emis: 1 }));
-  p.push(box(0.4, 0.15, 0.05, -0.9, 0.9, 5.76, { color: LAMP, emis: 1 }), box(0.4, 0.15, 0.05, 0.9, 0.9, 5.76, { color: LAMP, emis: 1 }));
+  for (const [x, z] of [[-1.05, 3.4], [1.05, 3.4], [-1.05, -3.3], [1.05, -3.3]]) p.push(cyl(0.5, 0.3, x, 0.5, z, 'x', { color: TIRE }));
+  p.push(box(2.5, 2.8, 11.5, 0, 1.75, 0, { color: BODY }), box(1.7, 0.28, 2.6, 0, 3.29, -1.5, { color: 0xe8e8e4 }));
+  p.push(box(2.52, 0.22, 11.3, 0, 1.25, 0, { color: 0xf2f2ee }), box(2.53, 1.15, 9.6, 0, 2.3, -0.6, { color: GLASS }));
+  for (let z = -5.0; z <= 4.0; z += 1.55) p.push(box(2.545, 1.15, 0.12, 0, 2.3, z, { color: BODY }));
+  p.push(box(2.3, 1.55, 0.05, 0, 2.05, 5.76, { color: GLASS }), box(2.2, 0.36, 0.05, 0, 2.95, 5.77, { color: 0x111111 }), box(2.5, 0.3, 0.08, 0, 0.5, 5.77, { color: 0x2a2a2a }));
+  p.push(box(0.04, 2.1, 1.0, -1.27, 1.45, 4.5, { color: GLASS }), box(0.04, 2.1, 1.0, -1.27, 1.45, -0.6, { color: GLASS }));
+  p.push(box(0.4, 0.15, 0.05, -0.9, 0.85, 5.79, { color: LAMP, emis: 1 }), box(0.4, 0.15, 0.05, 0.9, 0.85, 5.79, { color: LAMP, emis: 1 }));
   return merge(p);
 }
 
 export function garbageTruckGeometry(): THREE.BufferGeometry {
+  // the yellow compactor everyone runs out to meet: white cab with an amber beacon, yellow body with the green stripe,
+  // the rear hopper with its black mouth, a step and grab bars for the crew
   const p: THREE.BufferGeometry[] = [];
   for (const [x, z] of [[-0.95, 2.4], [0.95, 2.4], [-0.95, -1.6], [0.95, -1.6]]) p.push(cyl(0.48, 0.3, x, 0.48, z, 'x', { color: TIRE }));
-  p.push(box(2.2, 1.7, 1.8, 0, 1.45, 2.9, { color: 0xf0f0ea }), box(2.1, 0.6, 1.7, 0, 1.9, 3.0, { color: GLASS }));
-  p.push(box(2.3, 2.2, 4.8, 0, 1.75, -0.5, { color: 0xf6c84a }), box(2.32, 0.3, 4.82, 0, 1.4, -0.5, { color: 0x1f7a3a }));
+  p.push(box(2.2, 1.8, 1.8, 0, 1.5, 2.9, { color: 0xf0f0ea }), box(2.0, 0.75, 0.05, 0, 1.95, 3.81, { color: GLASS }), box(2.21, 0.6, 1.2, 0, 1.95, 3.0, { color: GLASS }));
+  p.push(box(0.32, 0.2, 0.32, 0, 2.5, 2.7, { color: 0xffa020, emis: 1 }));
+  p.push(box(2.3, 2.3, 4.2, 0, 1.8, -0.2, { color: 0xf6c84a }), box(2.32, 0.3, 4.22, 0, 1.3, -0.2, { color: 0x1f7a3a }), box(2.1, 0.25, 3.8, 0, 3.05, -0.3, { color: 0xe8b83a }));
+  p.push(box(2.3, 1.6, 1.4, 0, 1.25, -3.0, { color: 0xe0b030 }), box(2.3, 0.2, 1.5, 0, 2.15, -2.9, { color: 0xe0b030, rotX: -0.35 }));
+  p.push(box(1.9, 0.7, 0.05, 0, 1.3, -3.72, { color: 0x111111 }), box(2.2, 0.08, 0.45, 0, 0.55, -3.95, { color: METAL }));
+  p.push(cyl(0.025, 1.2, -0.95, 1.2, -3.8, 'y', { color: METAL }, 5), cyl(0.025, 1.2, 0.95, 1.2, -3.8, 'y', { color: METAL }, 5));
   p.push(box(0.5, 0.15, 0.05, -0.8, 1.0, 3.81, { color: LAMP, emis: 1 }), box(0.5, 0.15, 0.05, 0.8, 1.0, 3.81, { color: LAMP, emis: 1 }));
   return merge(p);
 }
@@ -219,13 +231,40 @@ export function signalPoleGeometry(): THREE.BufferGeometry {
     box(0.3, 0.6, 0.26, -0.35, 2.6, 0, { color: 0x1e1e1e }), box(0.2, 0.2, 0.04, -0.35, 2.75, 0.14, { color: 0x30ff60, emis: 0.8 })]);
 }
 
-export function stallGeometry(): THREE.BufferGeometry {
-  return merge([
-    box(2.2, 0.9, 1.1, 0, 0.45, 0, { color: 0xb8b8b2 }), box(2.3, 0.05, 1.3, 0, 2.3, 0.1, { color: 0xffffff }),
+/** Night-market stall in four trades (art M1: stalls must read as food without the sign): 0 雞排／炸物, 1 滷味,
+ *  2 手搖飲, 3 烤香腸. Canopy and skirt colours are part of the variant (instances are not tinted), a bulb string along
+ *  the front, the food on the counter and the vendor behind it. +z faces the customers. */
+export function stallGeometry(variant = 0): THREE.BufferGeometry {
+  const canopy = [0xd8382c, 0xf2c230, 0x2f6fb8, 0x2f8a5a][variant % 4];
+  const apron = [0xe8e2d4, 0x2f6fb8, 0xd8382c, 0xf08a2c][variant % 4];
+  const parts: THREE.BufferGeometry[] = [
+    box(2.2, 0.9, 1.1, 0, 0.45, 0, { color: 0xb8b8b2 }), box(2.22, 0.62, 0.03, 0, 0.5, 0.56, { color: canopy }),
+    box(2.3, 0.05, 1.3, 0, 2.3, 0.1, { color: canopy }), box(2.3, 0.06, 0.05, 0, 2.26, 0.76, { color: 0xffffff }),
     cyl(0.03, 2.3, -1.05, 1.15, 0.6, 'y', { color: METAL }, 5), cyl(0.03, 2.3, 1.05, 1.15, 0.6, 'y', { color: METAL }, 5),
-    box(2.0, 0.42, 0.04, 0, 2.05, 0.72, { color: 0xffffff, emis: 0.22 }), box(0.5, 0.25, 0.4, -0.6, 1.02, 0, { color: 0x9a9a9a }),
-    box(0.1, 0.1, 0.1, -0.6, 2.15, 0.3, { color: 0xffd9a0, emis: 0.9 }), box(0.1, 0.1, 0.1, 0.6, 2.15, 0.3, { color: 0xffd9a0, emis: 0.9 }),
-  ]);
+    box(2.0, 0.42, 0.04, 0, 2.02, 0.72, { color: 0xfff3d6, emis: 0.3 }),
+    // vendor: trousers, apron over the shirt, face, cap
+    box(0.34, 0.9, 0.22, 0, 0.45, -0.78, { color: 0x2a2a30 }), box(0.44, 0.62, 0.26, 0, 1.22, -0.78, { color: apron }),
+    box(0.24, 0.26, 0.22, 0, 1.68, -0.78, { color: 0xd8a888 }), box(0.26, 0.08, 0.26, 0, 1.84, -0.78, { color: 0x1a1a1a }),
+  ];
+  for (let i = 0; i < 6; i++) parts.push(box(0.09, 0.11, 0.09, -0.95 + i * 0.38, 2.18, 0.78, { color: 0xffd38a, emis: 1 }));
+  if (variant % 4 === 0) {          // fried chicken cutlets in a tray + the fryer
+    parts.push(box(1.0, 0.04, 0.5, -0.45, 0.92, 0.18, { color: 0xd0d0cc }), box(0.6, 0.32, 0.46, 0.62, 1.06, -0.12, { color: 0x8f9396 }), box(0.5, 0.02, 0.36, 0.62, 1.23, -0.12, { color: 0xc89030, emis: 0.15 }));
+    for (let i = 0; i < 6; i++) parts.push(box(0.26, 0.05, 0.16, -0.78 + (i % 3) * 0.32, 0.96, 0.06 + Math.floor(i / 3) * 0.22, { color: 0xd8952a }));
+  } else if (variant % 4 === 1) {   // 滷味: baskets of braised tofu, eggs, greens + the pot
+    const cols = [0x5a2e14, 0x7a4a20, 0x3f6a2a, 0x9a6a2a, 0x4a2410, 0xc0a060];
+    for (let i = 0; i < 8; i++) parts.push(box(0.22, 0.07, 0.2, -0.85 + (i % 4) * 0.26, 0.95, 0.05 + Math.floor(i / 4) * 0.26, { color: cols[i % 6] }));
+    parts.push(cyl(0.26, 0.36, 0.66, 1.08, -0.15, 'y', { color: 0x2a2a2a }, 10), cyl(0.24, 0.02, 0.66, 1.26, -0.15, 'y', { color: 0x6a3a18 }, 10));
+  } else if (variant % 4 === 2) {   // 手搖飲: rows of cups with dark tapioca at the bottom, a shaker on the side
+    for (let i = 0; i < 12; i++) {
+      const x = -0.9 + (i % 6) * 0.2, z = 0.12 + Math.floor(i / 6) * 0.2;
+      parts.push(cyl(0.055, 0.17, x, 0.99, z, 'y', { color: i % 3 === 0 ? 0xe8e4dc : 0xcda070 }, 6), cyl(0.056, 0.04, x, 0.92, z, 'y', { color: 0x2a1a12 }, 6));
+    }
+    parts.push(box(0.3, 0.42, 0.3, 0.75, 1.11, -0.1, { color: 0xd8dadb }));
+  } else {                          // 烤香腸: a glowing grill with a row of sausages
+    parts.push(box(1.3, 0.1, 0.55, -0.15, 0.96, 0.02, { color: 0x2a2a2a }), box(1.2, 0.02, 0.45, -0.15, 1.02, 0.02, { color: 0xff6a20, emis: 0.55 }));
+    for (let i = 0; i < 7; i++) parts.push(box(0.06, 0.06, 0.4, -0.65 + i * 0.16, 1.06, 0.02, { color: 0x8a2a1a }));
+  }
+  return merge(parts);
 }
 
 export function waterTankGeometry(): THREE.BufferGeometry {

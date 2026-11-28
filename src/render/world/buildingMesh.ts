@@ -220,7 +220,12 @@ function buildTemple(g: GeoBuilder, b: Building): void {
   for (let i = 0; i < n; i++) {
     const p = b.poly[i], q = b.poly[(i + 1) % n];
     const el = Math.hypot(q[0] - p[0], q[1] - p[1]);
-    if (i !== fe || el < 7) { g.kind(WallKind.temple); u = g.wall(p, q, 0, wallTop, u); continue; }
+    if (i !== fe || el < 7) {
+      // the rest of the street front (collinear with the door wall) gets the same dado and painted beams
+      const fp = b.poly[fe], fq = b.poly[(fe + 1) % n], fl = Math.hypot(fq[0] - fp[0], fq[1] - fp[1]) || 1;
+      const aligned = fe >= 0 && ((q[1] - p[1]) * (fq[1] - fp[1]) + (q[0] - p[0]) * (fq[0] - fp[0])) / ((el || 1) * fl) > 0.95;
+      g.kind(aligned ? WallKind.templeFront : WallKind.temple); u = g.wall(p, q, 0, wallTop, u); continue;
+    }
     const at = (t: number): P2 => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
     const parts: [number, boolean][] = [[0.12, false], [0.15, true], [0.08, false], [0.3, true], [0.08, false], [0.15, true], [0.12, false]];
     const doorH = Math.min(4.2, wallTop * 0.72);

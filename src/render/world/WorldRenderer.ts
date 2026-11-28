@@ -177,7 +177,7 @@ export class WorldRenderer {
   private initProps(): void {
     const kinds: [string, THREE.BufferGeometry, number][] = [
       ['scooter_parked', M.scooterGeometry({ lowpoly: true }), 6000], ['tree', M.treeGeometry(), 900], ['lamp', M.lampGeometry(), 700], ['signal_pole', M.signalPoleGeometry(), 500],
-      ['stall', M.stallGeometry(), 500], ['water_tank', M.waterTankGeometry(), 2500], ['utility_box', M.utilityBoxGeometry(), 300], ['hydrant', M.hydrantGeometry(), 300],
+      ['stall0', M.stallGeometry(0), 200], ['stall1', M.stallGeometry(1), 200], ['stall2', M.stallGeometry(2), 200], ['stall3', M.stallGeometry(3), 200], ['water_tank', M.waterTankGeometry(), 2500], ['utility_box', M.utilityBoxGeometry(), 300], ['hydrant', M.hydrantGeometry(), 300],
       ['bin', M.binGeometry(), 300], ['bollard', M.bollardGeometry(), 300], ['bus_stop', M.busStopGeometry(), 80], ['youbike_dock', M.youbikeGeometry(), 80],
       ['incense_burner', M.incenseBurnerGeometry(), 20], ['mrt_entrance', M.mrtEntranceGeometry(0x0070bd), 30], ['mrt_entrance_blg', M.mrtEntranceGeometry(0x0070bd, 0x008659), 30], ['cctv', M.cctvGeometry(), 200],
       ['street_sign', M.streetSignGeometry(), 1200], ['lantern_string', M.lanternGeometry(), 40],
@@ -203,7 +203,7 @@ export class WorldRenderer {
       const dx = p.x - center.x, dz = p.z - center.z;
       const lim = p.kind === 'water_tank' || p.kind === 'tree' || p.kind === 'lamp' ? r2 * 2.2 : p.kind === 'stool' || p.kind === 'aframe' || p.kind === 'shoe_rack' || p.kind === 'plant_pots' ? r2 * 0.35 : r2;
       if (dx * dx + dz * dz > lim) continue;
-      const e = this.props.get(p.kind === 'mrt_entrance' && p.s === 'BLG' ? 'mrt_entrance_blg' : p.kind); if (!e || e.list.length >= e.cap) continue;
+      const e = this.props.get(p.kind === 'mrt_entrance' && p.s === 'BLG' ? 'mrt_entrance_blg' : p.kind === 'stall' ? `stall${(p.v ?? 0) % 4}` : p.kind); if (!e || e.list.length >= e.cap) continue;
       e.list.push(p);
     }
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), pos = new THREE.Vector3(), sc = new THREE.Vector3(1, 1, 1), y = new THREE.Vector3(0, 1, 0);
@@ -217,7 +217,6 @@ export class WorldRenderer {
         if (kind === 'lantern_string') sc.set(Math.max(0.6, Math.min(2.5, (p.v ?? 8) / 9)), 1, 1);
         m4.compose(pos, q, sc); e.mesh.setMatrixAt(i, m4);
         if (kind === 'scooter_parked') col.setHex(WorldRenderer.SCOOTER_COLORS[(p.v ?? 0) % 16]).convertSRGBToLinear();
-        else if (kind === 'stall') col.setHex([0xd8382c, 0xf2c230, 0x2f6fb8, 0xe8e2d4, 0x2f8a5a, 0xf08a2c][(p.v ?? 0) % 6]).convertSRGBToLinear();
         else if (kind === 'stool') col.setHex([0xd8382c, 0x2f6fb8, 0xd8382c, 0x2f8a5a, 0xf2c230][(p.v ?? 0) % 5]).convertSRGBToLinear();
         else if (kind === 'aframe') col.setHex([0xffffff, 0xf7d417, 0xf2f2ee, 0x1d5fae][(p.v ?? 0) % 4]).convertSRGBToLinear();
         else col.setRGB(1, 1, 1);

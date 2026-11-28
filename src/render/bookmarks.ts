@@ -7,7 +7,7 @@ export interface BookmarkDef {
   name: string; place: string; back: number; side: number; height: number; ahead: number; lookY: number; turn: number;
   fov: number; hours: number; weather: WeatherKind; note: string; spawnScooter?: boolean; arcade?: boolean;
   /** staged / auto-framed scene for art review (see Game.sceneCamera): the camera is placed from the world data */
-  scene?: 'police' | 'lineup' | 'junction' | 'facade' | 'store';
+  scene?: 'police' | 'lineup' | 'junction' | 'facade' | 'store' | 'peds';
   /** facade scenes: only buildings of this style */
   facadeStyle?: string;
 }
@@ -20,6 +20,7 @@ export const BOOKMARKS: BookmarkDef[] = [
   { name: 'arcade_kangding_2100', place: 'arcade_kangding', back: 0, side: 0, height: 1.65, ahead: 26, lookY: 1.9, turn: 0, fov: 64, hours: 21, weather: 'afterRain', note: '康定路騎樓 21:00', arcade: true },
   { name: 'arcade_rush_0800', place: 'arcade_kangding', back: 16, side: 0, height: 4.5, ahead: 40, lookY: 1.5, turn: 0, fov: 60, hours: 8, weather: 'cloudy', note: '康定路 尖峰 08:00' },
   { name: 'longfu_1900', place: 'longfu', back: 6, side: 0, height: 2.4, ahead: 40, lookY: 6.5, turn: 0, fov: 62, hours: 19, weather: 'clear', note: '艋舺龍福寺 19:00' },
+  { name: 'longfu_gate_1500', place: 'longfu', back: -37, side: 9, height: 1.9, ahead: 48, lookY: 3.4, turn: 0, fov: 66, hours: 15, weather: 'clear', note: '龍福寺 廟埕：三川門、門神、香爐 15:00' },
   { name: 'zhonghua_overview_2100', place: 'zhonghua', back: 30, side: 6, height: 22, ahead: 120, lookY: 3, turn: 0, fov: 55, hours: 21.2, weather: 'afterRain', note: '中華路俯瞰 21:00' },
   // the same view through the day (M1-CLK-002: dawn, noon, dusk)
   { name: 'zhonghua_overview_0600', place: 'zhonghua', back: 30, side: 6, height: 22, ahead: 120, lookY: 3, turn: 0, fov: 55, hours: 6.0, weather: 'clear', note: '中華路俯瞰 06:00 晨光' },
@@ -36,6 +37,7 @@ export const BOOKMARKS: BookmarkDef[] = [
   { name: 'store_2200', place: 'store', back: 0, side: 0, height: 0, ahead: 0, lookY: 0, turn: 0, fov: 62, hours: 22, weather: 'afterRain', note: '全日便利 夜間店面 22:00', scene: 'store' },
   { name: 'police_2200', place: 'zhonghua', back: 0, side: 0, height: 0, ahead: 0, lookY: 0, turn: 0, fov: 60, hours: 22, weather: 'afterRain', note: '警車與警用機車 警燈 22:00', scene: 'police' },
   { name: 'vehicles_1700', place: 'arcade_xining', back: 0, side: 0, height: 0, ahead: 0, lookY: 0, turn: 0, fov: 60, hours: 17, weather: 'clear', note: '七種載具 17:00', scene: 'lineup' },
+  { name: 'peds_2030', place: 'ximending', back: 10, side: 1.5, height: 1.7, ahead: 30, lookY: 1.3, turn: 0, fov: 60, hours: 20.5, weather: 'clear', note: '峨眉街人潮：走、站、拍手機、被撞倒（行人姿態；撐傘見 rain_ximending_2030）', scene: 'peds' },
 ];
 
 import type { Building } from '../sim/world/types';

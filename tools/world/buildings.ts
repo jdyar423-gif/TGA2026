@@ -256,7 +256,7 @@ export function buildBuildings(
 
   // fronts & arcades
   for (const b of out) {
-    const front: number[] = [], arcade: number[] = [];
+    const front: number[] = [], arcade: number[] = [], frontD: number[] = [];
     for (let i = 0; i < b.poly.length; i++) {
       const p = b.poly[i], q = b.poly[(i + 1) % b.poly.length];
       const el = Math.hypot(q[0] - p[0], q[1] - p[1]);
@@ -271,10 +271,62 @@ export function buildBuildings(
       // must face the road: normal points toward the road
       const tox = near.px - mx, toz = near.pz - mz; const tl = Math.hypot(tox, toz) || 1;
       if ((tox * nx + toz * nz) / tl < 0.55) continue;
-      front.push(i);
+      front.push(i); frontD.push(near.d);
       if (near.seg.arcade && b.floors >= 2 && (b.style === 'apartment70' || b.style === 'apartment90' || b.style === 'shophouse' || b.style === 'tower') && el >= 3) arcade.push(i);
     }
-    b.front = front; b.arcade = arcade;
+    // a temple's first front is the edge nearest its street: that is where the 三川門 doorways go. Halls set back
+    // behind a forecourt have no edge within reach: take the long edge that looks onto a street across the 廟埕.
+    if (b.style === 'temple' && !front.length) {
+      let best = -1, bestD = Infinity;
+      for (let i = 0; i < b.poly.length; i++) {
+        const p = b.poly[i], q = b.poly[(i + 1) % b.poly.length];
+        const el = Math.hypot(q[0] - p[0], q[1] - p[1]); if (el < 7) continue;
+        const mx = (p[0] + q[0]) / 2, mz = (p[1] + q[1]) / 2, nx = (q[1] - p[1]) / el, nz = -(q[0] - p[0]) / el;
+        for (const d of [6, 14, 24, 36, 50]) {
+          const near = segIndex.nearest(mx + nx * d, mz + nz * d, (sg) => sg.cls !== 'trunk' && !sg.pedOnly);
+          if (near && near.d < 9) { if (d < bestD) { bestD = d; best = i; } break; }
+        }
+      }
+      if (best >= 0) { front.push(best); frontD.push(bestD); }
+    }
+    b.front = b.style === 'temple' ? front.map((e, k) => [e, frontD[k]] as const).sort((x, y) => x[1] - y[1]).map((x) => x[0]) : front;
+    b.arcade = arcade;
+  }
+  const LANDMARK_FACING: Record<string, [number, number]> = { longfu: [0, 1] };
+  // temple compounds face one way: the member nearest a real street (alleys and service lanes don't count) sets the
+  // axis, and every hall puts its first front — its 三川門 / doors, incense burner, lanterns — on that side
+  {
+    const temples = out.filter((b) => b.style === 'temple');
+    const main = (sg: RoadSegment) => sg.cls !== 'service' && sg.cls !== 'alley' && sg.cls !== 'pedestrian' && !sg.pedOnly;
+    const edges = (b: Building) => b.poly.map((p, i) => { const q = b.poly[(i + 1) % b.poly.length]; const el = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return { i, el, mx: (p[0] + q[0]) / 2, mz: (p[1] + q[1]) / 2, nx: (q[1] - p[1]) / el, nz: -(q[0] - p[0]) / el }; });
+    const done = new Set<Building>();
+    for (const t of temples) {
+      if (done.has(t)) continue;
+      const c0 = centroid(t.poly);
+      const cluster = temples.filter((o) => { const c = centroid(o.poly); return Math.hypot(c[0] - c0[0], c[1] - c0[1]) < 70; });
+      let best: { nx: number; nz: number; d: number } | null = null;
+      // known orientation of landmark temples (local frame: x east, z south): 龍山寺 faces south onto 廣州街
+      const lm = cluster.find((m) => m.landmark && LANDMARK_FACING[m.landmark]);
+      if (lm) { const [fx, fz] = LANDMARK_FACING[lm.landmark!]; best = { nx: fx, nz: fz, d: 0 }; }
+      if (!best) for (const m of cluster) for (const e of edges(m)) {
+        if (e.el < 4) continue;
+        for (let d = 3; d <= 60; d += 3) {
+          const near = segIndex.nearest(e.mx + e.nx * d, e.mz + e.nz * d, main);
+          if (near && near.d < 7) { if (!best || d < best.d) best = { nx: e.nx, nz: e.nz, d }; break; }
+        }
+      }
+      for (const m of cluster) {
+        done.add(m);
+        if (!best) continue;
+        const es = edges(m).filter((e) => e.el >= 4);
+        if (!es.length) continue;
+        // the longest wall facing that way gets the doorways (a long front is often split into collinear edges)
+        const facing = es.filter((e) => e.nx * best!.nx + e.nz * best!.nz > 0.9);
+        const f = facing.length ? facing.reduce((a, e) => (e.el > a.el ? e : a)) : es.reduce((a, e) => (e.nx * best!.nx + e.nz * best!.nz > a.nx * best!.nx + a.nz * best!.nz ? e : a));
+        if (f.nx * best.nx + f.nz * best.nz < 0.6) continue;
+        m.front = [f.i, ...m.front.filter((x) => x !== f.i)];
+      }
+    }
   }
   // Generated (infill) lots must never sit on a lane, however narrow the street (a 2.9 m residential lane slipped
   // through the raster test and walled off 昆明街). Drop them, then renumber ids (ids are indices downstream).

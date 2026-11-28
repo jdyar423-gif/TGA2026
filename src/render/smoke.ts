@@ -62,7 +62,7 @@ export class SmokeFX {
           stalls++;
           const fry = ((Math.floor(p.x) + Math.floor(p.z)) & 1) === 0;
           this.emit(`s${p.x},${p.z}`, fry ? 5 : 4, dt, () => ({ x: p.x + (Math.random() - 0.5) * 0.8, y: 1.55, z: p.z + (Math.random() - 0.5) * 0.8, vx: (Math.random() - 0.5) * 0.3, vy: 1.0 + Math.random() * 0.5, vz: (Math.random() - 0.5) * 0.3,
-            age: 0, life: 1.6 + Math.random() * 1.0, size: 0.5, dark: fry ? 0.35 : 0.0, alpha: fry ? 0.5 : 0.6, stretch: 1.5 }));
+            age: 0, life: 1.5 + Math.random() * 0.9, size: 0.42, dark: fry ? 0.3 : 0.0, alpha: fry ? 0.36 : 0.5, stretch: 1.5 }));
         }
       }
     }
