@@ -33,7 +33,6 @@ export function createFacadeMaterial(lightmap: THREE.Texture): { material: THREE
   const uWet = uniform(0.8);
   const uLit = uniform(0.5);
   const uLm = uniform(new THREE.Vector4(-900, -900, 1800, 1800)); // minX, minZ, sizeX, sizeZ
-  const uShopOpen = uniform(0.78);
   const uOpenA = uniform(new THREE.Vector4(1, 1, 1, 1)), uOpenB = uniform(new THREE.Vector4(1, 1, 1, 1)), uOpenC = uniform(new THREE.Vector4(1, 1, 1, 1)), uOpenX = uniform(1);
   const uDbg = uniform(Number(new URLSearchParams(location.search).get('fdbg') ?? 0));
 
@@ -86,7 +85,6 @@ export function createFacadeMaterial(lightmap: THREE.Texture): { material: THREE
     const lit = step(cellHash, uLit);
     const warm = step(0.55, cellHash2);
     const litCol = mix(vec3(0.75, 0.92, 1.0), vec3(1.0, 0.72, 0.42), warm);
-    const curtain = step(0.6, cellHash2).mul(smoothstep(0.4, 0.42, fract(fu.mul(1.0).add(cellHash))).mul(0.6));
     const glass = vec3(0.05, 0.06, 0.07);
     // iron grilles (鐵窗) on old apartments — anti-aliased: fade bars to average coverage when sub-pixel
     const hasGrille = step(style, 1.5).mul(step(cellHash2, select(style.lessThan(0.5), float(0.82), float(0.45))));
