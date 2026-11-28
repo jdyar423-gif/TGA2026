@@ -7,6 +7,7 @@ import type { ChunkData, WorldData, Prop, PropKind } from '../../sim/world/types
 import { buildChunkBuildings } from './buildingMesh';
 import { SignAtlas, buildSignMeshes, SIGN_PALETTES, FONT_STACK } from './signs';
 import { BillboardAtlas, buildBillboardMeshes, uBoardTime } from './billboards';
+import { StreetSignAtlas, buildStreetPlates } from './streetSigns';
 import { createFacadeMaterial } from '../materials/facade';
 import { createGroundMaterial } from '../materials/ground';
 import * as M from '../models';
@@ -25,6 +26,7 @@ export class WorldRenderer {
   private ground: ReturnType<typeof createGroundMaterial>;
   private atlas: SignAtlas;
   private boards: BillboardAtlas;
+  private streetAtlas: StreetSignAtlas;
   private signBox = new THREE.BoxGeometry(1, 1, 1);
   private props = new Map<PropKind | string, { mesh: THREE.InstancedMesh; list: Prop[]; cap: number }>();
   private allProps: Prop[] = [];
@@ -44,6 +46,7 @@ export class WorldRenderer {
     for (const c of world.chunks.values()) for (const sg of c.signs) { if (sg.kind === 'vertical' || sg.kind === 'neon') vT.push(sg.text); else hT.push({ text: sg.text, sub: sg.sub }); }
     this.atlas = new SignAtlas(vT, hT, quality === 'low', 16);
     this.boards = new BillboardAtlas(quality === 'low' ? 4 : 16);
+    { const names: string[] = []; for (const c of world.chunks.values()) for (const p of c.props) if (p.kind === 'street_sign' && p.s) names.push(p.s); this.streetAtlas = new StreetSignAtlas(names, quality === 'low' ? 4 : 8); }
     this.facade = createFacadeMaterial(lightmap);
     this.ground = createGroundMaterial(lightmap);
     this.facade.uniforms.lightmapRect.value.copy(lmRect);
@@ -165,6 +168,7 @@ export class WorldRenderer {
     if (geo) { const m = new THREE.Mesh(geo, this.facade.material); m.castShadow = true; m.receiveShadow = true; g.add(m); }
     for (const m of buildSignMeshes(v.data.signs, this.atlas, this.uNight, this.signBox)) g.add(m);
     { const bm = buildBillboardMeshes(v.data.signs, this.boards, this.uNight, this.signBox); if (bm) g.add(bm); }
+    { const sp = buildStreetPlates(v.data.props, this.streetAtlas, this.uNight, this.signBox); if (sp) g.add(sp); }
     return g;
   }
 

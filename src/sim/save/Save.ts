@@ -61,7 +61,8 @@ export function serializeSim(sim: Sim, opts: { savedAt?: string } = {}): SaveDat
   // a lead's "last ride" that is gone (or not kept) is forgotten rather than left dangling
   for (const id of CHARACTER_IDS) { const c = player.chars[id]; if (c.vehicleId !== null && !kept.has(c.vehicleId)) c.vehicleId = null; }
   const systems: Record<string, unknown> = {};
-  for (const s of sim.systems) if (persistent(s)) systems[s.name] = s.serialize();
+  // canonical key order (systems may rebuild objects on load in a different insertion order)
+  for (const s of sim.systems) if (persistent(s)) systems[s.name] = canonical(s.serialize());
   return plain<SaveData>({
     version: SAVE_VERSION, savedAt: opts.savedAt ?? new Date().toISOString(), tick: sim.tick, nextId: sim.nextEntityId, rng: sim.rng.state(),
     clock: sim.clock.serialize(), player, vehicles: vehicles.map((v) => v.serialize()), systems,
@@ -305,4 +306,11 @@ export function summarizeSave(d: SaveData): SaveSummary {
   const m = d.systems.missions;
   const progress = isObj(m) ? clamp(num(m.progress, 0), 0, 1) : 0;
   return { character: d.player.active, x: me.x, z: me.z, day: d.clock.day, hours: d.clock.hours, weather: d.clock.weather, money: me.money, debt: me.debt, playedS: d.tick * DT, progress };
+}
+
+/** Deep copy with object keys sorted, so save JSON is byte-identical whatever order a system built its objects in. */
+function canonical(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map(canonical);
+  if (v && typeof v === 'object') return Object.fromEntries(Object.keys(v as object).sort().map((k) => [k, canonical((v as Record<string, unknown>)[k])]));
+  return v;
 }
