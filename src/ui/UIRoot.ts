@@ -33,6 +33,8 @@ export class UIRoot {
   private screen: Screen = 'hud';
   private view: UIView | null = null;
   private toasts: ToastItem[] = [];
+  private fadeEl!: HTMLElement;
+  private lastFade = 0;
   private toastId = 1;
   private readonly viewToasts = new Set<string>();
   private prev: { money: number; char: string; wanted: number; msgs: number } | null = null;
@@ -58,7 +60,9 @@ export class UIRoot {
       bindings: () => this.bindings(), toast: (k, v) => this.toast(k, v, 'info'), statusLine: () => this.statusLine(),
     });
     const catcher = h('div', { class: 'phone-catch' });
-    this.root = h('div', { class: 'tr-ui' }, this.hud.el, catcher, this.phone.el, this.menus.el, this.hud.toastBox);
+    this.fadeEl = h('div', { class: 'tr-fade' });
+    this.fadeEl.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:50;';
+    this.root = h('div', { class: 'tr-ui' }, this.hud.el, catcher, this.phone.el, this.menus.el, this.hud.toastBox, this.fadeEl);
     (opts.container ?? document.getElementById('ui-root') ?? document.body).append(this.root);
     window.addEventListener('resize', () => this.layout());
     window.addEventListener('pagehide', () => { if (this.saveTimer) { clearTimeout(this.saveTimer); this.saveTimer = null; saveSettings(this.settings); } });
@@ -112,6 +116,8 @@ export class UIRoot {
   update(view: UIView, dtMs: number): void {
     const t0 = performance.now();
     this.raw = view;
+    const fade = Math.max(0, Math.min(1, view.fade ?? 0));
+    if (fade !== this.lastFade) { this.fadeEl.style.opacity = String(fade); this.lastFade = fade; }
     if (this.mock) view = { ...view, ...this.mock, player: { ...view.player, ...this.mock.player } };
     this.view = view;
     this.autoToasts(view, t0);

@@ -114,7 +114,7 @@ export class GameRenderer {
     this.vehicles.update(sim, alpha, night);
     this.crowd.update(sim, alpha, this.rig.camera);
     this.traffic.update(sim, alpha, this.rig.camera);
-    this.bloomNode.strength.value = 0.2 + night * 0.28;
+    this.bloomNode.strength.value = 0.2 + night * 0.22;
     if (render) {
       this.renderer.info.reset();
       this.pipeline.render();

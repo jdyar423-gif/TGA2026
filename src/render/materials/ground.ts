@@ -85,7 +85,9 @@ export function createGroundMaterial(lightmap: THREE.Texture): { material: THREE
 
     // baked light pools (lamps, shop spill, neon) — lit surface + wet specular boost
     const lmUV = vec2(positionWorld.x.sub(uLm.x).div(uLm.z), positionWorld.z.sub(uLm.y).div(uLm.w));
-    const lm = texture(lightmap, lmUV).rgb;
+    // soft-compress stacked light pools (night-market stalls, crowded neon) so the ground never blows out to white
+    const lmRaw = texture(lightmap, lmUV).rgb;
+    const lm = lmRaw.div(lmRaw.mul(0.9).add(1.0));
     emis.addAssign(lm.mul(col.mul(0.9).add(vec3(0.004).add(float(0.04).mul(uWet).mul(pud.mul(1.5).add(0.5))))).mul(uNight));
     return GOut(col, rough, emis, metal);
   });

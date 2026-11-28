@@ -8,7 +8,7 @@ import { keyLabel } from './format';
 import { wetGrip } from '../sim/vehicles/tuning';
 import { distPointPolyline } from '../core/geom';
 
-interface Cache { sx: number; sz: number; zh: string; en: string; markers: UIView['markers']; plates: Map<number, string>; segGrid: Map<number, number[]> }
+interface Cache { sx: number; sz: number; zh: string; en: string; markers: UIView['markers']; plates: Map<number, string>; segGrid: Map<number, number[]>; subs: UIView['subtitles']; toasts: UIView['toasts']; cams: [number, number][]; fadeAt: number }
 const CELL = 50;
 const cellKey = (gx: number, gz: number): number => (gx + 1000) * 2000 + (gz + 1000);
 const caches = new WeakMap<Game, Cache>();
@@ -47,8 +47,21 @@ function cache(game: Game): Cache {
         const k = cellKey(gx, gz); const l = segGrid.get(k); if (l) l.push(i); else segGrid.set(k, [i]);
       }
     });
-    c = { sx: Infinity, sz: Infinity, zh: '', en: '', markers, plates: new Map(), segGrid };
+    c = { sx: Infinity, sz: Infinity, zh: '', en: '', markers, plates: new Map(), segGrid, subs: [], toasts: [], cams: game.sim.wanted.cameras.map((q) => [q.x, q.z] as [number, number]), fadeAt: -1e9 };
     caches.set(game, c);
+    const cc = c;
+    // sim events -> subtitles / toasts (collected per tick, expired here)
+    game.onTick.push((g) => {
+      const now = performance.now();
+      for (const e of g.sim.events) {
+        if (e.type === 'subtitle') cc.subs.push({ speakerKey: e.speaker, key: e.key, vars: e.vars, untilMs: now + e.duration * 1000 });
+        else if (e.type === 'toast') cc.toasts.push({ key: e.key, vars: e.vars, kind: e.key.startsWith('toast.evaded') ? 'wanted' : 'info', atMs: now });
+        else if (e.type === 'arrest' || e.type === 'hospital') cc.fadeAt = now;
+        else if (e.type === 'money' && (e.reason === 'fine' || e.reason === 'hospital')) cc.toasts.push({ key: e.reason === 'fine' ? 'toast.arrested' : 'toast.hospital', vars: { amount: -e.delta }, kind: 'wanted', atMs: now });
+      }
+      if (cc.subs.length > 12) cc.subs.splice(0, cc.subs.length - 12);
+      if (cc.toasts.length > 12) cc.toasts.splice(0, cc.toasts.length - 12);
+    });
   }
   return c;
 }
@@ -81,6 +94,10 @@ export function buildUIView(game: Game): UIView {
   let prompt: UIView['prompt'] = null;
   if (p.mode === 'foot') {
     const near = sim.nearestVehicle(pos.x, pos.z, 3.2);
+    if (!near) {
+      const ag = sim.traffic.agents.find((a) => !a.dead && !a.scripted && a.v < 4 && (a.kind === 'car' || a.kind === 'taxi' || a.kind === 'scooter') && Math.hypot(a.x - pos.x, a.z - pos.z) < (a.kind === 'scooter' ? 3.4 : 4.6));
+      if (ag) prompt = { key: 'prompt.hijack', keyLabel: keyLabel(game.input.bindings.interact[0]) };
+    }
     if (near) {
       prompt = { key: 'prompt.ride', keyLabel: keyLabel(game.input.bindings.interact[0]) };
       const cam = game.gfx?.rig.camera;
@@ -104,21 +121,26 @@ export function buildUIView(game: Game): UIView {
       x: pos.x, z: pos.z, heading: v ? v.heading() : p.heading, streetZh: c.zh, streetEn: c.en,
       wetGripPct: -Math.round((1 - wetGrip(w.wetness)) * 100),
     },
-    // TODO(M1-WNT-*): wanted system -> level/heat/search area/police positions
-    wanted: { level: sim.wantedLevel(), heat: 0, searching: false, searchCenter: null, searchRadius: 0, police: [], pursuit: false },
+    wanted: {
+      level: sim.wanted.level, heat: sim.wanted.heat, searching: sim.wanted.level > 0 && sim.wanted.searching,
+      searchCenter: sim.wanted.level > 0 && sim.wanted.searching ? sim.wanted.lastSeen : null, searchRadius: 50 + sim.wanted.level * 25,
+      police: sim.wanted.police.filter((a) => !a.dead).map((a) => [a.x, a.z] as [number, number]), pursuit: sim.wanted.level > 0 && !sim.wanted.searching,
+    },
     // TODO(M1-MIS-*): mission / activity receipts
     objective: null,
     waypoint: game.waypoint,
     // TODO(M1-PHN-003): GPS polyline along the lane graph to objective.target ?? waypoint
     route: null,
     prompt,
-    // TODO(M1-MIS-*): 'subtitle' SimEvents -> { speakerKey, key, vars, untilMs: performance.now() + duration * 1000 }
-    subtitles: [],
-    toasts: [],
+    subtitles: c.subs.filter((x) => x.untilMs > performance.now()),
+    toasts: c.toasts,
     radio: { station, nameKey: info?.nameKey ?? null, freq: info?.freq ?? null },
     // TODO(M1-PHN-004/005/007): social + delivery systems
     phone: { messages: [], forum: [], offers: [], activeDelivery: null, unread: 0 },
-    markers: c.markers,
+    // static places + the street cameras around you (路口監視器: crimes they see are reported)
+    markers: c.markers.concat(c.cams.filter(([x, z]) => Math.abs(x - pos.x) < 160 && Math.abs(z - pos.z) < 160).map(([x, z]) => ({ kind: 'cctv' as const, x, z, labelKey: 'marker.cctv' }))),
     activity: { kind: null, data: {} },
+    // black, then fade back in over ~2 s after an arrest or a knock-out
+    fade: Math.max(0, Math.min(1, 1.25 - (performance.now() - c.fadeAt) / 1600)),
   };
 }

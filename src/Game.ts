@@ -126,9 +126,15 @@ export class Game {
     const r = b.arcade ? resolveArcade(b, this.world.manifest.places, (x, z, rr) => this.sim.query.buildingsNear(x, z, rr)) : resolveBookmark(b, this.world.manifest.places);
     if (!r) return false;
     const pl = this.world.manifest.places.find((p) => p.id === b.place)!;
-    // put the player near the bookmark so peds/props stream around it
+    // put the player a few metres in front of the camera, walking into the shot (visible, never inside the lens)
     if (this.sim.player.mode === 'vehicle') this.sim.player.dismount();
-    this.sim.player.teleport(r.pos[0], 1, r.pos[2], pl.heading);
+    { void pl;
+      const fx = r.target[0] - r.pos[0], fz = r.target[2] - r.pos[2], fl = Math.hypot(fx, fz) || 1;
+      const ux = fx / fl, uz = fz / fl;
+      let px = r.pos[0] + ux * 5.5, pz = r.pos[2] + uz * 5.5;
+      if (this.sim.query.buildingAt(px, pz)) { px = r.pos[0] + ux * 3.5; pz = r.pos[2] + uz * 3.5; }
+      this.sim.player.teleport(px, 1, pz, Math.atan2(ux, uz));
+    }
     if (this.gfx) this.gfx.rig.setFixed(new THREE.Vector3(...r.pos), new THREE.Vector3(...r.target), b.fov);
     this.sim.peds.peds.length = 0;
     this.sim.peds.prewarm();

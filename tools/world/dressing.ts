@@ -339,9 +339,10 @@ export function buildSigns(buildings: Building[], pois: Poi[], zones: Zone[], se
       // vertical signs protruding over the street
       let pairedV = false;
       if (b.floors >= 3) {
-        const n = Math.max(1, Math.floor(el / rng.range(3.5, 6)));
+        // 西門町 facades are dense with protruding signs; elsewhere sparser
+        const n = Math.max(1, Math.floor(el / (zone === 'ximen' ? rng.range(2.4, 3.6) : rng.range(3.5, 6))));
         for (let i = 0; i < n; i++) {
-          if (rng.chance(0.18)) continue;
+          if (rng.chance(zone === 'ximen' ? 0.08 : 0.18)) continue;
           const t = (i + 0.5 + rng.range(-0.15, 0.15)) / n;
           const top = Math.min(b.h - 0.8, GROUND_H + 1.2 + rng.range(4, Math.min(16, Math.max(5, b.h - GROUND_H - 2))));
           const bottom = GROUND_H + 0.6 + rng.range(0, 1.5);

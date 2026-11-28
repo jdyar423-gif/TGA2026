@@ -30,7 +30,7 @@ export function bakeLightmap(world: WorldData): { texture: THREE.CanvasTexture; 
   for (const c of world.chunks.values()) {
     for (const p of c.props) {
       if (p.kind === 'lamp') pool(p.x + Math.sin(p.rot) * 1.5, p.z + Math.cos(p.rot) * 1.5, 11, [255, 210, 150], 0.5);
-      else if (p.kind === 'stall') pool(p.x, p.z, 4.5, [255, 230, 180], 0.5);
+      else if (p.kind === 'stall') pool(p.x, p.z, 4.0, [255, 226, 176], 0.3);
       else if (p.kind === 'mrt_entrance') pool(p.x, p.z, 6, [235, 245, 255], 0.45);
       else if (p.kind === 'incense_burner') pool(p.x, p.z, 12, [255, 150, 80], 0.45);
       else if (p.kind === 'lantern_string') pool(p.x, p.z, 7, [255, 70, 40], 0.4);

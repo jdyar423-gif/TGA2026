@@ -57,8 +57,10 @@ export interface UIView {
   toasts: ToastView[];
   radio: { station: number | null; nameKey: string | null; freq: string | null };
   phone: { messages: MessageView[]; forum: ForumPostView[]; offers: DeliveryOfferView[]; activeDelivery: DeliveryOfferView | null; unread: number; /** Optional (added). */ earnings?: EarningsView };
-  markers: { kind: 'mission' | 'delivery' | 'race' | 'claw' | 'store' | 'police' | 'mrt' | 'temple'; x: number; z: number; labelKey: string }[];
+  markers: { kind: 'mission' | 'delivery' | 'race' | 'claw' | 'store' | 'police' | 'mrt' | 'temple' | 'cctv'; x: number; z: number; labelKey: string }[];
   activity: { kind: 'race' | 'claw' | 'delivery' | null; data: Record<string, number | string> };
+  /** full-screen black fade 0..1 (arrest / waking up at the clinic: no death screen) */
+  fade?: number;
 }
 
 export type MapStreet = { pts: [number, number][]; width: number; name: string; nameEn: string; cls: string };

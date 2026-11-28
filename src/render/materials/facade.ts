@@ -148,7 +148,7 @@ export function createFacadeMaterial(lightmap: THREE.Texture): { material: THREE
         .add(isB(4).mul(uOpenB.x)).add(isB(5).mul(uOpenB.y)).add(isB(6).mul(uOpenB.z)).add(isB(7).mul(uOpenB.w))
         .add(isB(8).mul(uOpenC.x)).add(isB(9).mul(uOpenC.y)).add(isB(10).mul(uOpenC.z)).add(isB(11).mul(uOpenC.w));
       const openH = mix(hourOpen, uOpenX.max(isB(5)).max(isB(10).mul(hourOpen)), ximen);
-      const open = openH.mul(step(sh, 0.9)).max(step(sh, 0.06).mul(isB(5)));
+      const open = openH.mul(step(sh, mix(float(0.9), float(0.97), ximen))).max(step(sh, 0.06).mul(isB(5)));
       // interior cards
       const cellAA = (w: number) => smoothstep(0.2, 0.6, pix.div(w));
       // shelves (books / generic)

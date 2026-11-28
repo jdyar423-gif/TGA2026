@@ -54,12 +54,16 @@ export class WorldRenderer {
     const lmUV = vec2(positionWorld.x.sub(lmRect.x).div(lmRect.z), positionWorld.z.sub(lmRect.y).div(lmRect.w));
     const lmPick = diffuseColor.rgb.mul(texture(lightmap, lmUV).rgb.mul(1.3)).mul(this.uNight).mul(smoothstep(4.0, 0.5, positionWorld.y));
     this.modelMat.emissiveNode = vertexColor().mul(attribute('emis', 'float')).mul(this.uLamp).mul(2.2).add(lmPick);
-    // trees: crowns lit by street lamps (no height fade)
+    // trees: crowns lit from below by street lamps and shop spill (dark green, never black blobs)
     this.treeMat = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.85 });
-    this.treeMat.emissiveNode = diffuseColor.rgb.mul(texture(lightmap, lmUV).rgb.mul(1.8).add(0.05)).mul(this.uNight);
+    this.treeMat.emissiveNode = diffuseColor.rgb.mul(texture(lightmap, lmUV).rgb.mul(3.2).add(0.16)).mul(this.uNight);
+    // near-camera fade: props/vehicles closer than ~1.5 m dissolve instead of filling the frame (camera comfort)
+    const nearFade = smoothstep(1.1, 1.9, positionWorld.distance(cameraPosition));
+    for (const m of [this.modelMat, this.treeMat]) { m.opacityNode = nearFade; m.alphaTest = 0.5; }
     // parked / static props: lamps off, still pick up street light
     this.propMatDark = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.15 });
     this.propMatDark.emissiveNode = lmPick;
+    this.propMatDark.opacityNode = nearFade; this.propMatDark.alphaTest = 0.5;
     // ground decals (painted text)
     const dc = document.createElement('canvas'); dc.width = 1024; dc.height = 256;
     this.decalTex = new THREE.CanvasTexture(dc);

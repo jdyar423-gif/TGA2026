@@ -5,7 +5,7 @@ import type { InputFrame } from '../input';
 import type { PedEdge, ZoneKind } from '../world/types';
 import { DT } from '../../core/math';
 
-export type PedState = 'walk' | 'idle' | 'wait' | 'flee' | 'fall' | 'film' | 'worship' | 'queue' | 'shout';
+export type PedState = 'walk' | 'idle' | 'wait' | 'flee' | 'fall' | 'film' | 'worship' | 'queue' | 'shout' | 'perform' | 'watch';
 export type PedType = 'adult' | 'elder' | 'student' | 'office' | 'tourist' | 'vendor' | 'resident';
 
 export interface Ped {
@@ -84,6 +84,7 @@ export class PedSystem implements SimSystem {
       this.spawnAcc = 0;
       this.respawn(pp.x, pp.z, h, rain);
     }
+    if ((sim.tick % 120) === 0) this.streetShow(sim, h, rain);
     const net = sim.world.roads;
     const tick = sim.tick;
     for (const p of this.peds) {
@@ -91,7 +92,8 @@ export class PedSystem implements SimSystem {
       // feet on the ground: curbs, arcade floors and steps are raised; staggered ray casts (~3 Hz per ped)
       if (p.gy < 0 || ((tick + p.id) % 20) === 0) p.gy = sim.phys.groundY(p.x, p.z, 2);
       if (p.state === 'fall') { p.timer -= DT; if (p.timer <= 0) { p.state = 'shout'; p.timer = 1.6; } continue; }
-      if (p.state === 'shout' || p.state === 'film' || p.state === 'idle' || p.state === 'worship' || p.state === 'queue') {
+      if (p.state === 'perform') { p.phase += DT * 7; p.timer -= DT; if (p.timer <= 0) p.state = 'walk'; else continue; }
+      if (p.state === 'shout' || p.state === 'film' || p.state === 'idle' || p.state === 'worship' || p.state === 'queue' || p.state === 'watch') {
         p.timer -= DT; if (p.timer <= 0) p.state = 'walk';
         if (p.state !== 'walk') continue;
       }
@@ -242,6 +244,35 @@ export class PedSystem implements SimSystem {
     p.x = n.x + (B.x - n.x) * k; p.z = n.z + (B.z - n.z) * k; p.px = p.x; p.pz = p.z; p.heading = Math.atan2(B.x - n.x, B.z - n.z); p.ph = p.heading;
     this.peds.push(p);
     return p;
+  }
+
+  /** 西門町 street performer (15:00–23:00, dry): a dancer and a ring of 8–12 spectators, some filming. */
+  private performerId = -1;
+  private streetShow(sim: Sim, h: number, rain: number): void {
+    const spot = sim.world.manifest.places.find((q) => q.id === 'performer');
+    if (!spot) return;
+    const pp = sim.player.pos;
+    const active = h >= 15 && h < 23 && rain < 0.2 && Math.hypot(pp.x - spot.x, pp.z - spot.z) < 220;
+    const perf = this.peds.find((q) => q.id === this.performerId);
+    if (!active) { if (perf) { perf.state = 'walk'; this.performerId = -1; } return; }
+    const rng = sim.rng;
+    if (!perf || perf.state !== 'perform') {
+      const p = this.spawnNear(spot.x, spot.z);
+      if (!p) return;
+      p.state = 'perform'; p.timer = 1e6; p.type = 'student'; p.umbrella = false; p.heading = rng.range(0, 6.28);
+      this.performerId = p.id;
+    }
+    const watchers = this.peds.filter((q) => q.state === 'watch' && Math.hypot(q.x - spot.x, q.z - spot.z) < 7);
+    const want = 8 + Math.floor(((sim.tick / 3600) % 5));
+    for (let i = watchers.length; i < want; i++) {
+      const a = rng.range(0, Math.PI * 2), r = rng.range(3.0, 4.6);
+      const x = spot.x + Math.sin(a) * r, z = spot.z + Math.cos(a) * r;
+      if (sim.query.buildingAt(x, z)) continue;
+      const w = this.spawnNear(x, z);
+      if (!w) continue;
+      w.heading = Math.atan2(spot.x - x, spot.z - z); w.umbrella = false;
+      if (rng.chance(0.3)) { w.state = 'film'; w.timer = rng.range(20, 60); } else { w.state = 'watch'; w.timer = rng.range(30, 120); }
+    }
   }
 
   /** Push a ped off its path by (dx,dz); it eases back while walking. */

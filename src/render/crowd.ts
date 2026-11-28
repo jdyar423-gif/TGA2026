@@ -80,7 +80,11 @@ export class CrowdRenderer {
       const g = positionGeometry;
       const phase = a.x, swing = a.y, pose = a.z, heading = a.w;
       const film = step(1.5, pose).mul(float(1).sub(step(2.5, pose)));            // pose 2: filming
-      const angT = sin(phase).mul(swing).mul(kA.x).add(kA.z.mul(film).mul(-1.4));
+      const dance = step(3.5, pose);                                                 // pose 4: street dancer
+      const armMask = step(0.7, abs(kA.x)).mul(float(1).sub(step(0.9, abs(kA.x))));
+      const angT = sin(phase).mul(swing).mul(kA.x).add(kA.z.mul(film).mul(-1.4))
+        .add(dance.mul(armMask).mul(sin(phase.mul(1.5)).mul(0.7).sub(2.3)))
+        .add(dance.mul(float(1).sub(armMask)).mul(sin(phase).mul(0.35)).mul(kA.x));
       const pv = kA.y;
       const ry = g.y.sub(pv);
       const ca = cos(angT), sa = sin(angT);
@@ -91,11 +95,12 @@ export class CrowdRenderer {
       const eq = (x: any, y: any) => float(1).sub(step(0.5, abs(x.sub(y))));
       const show = eq(acc, 0).add(eq(acc, 1).mul(eq(st.x, 1))).add(eq(acc, 2).mul(eq(st.x, 2))).add(eq(acc, 3).mul(st.y.max(film)).min(1)).min(1);
       // fall pose (pose 3): lie on the ground along +z (comedic tumble)
-      const fall = step(2.5, pose);
+      const fall = step(2.5, pose).mul(float(1).sub(step(3.5, pose)));
       const fy = mix(ny, nz.mul(0.2).add(0.18), fall);
       const fz = mix(nz, ny.mul(-1).add(0.9), fall);
       const wx = st.z;
-      const animated = mix(vec3(0, 1.15, 0), vec3(g.x.mul(wx), fy, fz.mul(wx)), show);
+      const bounce = dance.mul(abs(sin(phase.mul(2.0)))).mul(0.09);
+      const animated = mix(vec3(0, 1.15, 0), vec3(g.x.mul(wx), fy.add(bounce), fz.mul(wx)), show);
       const d = animated.sub(g).mul(st.w);                                           // geometry-space delta × instance scale
       const ch = cos(heading), sh = sin(heading);
       mat.positionNode = positionLocal.add(vec3(d.x.mul(ch).add(d.z.mul(sh)), d.y, d.z.mul(ch).sub(d.x.mul(sh))));
@@ -160,8 +165,8 @@ export class CrowdRenderer {
       const accSel = ped.type === 'student' ? ((ped.look >> 4) % 4 !== 0 ? 1 : 0) : ped.type === 'adult' || ped.type === 'office' || ped.type === 'tourist' ? ((ped.look >> 4) % 3 === 0 ? 2 : (ped.look >> 4) % 5 === 1 ? 1 : 0) : 0;
       const phone = ped.type !== 'elder' && (ped.look >> 9) % 4 === 0 ? 1 : 0;
       const wx = 0.9 + ((ped.look >> 13) % 11) * 0.02 + (elder ? 0.04 : 0); // ±10% body width
-      const pose = ped.state === 'fall' ? 3 : ped.state === 'film' ? 2 : ped.state === 'walk' || ped.state === 'flee' ? 0 : 1;
-      const swing = pose === 0 ? Math.min(0.75, ped.speed * 0.42) : pose === 1 ? 0.02 : 0;
+      const pose = ped.state === 'fall' ? 3 : ped.state === 'film' ? 2 : ped.state === 'perform' ? 4 : ped.state === 'walk' || ped.state === 'flee' ? 0 : 1;
+      const swing = pose === 0 ? Math.min(0.75, ped.speed * 0.42) : pose === 1 ? 0.02 : pose === 4 ? 1 : 0;
       this.setData(n, ped.phase, swing, pose, ped.heading, accSel, phone, wx, sc);
       this.c.setHex(ped.type === 'student' || ped.type === 'tourist' ? TEEN[(ped.look >> 3) % TEEN.length] : SHIRTS[(ped.look >> 3) % SHIRTS.length]).convertSRGBToLinear();
       if (ped.type === 'office') this.c.setHex((ped.look & 1) ? 0xf2f2ee : 0x2b2d33).convertSRGBToLinear();

@@ -160,6 +160,26 @@ interface SimState {
 
 事件（`SimEvent`，`type` 字串聯集）：`crime`、`witness`、`report`、`wantedLevel`、`policeSpawn`、`arrest`、`missionStart|Step|Complete|Fail`、`subtitle`、`forumPost`、`message`、`sfx`（碰撞、喇叭、煞車）、`signalChange`、`garbageTruck`、`vehicleEnter|Exit`、`characterSwitch`、`weatherChange`。
 
+### 5.1 實作中的系統契約（M1，以程式碼為準）
+
+```ts
+interface SimSystem { readonly name: string; step(sim: Sim, input: InputFrame): void; serialize?(): unknown; load?(d: unknown): void }
+// Sim 依 systems 陣列順序呼叫 step；sim.events 每 tick 開頭清空，系統以 sim.emit(e) 發事件，
+// 排在後面的系統可在同一 tick 讀到前面系統的事件（社群系統排在 wanted 之後）。
+class Sim { world; query; phys; clock; rng; player; vehicles: Map<number, Vehicle>; systems: SimSystem[];
+  signals; peds; traffic; wanted; offenses; events: SimEvent[]; tick; emit(e); newId(); spawnVehicle(); tryHijack(); hurt(f) }
+```
+
+- `src/sim/wanted/`：`WantedSystem`（目擊、CCTV、熱度、派遣、`PoliceRouter` 道路圖追捕、逮捕）。
+- `src/sim/player/Offenses.ts`：撞人、推人、騎樓、闖紅燈、逆向 → `wanted.commit(kind, x, z)`。
+- `src/sim/social/`（M1-PHN-004..006）：`SocialSystem` — `forum: ForumPost[]`、`threads`；讀同 tick 的 `pedFilm`／`crime`／`report`／`missionComplete` 事件產生貼文（引用街名、時間、天氣），推噓隨時間演進；`postMessage(thread, fromKey, key, vars)` 給任務用。
+- `src/sim/activities/`：`DeliverySystem`（飽嗝外送：訂單來自餐飲 POI → 住宅地址、取餐／送達、計時、碰撞降低完好度、收入）、`RaceSystem`、`ClawSystem`。
+- `src/sim/missions/`：`MissionSystem` — 資料驅動步驟（目標 key、標記、條件、檢查點、失敗原因），主線 3 條。
+- `src/sim/save/`：`SaveData { version, savedAt, tick, clock, player, vehicles, systems: Record<name, unknown> }`；
+  所有實作 `serialize/load` 的系統自動依 `name` 存讀；`migrate(data)` 處理舊版本。存放於 localStorage `taipeirush.save.v1`。
+- UI 只透過 `src/ui/viewModel.ts` 的 `buildUIView(game)` 讀上述系統（`UIView.phone/objective/activity/wanted`），
+  動作經 `src/ui/actions.ts` 的 `GameUIHooks` 回到 Game。
+
 ## 6. 渲染（`src/render/`）
 
 - `WebGPURenderer({ forceWebGL })`；`?renderer=webgl` 強制 WebGL2（自動化截圖一律用它）。後製用 `THREE.RenderPipeline`（r183 起 `PostProcessing` 改名）＋ MRT emissive ＋ `bloom()`。

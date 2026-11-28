@@ -6,7 +6,7 @@ import { drawIcon, type IconId } from './icons';
 import { FONT, roundRect } from './mapRender';
 import { t } from './i18n';
 
-export type MarkerKind = 'mission' | 'delivery' | 'pickup' | 'race' | 'claw' | 'store' | 'police' | 'mrt' | 'mrtX' | 'temple' | 'landmark' | 'waypoint';
+export type MarkerKind = 'mission' | 'delivery' | 'pickup' | 'race' | 'claw' | 'store' | 'police' | 'mrt' | 'mrtX' | 'temple' | 'landmark' | 'waypoint' | 'cctv';
 export type MapSkin = 'dark' | 'light';
 
 const C = {
@@ -41,6 +41,7 @@ export function markerSprite(kind: MarkerKind, k: number, skin: MapSkin, glyph: 
     case 'police': size = 24; fill = C.sign; fg = C.ink; ic = 'police'; break;
     case 'temple': size = 26; fill = C.br; ic = 'temple'; break;
     case 'landmark': size = 26; fill = C.br; ic = 'octagon'; break;
+    case 'cctv': size = 13; fill = '#3a3f47'; break; // 路口監視器 (heat source when it sees you)
     default: break;
   }
   if (iconOverride) ic = iconOverride;
@@ -191,6 +192,7 @@ export function markerKindOf(m: UIView['markers'][number]): MarkerKind {
     case 'race': return 'race';
     case 'claw': return 'claw';
     case 'delivery': return 'delivery';
+    case 'cctv': return 'cctv';
     default: return 'mission';
   }
 }

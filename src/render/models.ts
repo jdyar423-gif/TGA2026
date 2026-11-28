@@ -66,20 +66,35 @@ export function scooterGeometry(opts: { deliveryBox?: boolean; police?: boolean;
     box(0.16, 0.1, 0.02, 0, 0.6, -0.78, { color: 0xf2f2f2 }),                    // plate
     box(0.22, 0.04, 0.2, 0, 0.5, 0.64, { color: BODY }),                         // front fender
   ];
-  if (opts.deliveryBox) p.push(rbox(0.46, 0.44, 0.46, 0, 1.15, -0.55, { color: 0xe2531d }, 0.05), rbox(0.47, 0.06, 0.47, 0, 1.4, -0.55, { color: 0xf3f0ea }, 0.02));
+  if (opts.deliveryBox) p.push(rbox(0.42, 0.38, 0.42, 0, 1.08, -0.62, { color: 0xe2531d }, 0.05), rbox(0.43, 0.05, 0.43, 0, 1.29, -0.62, { color: 0xf3f0ea }, 0.02));
   if (opts.police) p.push(box(0.3, 0.06, 0.1, 0, 1.25, 0.52, { color: 0x2050ff, emis: 1 }), box(0.15, 0.06, 0.1, 0.08, 1.25, 0.52, { color: 0xff2030, emis: 1 }));
   return merge(p);
 }
 
 /** Rider seated on a scooter (helmet colour via instance tint handled by caller as separate mesh). */
 export function riderGeometry(helmet = 0xd8d8d8, shirt = 0x3a6ea5, pants = 0x2b2b30): THREE.BufferGeometry {
+  // readable from the chase camera: round helmet with visor, broad shoulders above the delivery box, arms to the grips
+  const SKIN = 0xd9ae8c;
+  const arm = (side: number) => {
+    // shoulder (±0.23, 1.36, -0.22) -> grip (±0.34, 1.13, 0.47)
+    const sx = 0.23 * side, sy = 1.36, sz = -0.22, gx = 0.34 * side, gy = 1.13, gz = 0.47;
+    const len = Math.hypot(gx - sx, gy - sy, gz - sz);
+    const g = new THREE.CapsuleGeometry(0.055, len - 0.11, 2, 6);
+    g.rotateX(Math.PI / 2);
+    const m = new THREE.Matrix4().lookAt(new THREE.Vector3(0, 0, 0), new THREE.Vector3(gx - sx, gy - sy, gz - sz), new THREE.Vector3(0, 1, 0));
+    g.applyMatrix4(m); g.translate((sx + gx) / 2, (sy + gy) / 2, (sz + gz) / 2);
+    return finish(g, { color: shirt });
+  };
   return merge([
-    box(0.36, 0.5, 0.24, 0, 1.2, -0.25, { color: shirt, rotX: -0.12 }),        // torso
-    box(0.26, 0.26, 0.28, 0, 1.6, -0.2, { color: helmet }),                     // helmet
-    box(0.22, 0.08, 0.05, 0, 1.6, -0.06, { color: 0x111111 }),                  // visor
+    rbox(0.46, 0.5, 0.28, 0, 1.17, -0.25, { color: shirt, rotX: -0.18 }, 0.1),         // torso, leaning forward
+    rbox(0.5, 0.16, 0.3, 0, 1.38, -0.21, { color: shirt }, 0.07),                      // shoulders (wider than the box)
+    sphere(0.155, 0, 1.64, -0.17, { color: helmet }, 1.05),                            // helmet
+    box(0.24, 0.09, 0.06, 0, 1.63, -0.03, { color: 0x111111 }),                        // visor
+    cyl(0.055, 0.08, 0, 1.5, -0.2, 'y', { color: SKIN }, 6),                           // neck
     box(0.14, 0.14, 0.52, -0.12, 0.92, -0.02, { color: pants }), box(0.14, 0.14, 0.52, 0.12, 0.92, -0.02, { color: pants }), // thighs
     box(0.12, 0.42, 0.12, -0.13, 0.62, 0.22, { color: pants }), box(0.12, 0.42, 0.12, 0.13, 0.62, 0.22, { color: pants }), // shins
-    box(0.1, 0.1, 0.48, -0.24, 1.22, 0.1, { color: shirt, rotX: 0.3 }), box(0.1, 0.1, 0.48, 0.24, 1.22, 0.1, { color: shirt, rotX: 0.3 }), // arms
+    arm(-1), arm(1),
+    sphere(0.05, -0.34, 1.13, 0.47, { color: 0x222222 }), sphere(0.05, 0.34, 1.13, 0.47, { color: 0x222222 }),           // gloves
   ]);
 }
 
