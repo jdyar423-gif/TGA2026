@@ -24,7 +24,7 @@ const SHOP_CORE: Record<string, string[]> = {
   herbal: ['青草店', '中藥行', '蔘藥行'],
   lottery: ['彩券行', '公益彩券'],
   hotel: ['旅社', '大飯店', '商務旅館', '旅店'],
-  shop: ['電器行', '鐘錶', '銀樓', '當舖', '印刷', '機車行', '刻印', '茶行', '書局', '文具', '寢具', '傘店', '手機配件', '相館', '洗衣店', '補習班', '網咖', '撞球'],
+  shop: ['電器行', '鐘錶', '銀樓', '當舖', '印刷', '機車行', '刻印', '茶行', '書局', '文具', '寢具', '傘店', '手機配件', '相館', '洗衣店', '補習班', '網咖', '撞球', '彩券行', '五金行'],
   ktv: ['KTV', '卡拉OK', '歡唱'],
   cinema: ['戲院', '影城'],
   cafe: ['咖啡', '茶館', '喫茶'],
@@ -43,7 +43,7 @@ export function phoneNumber(rng: Rng): string { return `(02)23${rng.int(0, 9)}${
 
 // A fixed pool of names per zone keeps signage within the render atlas (src/render/world/signs.ts).
 type Zone3 = 'ximen' | 'wanhua' | 'market';
-const POOL_SIZE: Record<Zone3, number> = { ximen: 95, wanhua: 120, market: 55 };
+const POOL_SIZE: Record<Zone3, number> = { ximen: 150, wanhua: 175, market: 75 };
 let pool: Record<Zone3, { zh: string; en: string; kind: string }[]> | null = null;
 function getPool(): Record<Zone3, { zh: string; en: string; kind: string }[]> {
   if (pool) return pool;
@@ -80,7 +80,7 @@ function pickKind(kind: PoiKind | 'any', rng: Rng, zone: Zone3): string {
   let k: string = kind;
   if (k === 'any') {
     k = zone === 'ximen'
-      ? rng.weighted(['restaurant', 'drinks', 'clothes', 'shoes', 'toys', 'ktv', 'hotel', 'shop', 'eyeglasses', 'hair', 'cafe', 'fastfood'], [4, 3, 4, 3, 2, 1.5, 1.5, 2, 1, 1, 1, 1])
+      ? rng.weighted(['restaurant', 'drinks', 'clothes', 'shoes', 'toys', 'ktv', 'hotel', 'friedchicken', 'eyeglasses', 'hair', 'cafe', 'claw', 'vintage'], [2.5, 5, 5, 5, 3, 2, 2, 4, 1, 1, 2, 1.5, 3])
       : zone === 'market'
         ? rng.weighted(['restaurant', 'drinks', 'shop', 'massage', 'herbal', 'religious_goods', 'lottery'], [6, 3, 2, 1, 1, 1, 1])
         : rng.weighted(['restaurant', 'hardware', 'clinic', 'pharmacy', 'shop', 'religious_goods', 'herbal', 'hotel', 'hair', 'lottery', 'massage', 'drinks', 'eyeglasses', 'clothes'], [5, 2, 2, 2, 4, 1.5, 1, 1, 1.5, 1, 1, 2, 1, 1]);
@@ -96,6 +96,8 @@ function makeName(kind: PoiKind | 'any' | string, rng: Rng, zone: Zone3): { zh: 
     const p = pre === 'nick' ? rng.pick(NICK) : pre === 'surname' ? `${rng.pick(SURNAME)}家` : pre === 'place' ? rng.pick(PLACE) : pre === 'lucky' ? rng.pick(LUCKY) + rng.pick(LUCKY) : '';
     return { zh: `${p}${core}${rng.pick(FOOD_SUFFIX)}`, en: 'Eatery' };
   }
+  if (k === 'friedchicken') return { zh: `${rng.pick(['豪大', '派克', '大雞', '師園', '炸彈', '巨無霸', '酥酥', '阿嬤', '西門', '一番'])}${rng.pick(['雞排', '鹹酥雞', '炸雞', '雞排專賣'])}`, en: 'Fried Chicken' };
+  if (k === 'vintage') return { zh: `${rng.pick(['古著', '二手', '潮牌', '街頭', '復古', '選物'])}${rng.pick(['倉庫', '小舖', '研究所', '屋', '基地', '商行', 'STORE'])}`, en: 'Vintage' };
   if (k === 'drinks') return { zh: `${rng.pick(LUCKY)}${rng.pick(['茶', '飲', '甜', '涼'])}${rng.pick(DRINKS)}`, en: 'Tea Stand' };
   if (k === 'temple') return { zh: rng.pick(TEMPLE_NAMES), en: 'Temple' };
   if (k === 'bank') return BANK_NAME;
@@ -113,3 +115,19 @@ export const SIGN_PALETTES: [number, number][] = [
   [0x8a1c1c, 0xf6d36b], [0x103a6b, 0xf6d36b], [0x0c8a5a, 0xffffff], [0x1f5fb0, 0xf6e000], [0x2b2b2b, 0x4be3ff],
   [0x2b2b2b, 0xff4fa3],
 ];
+
+/** Ground-floor interior/business type from a shop name (render: interior card + opening hours). */
+export function bizOf(name: string): number {
+  if (/全日便利|好厝邊/.test(name)) return 5;
+  if (/鞋/.test(name)) return 1;
+  if (/服飾|西服|成衣|古著|潮流|二手|潮牌|選物|STORE|倉庫/.test(name)) return 2;
+  if (/茶|飲|奶|果汁|冰|咖啡|喫茶/.test(name)) return 3;
+  if (/雞排|炸雞|鹹酥雞|胡椒餅|割包|臭豆腐|甜不辣|魯味|肉圓|碗粿/.test(name)) return 4;
+  if (/布行/.test(name)) return 6;
+  if (/麵|飯|粥|熱炒|便當|水餃|鍋貼|海產|擔仔|當歸|藥燉|豆花|豆漿|早餐|飯糰|蛋餅|麻油/.test(name)) return 7;
+  if (/五金|水電|油漆|鎖|機車行|電器/.test(name)) return 8;
+  if (/藥|診所|科|眼鏡|牙醫/.test(name)) return 9;
+  if (/KTV|卡拉|歡唱|旅社|飯店|旅館|旅店|網咖|撞球/.test(name)) return 10;
+  if (/夾|娃娃/.test(name)) return 11;
+  return 0;
+}

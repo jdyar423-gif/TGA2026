@@ -11,84 +11,98 @@ export const SIGN_PALETTES: [number, number][] = [
   [0x2b2b2b, 0xff4fa3],
 ];
 
-const ATLAS = 2048;
-const V_CELL = [48, 192] as const;   // vertical cells (42 x 10)
-const H_CELL = [256, 48] as const;   // horizontal cells (8 x 42)
+let ATLAS = 4096;
+let V_CELL: readonly [number, number] = [80, 320];   // vertical cells (51 x 12 = 612)
+let H_CELL: readonly [number, number] = [512, 80];   // horizontal cells (8 x 51 = 408)
 export const FONT_STACK = '"TR Sans", sans-serif';
 
+/**
+ * Pre-drawn sign atlases (all texts known from world data at load). Drawn on canvas, then packed to RG8
+ * DataTextures (R = text, G = frame) to halve memory; glyphs ≥ 64 texels at 4096² (art review M0 fix #5).
+ */
 export class SignAtlas {
-  readonly vTex: THREE.CanvasTexture;
-  readonly hTex: THREE.CanvasTexture;
+  vTex!: THREE.DataTexture;
+  hTex!: THREE.DataTexture;
   private vCells = new Map<string, number>();
   private hCells = new Map<string, number>();
-  private vCtx: CanvasRenderingContext2D;
-  private hCtx: CanvasRenderingContext2D;
+  readonly vCols: number; readonly hCols: number;
+  readonly vCell: readonly [number, number]; readonly hCell: readonly [number, number];
+  readonly size: number;
 
-  constructor() {
-    const mk = () => { const c = document.createElement('canvas'); c.width = ATLAS; c.height = ATLAS; return c; };
-    const vc = mk(), hc = mk();
-    this.vCtx = vc.getContext('2d')!; this.hCtx = hc.getContext('2d')!;
-    for (const ctx of [this.vCtx, this.hCtx]) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, ATLAS, ATLAS); }
-    this.vTex = new THREE.CanvasTexture(vc); this.hTex = new THREE.CanvasTexture(hc);
-    for (const t of [this.vTex, this.hTex]) { t.colorSpace = THREE.NoColorSpace; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; }
+  constructor(vTexts: string[], hTexts: { text: string; sub?: string }[], half = false, anisotropy = 8) {
+    if (half) { ATLAS = 2048; V_CELL = [40, 160]; H_CELL = [256, 40]; }
+    this.size = ATLAS; this.vCell = V_CELL; this.hCell = H_CELL;
+    this.vCols = Math.floor(ATLAS / V_CELL[0]); this.hCols = Math.floor(ATLAS / H_CELL[0]);
+    const vCap = this.vCols * Math.floor(ATLAS / V_CELL[1]), hCap = this.hCols * Math.floor(ATLAS / H_CELL[1]);
+    const canvas = document.createElement('canvas'); canvas.width = ATLAS; canvas.height = ATLAS;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+    // vertical
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, ATLAS, ATLAS);
+    for (const t of vTexts) { if (this.vCells.has(t) || this.vCells.size >= vCap) continue; const i = this.vCells.size; this.vCells.set(t, i); this.drawV(ctx, t, i); }
+    this.vTex = this.pack(ctx, anisotropy);
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, ATLAS, ATLAS);
+    for (const h of hTexts) { if (this.hCells.has(h.text) || this.hCells.size >= hCap) continue; const i = this.hCells.size; this.hCells.set(h.text, i); this.drawH(ctx, h.text, h.sub, i); }
+    this.hTex = this.pack(ctx, anisotropy);
+    canvas.width = canvas.height = 1;
   }
 
-  /** Returns cell index for a vertical sign text, drawing it on first use. */
-  vertical(text: string): number {
-    let i = this.vCells.get(text);
-    if (i !== undefined) return i;
-    i = this.vCells.size;
-    if (i >= 420) return text.length % 420;
-    this.vCells.set(text, i);
-    const cx = (i % 42) * V_CELL[0], cy = Math.floor(i / 42) * V_CELL[1];
-    const ctx = this.vCtx;
-    const chars = [...text].slice(0, 7);
-    const size = Math.min(40, Math.floor((V_CELL[1] - 14) / chars.length));
+  private pack(ctx: CanvasRenderingContext2D, anisotropy: number): THREE.DataTexture {
+    const img = ctx.getImageData(0, 0, ATLAS, ATLAS).data;
+    const rg = new Uint8Array(ATLAS * ATLAS * 2);
+    for (let i = 0, j = 0; i < img.length; i += 4, j += 2) { rg[j] = Math.max(img[i], img[i + 2]); rg[j + 1] = img[i + 1]; }
+    const t = new THREE.DataTexture(rg, ATLAS, ATLAS, THREE.RGFormat, THREE.UnsignedByteType);
+    t.colorSpace = THREE.NoColorSpace; t.flipY = false; t.generateMipmaps = true;
+    t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = anisotropy;
+    t.needsUpdate = true;
+    return t;
+  }
+
+  private drawV(ctx: CanvasRenderingContext2D, text: string, i: number): void {
+    const [cw, ch] = V_CELL;
+    const cx = (i % this.vCols) * cw, cy = Math.floor(i / this.vCols) * ch;
+    const k = cw / 48;
     ctx.save();
-    ctx.fillStyle = 'rgb(0,255,0)'; // G = frame
-    ctx.fillRect(cx, cy, V_CELL[0], 3); ctx.fillRect(cx, cy + V_CELL[1] - 3, V_CELL[0], 3); ctx.fillRect(cx, cy, 3, V_CELL[1]); ctx.fillRect(cx + V_CELL[0] - 3, cy, 3, V_CELL[1]);
-    ctx.fillStyle = 'rgb(255,0,0)'; // R = text
+    ctx.fillStyle = 'rgb(0,255,0)';
+    ctx.fillRect(cx, cy, cw, 3 * k); ctx.fillRect(cx, cy + ch - 3 * k, cw, 3 * k); ctx.fillRect(cx, cy, 3 * k, ch); ctx.fillRect(cx + cw - 3 * k, cy, 3 * k, ch);
+    ctx.fillStyle = 'rgb(255,0,0)';
+    const chars = [...text].slice(0, 7);
+    const size = Math.min(cw * 0.84, Math.floor((ch - 14 * k) / chars.length));
     ctx.font = `900 ${size}px ${FONT_STACK}`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const total = size * chars.length;
-    const y0 = cy + (V_CELL[1] - total) / 2 + size / 2;
-    chars.forEach((ch, k) => ctx.fillText(ch, cx + V_CELL[0] / 2, y0 + k * size));
+    const y0 = cy + (ch - total) / 2 + size / 2;
+    chars.forEach((c, kk) => ctx.fillText(c, cx + cw / 2, y0 + kk * size));
     ctx.restore();
-    this.vTex.needsUpdate = true;
-    return i;
   }
 
-  horizontal(text: string, sub?: string): number {
-    const key = text;
-    let i = this.hCells.get(key);
-    if (i !== undefined) return i;
-    i = this.hCells.size;
-    if (i >= 336) return text.length % 336;
-    this.hCells.set(key, i);
-    const cx = (i % 8) * H_CELL[0], cy = Math.floor(i / 8) * H_CELL[1];
-    const ctx = this.hCtx;
+  private drawH(ctx: CanvasRenderingContext2D, text: string, sub: string | undefined, i: number): void {
+    const [cw, ch] = H_CELL;
+    const cx = (i % this.hCols) * cw, cy = Math.floor(i / this.hCols) * ch;
+    const k = ch / 48;
     ctx.save();
     ctx.fillStyle = 'rgb(0,255,0)';
-    ctx.fillRect(cx, cy, H_CELL[0], 2); ctx.fillRect(cx, cy + H_CELL[1] - 2, H_CELL[0], 2);
+    ctx.fillRect(cx, cy, cw, 2 * k); ctx.fillRect(cx, cy + ch - 2 * k, cw, 2 * k);
     const main = [...text].slice(0, 10).join('');
     const hasSub = !!sub;
-    const size = Math.min(hasSub ? 30 : 38, Math.floor((H_CELL[0] - 16) / Math.max(1, [...main].length)));
+    const size = Math.min(ch * (hasSub ? 0.62 : 0.8), Math.floor((cw - 16 * k) / Math.max(1, [...main].length)));
     ctx.fillStyle = 'rgb(255,0,0)';
     ctx.font = `900 ${size}px ${FONT_STACK}`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(main, cx + H_CELL[0] / 2, cy + (hasSub ? 18 : H_CELL[1] / 2 + 1));
-    if (hasSub) { ctx.fillStyle = 'rgb(0,0,255)'; ctx.font = `700 12px ${FONT_STACK}`; ctx.fillText(sub!, cx + H_CELL[0] / 2, cy + 39); }
+    ctx.fillText(main, cx + cw / 2, cy + (hasSub ? ch * 0.38 : ch / 2 + k));
+    if (hasSub) { ctx.font = `700 ${Math.round(12 * k)}px ${FONT_STACK}`; ctx.fillText(sub!, cx + cw / 2, cy + ch * 0.8); }
     ctx.restore();
-    this.hTex.needsUpdate = true;
-    return i;
   }
+
+  vertical(text: string): number { return this.vCells.get(text) ?? (text.length % Math.max(1, this.vCells.size)); }
+  horizontal(text: string): number { return this.hCells.get(text) ?? (text.length % Math.max(1, this.hCells.size)); }
 }
 
 const SOut = struct({ col: 'vec3', emis: 'vec3', rough: 'float' });
 
 export interface SignMaterialUniforms { night: { value: number } }
 
-export function createSignMaterial(atlas: THREE.Texture, cell: readonly [number, number], cols: number, uNight: any, kindIsVertical: boolean, banner = false): THREE.MeshStandardNodeMaterial {
+export function createSignMaterial(atlas: THREE.Texture, cell: readonly [number, number], cols: number, uNight: any, kindIsVertical: boolean, banner = false, atlasSize = 4096): THREE.MeshStandardNodeMaterial {
+  const ATLAS_N = atlasSize;
   const mat = new THREE.MeshStandardNodeMaterial();
   // attributes set per InstancedMesh via setAttribute on geometry: sCell, sBg, sFg, sLit
   const make = (sCell: THREE.InstancedBufferAttribute, sBg: THREE.InstancedBufferAttribute, sFg: THREE.InstancedBufferAttribute, sLit: THREE.InstancedBufferAttribute) => {
@@ -105,9 +119,9 @@ export function createSignMaterial(atlas: THREE.Texture, cell: readonly [number,
       // banners: text in a horizontal band, procedural ad art above/below
       const bandV = banner ? uv().y.sub(0.08).div(0.34).clamp(0, 1) : uv().y;
       const inBand = banner ? step(0.08, uv().y).mul(step(uv().y, 0.42)) : float(1);
-      const cu = vec2(cx.add(uv().x).mul(cell[0] / ATLAS), cy.add(float(1).sub(bandV)).mul(cell[1] / ATLAS));
-      const m = texture(atlas, vec2(cu.x, float(1).sub(cu.y))).rgb;
-      const textM = m.r.mul(face).mul(inBand), frame = m.g.mul(face).mul(inBand), subM = m.b.mul(face).mul(inBand);
+      const cu = vec2(cx.add(uv().x).mul(cell[0] / ATLAS_N), cy.add(float(1).sub(bandV)).mul(cell[1] / ATLAS_N));
+      const m = texture(atlas, cu);
+      const textM = m.r.mul(face).mul(inBand), frame = m.g.mul(face).mul(inBand), subM = float(0);
       const art = banner ? mix(bg, fg, step(0.5, sin(uv().x.mul(9.0).add(uv().y.mul(5.0)).add(cellN)).mul(0.5).add(0.5)).mul(0.35)).mul(smoothstep(0.42, 0.5, uv().y)).mul(face) : vec3(0);
       const neon = lit.y;
       const faceCol = mix(mix(bg, fg, max(textM, subM)), vec3(0.75, 0.75, 0.72), frame.mul(0.6)).add(art.mul(0.6));
@@ -145,11 +159,11 @@ export function buildSignMeshes(signs: SignSpec[], atlas: SignAtlas, uNight: any
     const cell = new Float32Array(n), bg = new Float32Array(n * 3), fg = new Float32Array(n * 3), lit = new Float32Array(n * 2);
     const geo = box.clone();
     const attrs = { cell: new THREE.InstancedBufferAttribute(cell, 1), bg: new THREE.InstancedBufferAttribute(bg, 3), fg: new THREE.InstancedBufferAttribute(fg, 3), lit: new THREE.InstancedBufferAttribute(lit, 2) };
-    const mat = createSignMaterial(g.vertical ? atlas.vTex : atlas.hTex, g.vertical ? V_CELL : H_CELL, g.vertical ? 42 : 8, uNight, g.vertical, g.banner);
+    const mat = createSignMaterial(g.vertical ? atlas.vTex : atlas.hTex, g.vertical ? atlas.vCell : atlas.hCell, g.vertical ? atlas.vCols : atlas.hCols, uNight, g.vertical, g.banner, atlas.size);
     (mat as unknown as { __make: (a: THREE.InstancedBufferAttribute, b: THREE.InstancedBufferAttribute, c: THREE.InstancedBufferAttribute, d: THREE.InstancedBufferAttribute) => void }).__make(attrs.cell, attrs.bg, attrs.fg, attrs.lit);
     const mesh = new THREE.InstancedMesh(geo, mat, n);
     g.list.forEach((s, i) => {
-      cell[i] = g.vertical ? atlas.vertical(s.text) : atlas.horizontal(s.text, s.sub);
+      cell[i] = g.vertical ? atlas.vertical(s.text) : atlas.horizontal(s.text);
       const pal = SIGN_PALETTES[s.palette % SIGN_PALETTES.length];
       c.setHex(pal[0]).convertSRGBToLinear(); bg.set([c.r, c.g, c.b], i * 3);
       c.setHex(pal[1]).convertSRGBToLinear(); fg.set([c.r, c.g, c.b], i * 3);

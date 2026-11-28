@@ -5,16 +5,16 @@ const { Fn, uniform, vec3, float, mix, smoothstep, max, pow, positionLocal, norm
 
 interface SkyKey { h: number; zen: number; hor: number; sun: number; sunI: number; hemiI: number; amb: number }
 const KEYS: SkyKey[] = [
-  { h: 0, zen: 0x3b3036, hor: 0x76605a, sun: 0x8090b0, sunI: 0.14, hemiI: 0.62, amb: 0x7a6a6a },
-  { h: 4.6, zen: 0x3b3036, hor: 0x76605a, sun: 0x8090b0, sunI: 0.14, hemiI: 0.62, amb: 0x7a6a6a },
+  { h: 0, zen: 0x4a3d44, hor: 0x6b5550, sun: 0x8090b0, sunI: 0.14, hemiI: 0.62, amb: 0x7a6a6a },
+  { h: 4.8, zen: 0x4a3d44, hor: 0x6b5550, sun: 0x8090b0, sunI: 0.14, hemiI: 0.62, amb: 0x7a6a6a },
   { h: 5.8, zen: 0x5f6c86, hor: 0xd99c7e, sun: 0xffb27a, sunI: 0.9, hemiI: 0.7, amb: 0x9a8a88 },
   { h: 7.5, zen: 0x86a4c0, hor: 0xd8d6cc, sun: 0xfff0dc, sunI: 2.2, hemiI: 1.0, amb: 0xb8c0c4 },
   { h: 12, zen: 0x8db0cc, hor: 0xdde0da, sun: 0xfffaf0, sunI: 2.8, hemiI: 1.15, amb: 0xc4ccd0 },
   { h: 16.5, zen: 0x88a2bc, hor: 0xe0d6c4, sun: 0xffe4c0, sunI: 2.2, hemiI: 1.0, amb: 0xbcb8b0 },
   { h: 18.0, zen: 0x5a6888, hor: 0xeea06c, sun: 0xff9a5a, sunI: 1.2, hemiI: 0.75, amb: 0xa08880 },
-  { h: 19.2, zen: 0x403f5a, hor: 0x8e6c6a, sun: 0x9a7aa0, sunI: 0.3, hemiI: 0.62, amb: 0x7a6a72 },
-  { h: 20.5, zen: 0x3b3036, hor: 0x76605a, sun: 0x8090b0, sunI: 0.14, hemiI: 0.62, amb: 0x7a6a6a },
-  { h: 24, zen: 0x3b3036, hor: 0x76605a, sun: 0x8090b0, sunI: 0.14, hemiI: 0.62, amb: 0x7a6a6a },
+  { h: 18.9, zen: 0x4e4250, hor: 0x7a5c56, sun: 0x9a7aa0, sunI: 0.3, hemiI: 0.62, amb: 0x7a6a72 },
+  { h: 19.2, zen: 0x4a3d44, hor: 0x6b5550, sun: 0x8090b0, sunI: 0.14, hemiI: 0.62, amb: 0x7a6a6a },
+  { h: 24, zen: 0x4a3d44, hor: 0x6b5550, sun: 0x8090b0, sunI: 0.14, hemiI: 0.62, amb: 0x7a6a6a },
 ];
 
 const ca = new THREE.Color(), cb = new THREE.Color();
@@ -43,10 +43,10 @@ export class Environment {
       const up = max(d.y, 0);
       const base = mix(this.uHor, this.uZen, pow(smoothstep(0.0, 0.9, up), float(0.55)));
       // city light-pollution glow near the horizon at night
-      const glow = vec3(0.55, 0.32, 0.22).mul(smoothstep(0.35, 0.0, up)).mul(this.uGlow).mul(0.35);
+      const glow = vec3(0.55, 0.32, 0.22).mul(smoothstep(0.35, 0.0, up)).mul(this.uGlow).mul(0.08);
       const n = mx_noise_float(vec2(d.x.div(d.y.add(0.25)).mul(1.6), d.z.div(d.y.add(0.25)).mul(1.6))).mul(0.5).add(0.5);
       const clouds = smoothstep(0.45, 0.8, n).mul(this.uCloud).mul(smoothstep(0.02, 0.25, up));
-      const cloudCol = mix(base.mul(1.15), vec3(0.42, 0.36, 0.36), this.uGlow.mul(0.5));
+      const cloudCol = mix(base.mul(1.15), base.mul(0.92), this.uGlow);
       return mix(base.add(glow), cloudCol, clouds.mul(0.55)).add(vec3(0.6, 0.62, 0.75).mul(this.uFlash));
     });
     mat.colorNode = sky();
@@ -119,7 +119,8 @@ export class Environment {
     const zen = lerpHex(a.zen, b.zen, t, new THREE.Color());
     const hor = lerpHex(a.hor, b.hor, t, new THREE.Color());
     // overcast / rain: greyer, lower contrast
-    const grey = Math.min(1, cloud * 0.45 + rain * 0.5);
+    // overcast greys the day sky; the night sky stays locked to the VISION palette (#4a3d44–#6b5550)
+    const grey = Math.min(1, cloud * 0.45 + rain * 0.5) * (1 - night);
     const lum = (c: THREE.Color) => c.r * 0.3 + c.g * 0.59 + c.b * 0.11;
     zen.lerp(new THREE.Color(lum(zen), lum(zen), lum(zen)).multiplyScalar(0.85), grey);
     hor.lerp(new THREE.Color(lum(hor), lum(hor) * 0.97, lum(hor) * 0.95), grey * 0.7);
@@ -130,7 +131,7 @@ export class Environment {
     this.uFlash.value = lightning;
     this.current.zen.copy(zen); this.current.hor.copy(hor); this.current.night = night;
     this.fog.color.copy(hor).convertSRGBToLinear().multiplyScalar(night > 0.5 ? 0.9 : 1);
-    this.fog.density = 0.0026 + night * 0.0016 + rain * 0.004 + cloud * 0.0006;
+    this.fog.density = 0.0024 + night * 0.0008 + rain * 0.004 + cloud * 0.0004;
     const sunCol = lerpHex(a.sun, b.sun, t, new THREE.Color());
     this.sun.color.copy(sunCol);
     this.sun.intensity = (a.sunI + (b.sunI - a.sunI) * t) * (1 - grey * 0.6) + lightning * 3;

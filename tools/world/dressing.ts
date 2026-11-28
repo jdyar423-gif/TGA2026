@@ -7,8 +7,9 @@ import type { Building, Zone, Poi, PoiKind, Prop, SignSpec, RoadNetwork, RoadSeg
 import { GroundMat } from '../../src/sim/world/types';
 import { Rng } from '../../src/core/rng';
 import { hashString } from '../../src/core/math';
-import { shopName, phoneNumber, CONVENIENCE_BRANDS, SIGN_PALETTES } from './names';
+import { shopName, phoneNumber, CONVENIENCE_BRANDS, SIGN_PALETTES, bizOf } from './names';
 import { GROUND_H, type SegIndex } from './buildings';
+import { ARCADE_DEPTH } from '../../src/sim/world/buildingGeom';
 
 // ------------------------------------------------------------------ zones
 
@@ -175,18 +176,53 @@ export function buildProps(net: RoadNetwork, buildings: Building[], zones: Zone[
           d += rng.range(4, 14);
         }
       }
-      // lamps & trees on the sidewalk
-      const swOff = side * (s.width / 2 + Math.max(0.5, s.sidewalk * 0.35));
-      const swLine = offsetPolyline(trimmed, swOff);
+      // lamps at the curb, trees further in and never under a lamp head
+      const lampLine = offsetPolyline(trimmed, side * (s.width / 2 + 0.35));
+      const treeLine = offsetPolyline(trimmed, side * (s.width / 2 + Math.max(1.2, s.sidewalk * 0.62)));
+      const swLine = offsetPolyline(trimmed, side * (s.width / 2 + Math.max(0.5, s.sidewalk * 0.35)));
+      const lampDs: number[] = [];
       for (let d = rng.range(5, 15); d < L; d += s.cls === 'primary' || s.cls === 'trunk' || s.cls === 'secondary' ? 28 : 34) {
-        const p = samplePolyline(swLine, d); if (!inB(p.x, p.z)) continue;
+        const p = samplePolyline(lampLine, d); if (!inB(p.x, p.z)) continue;
+        lampDs.push(d);
         props.push({ kind: 'lamp', x: r2(p.x), z: r2(p.z), rot: r2(Math.atan2(p.tx, p.tz) - side * Math.PI / 2) });
       }
       if (s.sidewalk >= 2.5) for (let d = rng.range(4, 9); d < L; d += rng.range(9, 14)) {
-        const p = samplePolyline(swLine, d); if (inB(p.x, p.z)) props.push({ kind: 'tree', x: r2(p.x), z: r2(p.z), rot: rng.range(0, 6.28), v: rng.int(0, 3) });
+        if (lampDs.some((ld) => Math.abs(ld - d) < 5.5)) continue;
+        const p = samplePolyline(treeLine, d); if (inB(p.x, p.z)) props.push({ kind: 'tree', x: r2(p.x), z: r2(p.z), rot: rng.range(0, 6.28), v: rng.int(0, 3) });
       }
       if (s.sidewalk >= 1.5) for (let d = rng.range(20, 60); d < L; d += rng.range(60, 120)) {
         const p = samplePolyline(swLine, d); if (inB(p.x, p.z)) props.push({ kind: rng.chance(0.5) ? 'utility_box' : 'hydrant', x: r2(p.x), z: r2(p.z), rot: r2(Math.atan2(p.tx, p.tz)) });
+      }
+    }
+  }
+  // 騎樓 life: scooters parked along the arcade's street edge, shop spill-out (stools, A-frames, shoe racks)
+  for (const b of buildings) {
+    if (!b.arcade.length) continue;
+    const c0 = centroid(b.poly); if (!inB(c0[0], c0[1])) continue;
+    const r = new Rng(b.seed ^ 0x3c3c);
+    for (const e of b.arcade) {
+      const p = b.poly[e], q = b.poly[(e + 1) % b.poly.length];
+      const len = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      const tx = (q[0] - p[0]) / len, tz = (q[1] - p[1]) / len, nx = tz, nz = -tx; // outward
+      const along = Math.atan2(tx, tz);
+      // scooters: nose toward the shops, rear at the arcade edge (in 2/3 of arcades)
+      if (r.chance(0.68)) {
+        let d = r.range(0.4, 1.2);
+        while (d < len - 0.5) {
+          const run = r.int(3, 9);
+          for (let i = 0; i < run && d < len - 0.4; i++, d += r.range(0.68, 0.8)) {
+            const x = p[0] + tx * d - nx * 1.05, z = p[1] + tz * d - nz * 1.05;
+            props.push({ kind: 'scooter_parked', x: r2(x), z: r2(z), y: 0.2, rot: r2(Math.atan2(-nx, -nz) + r.range(-0.15, 0.15)), v: r.int(0, 15) });
+          }
+          d += r.range(1.5, 4);
+        }
+      }
+      // shop spill-out near the shopfront
+      const inner = ARCADE_DEPTH - 0.4;
+      for (let d = r.range(0.8, 2.5); d < len - 0.6; d += r.range(3.0, 6.0)) {
+        const kind = r.weighted(['stool', 'aframe', 'shoe_rack', 'plant_pots'], [3, 2, 1.5, 1.5]) as Prop['kind'];
+        const x = p[0] + tx * d - nx * inner, z = p[1] + tz * d - nz * inner;
+        props.push({ kind, x: r2(x), z: r2(z), y: 0.2, rot: r2(along + r.range(-0.3, 0.3)), v: r.int(0, 5) });
       }
     }
   }
@@ -256,6 +292,15 @@ export function buildProps(net: RoadNetwork, buildings: Building[], zones: Zone[
 
 export function buildSigns(buildings: Building[], pois: Poi[], zones: Zone[], segIndex: SegIndex): SignSpec[] {
   const signs: SignSpec[] = [];
+  // spatial de-duplication: the same shop name must not repeat within ~200 m (verticals: 70 m)
+  const used = new Map<string, P2[]>();
+  const usedNear = (name: string, x: number, z: number, r: number) => (used.get(name) ?? []).some((p) => Math.hypot(p[0] - x, p[1] - z) < r);
+  const markUsed = (name: string, x: number, z: number) => { const l = used.get(name); if (l) l.push([x, z]); else used.set(name, [[x, z]]); };
+  const uniqueName = (kind: PoiKind | 'any', rng: Rng, zone: 'ximen' | 'wanhua' | 'market', x: number, z: number, r: number) => {
+    let best = shopName(kind, rng, zone);
+    for (let i = 0; i < 40 && usedNear(best.zh, x, z, r); i++) best = shopName(kind, rng, zone);
+    return best;
+  };
   const ximen = zones.filter((z) => z.kind === 'pedestrian');
   const market = zones.filter((z) => z.kind === 'nightmarket' || z.kind === 'market');
   const poiByBuilding = new Map<number, Poi[]>();
@@ -266,7 +311,7 @@ export function buildSigns(buildings: Building[], pois: Poi[], zones: Zone[], se
     const c = centroid(b.poly);
     const zone: 'ximen' | 'wanhua' | 'market' = ximen.some((z) => distToPoly(c[0], c[1], z.poly) < 70) ? 'ximen' : market.some((z) => distToPoly(c[0], c[1], z.poly) < 25) ? 'market' : 'wanhua';
     const bp = poiByBuilding.get(b.id) ?? [];
-    const neonBias = zone === 'ximen' ? 0.45 : 0.12;
+    const neonBias = zone === 'ximen' ? 0.26 : 0.1;
     for (const e of b.front) {
       const p = b.poly[e], q = b.poly[(e + 1) % b.poly.length];
       const el = Math.hypot(q[0] - p[0], q[1] - p[1]);
@@ -276,7 +321,9 @@ export function buildSigns(buildings: Building[], pois: Poi[], zones: Zone[], se
       const arcade = b.arcade.includes(e);
       // horizontal shop sign (one per frontage), above arcade / shopfront
       const poi = bp.length ? bp[rng.int(0, bp.length - 1)] : null;
-      const nm = poi && poi.nameZh ? { zh: poi.nameZh, en: poi.nameEn } : shopName('any', rng, zone);
+      const nm = poi && poi.nameZh ? { zh: poi.nameZh, en: poi.nameEn } : uniqueName('any', rng, zone, c[0], c[1], 200);
+      markUsed(nm.zh, c[0], c[1]);
+      if (b.biz === undefined) b.biz = bizOf(nm.zh) + (zone === 'ximen' ? 16 : 0);
       const conv = poi?.kind === 'convenience' ? CONVENIENCE_BRANDS.find((x) => x.zh === poi.nameZh) : undefined;
       if (b.floors >= 2 && el >= 3) {
         const hw = Math.min(el - 0.6, rng.range(3.2, 7.5));
@@ -293,7 +340,8 @@ export function buildSigns(buildings: Building[], pois: Poi[], zones: Zone[], se
           const top = Math.min(b.h - 0.8, GROUND_H + 1.2 + rng.range(4, Math.min(16, Math.max(5, b.h - GROUND_H - 2))));
           const bottom = GROUND_H + 0.6 + rng.range(0, 1.5);
           const h = Math.max(2.2, top - bottom);
-          const vn = rng.chance(0.55) && bp.length === 0 ? shopName('any', rng, zone) : nm;
+          const vn = rng.chance(0.6) && bp.length === 0 ? uniqueName('any', rng, zone, c[0], c[1], 70) : nm;
+          markUsed(vn.zh, c[0], c[1]);
           const text = vn.zh.length > 7 ? vn.zh.slice(0, 7) : vn.zh;
           const neon = rng.chance(neonBias);
           const w = rng.range(0.85, 1.25);
@@ -317,7 +365,8 @@ export function buildSigns(buildings: Building[], pois: Poi[], zones: Zone[], se
     const tx = (q[0] - p[0]) / el, tz = (q[1] - p[1]) / el, nx = tz, nz = -tx;
     const w = Math.min(el - 1.5, rng.range(6, 11)), h = rng.range(3.5, 6.5);
     const y = Math.min(b.h - h / 2 - 1, GROUND_H + 4 + h / 2 + rng.range(0, 4));
-    const nm = shopName('any', rng, 'ximen');
+    const nm = uniqueName('any', rng, 'ximen', c[0], c[1], 200);
+    markUsed(nm.zh, c[0], c[1]);
     signs.push({ kind: 'banner', x: r2((p[0] + q[0]) / 2 + nx * 0.25), y: r2(y), z: r2((p[1] + q[1]) / 2 + nz * 0.25), rot: r2(Math.atan2(nx, nz)), w: r2(w), h: r2(h), d: 0.3, text: nm.zh, palette: rng.pick([2, 3, 5, 8, 11, 13, 14, 15]), lit: 1, building: b.id });
   }
   // dedupe overlapping signs (duplicate frontages produce z-fighting)

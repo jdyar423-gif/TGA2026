@@ -2,7 +2,7 @@
 // ground text decals and wet-road reflection streaks.
 import * as THREE from 'three/webgpu';
 import T from '../tsl';
-const { uniform, attribute, vertexColor, float, Fn, vec3, uv, texture, step, mix, smoothstep, positionLocal, abs, vec2, mx_noise_float, positionWorld, diffuseColor } = T;
+const { uniform, attribute, vertexColor, float, Fn, vec3, uv, texture, step, mix, smoothstep, positionLocal, abs, vec2, mx_noise_float, positionWorld, diffuseColor, cameraPosition } = T;
 import type { ChunkData, WorldData, Prop, PropKind } from '../../sim/world/types';
 import { buildChunkBuildings } from './buildingMesh';
 import { SignAtlas, buildSignMeshes, SIGN_PALETTES, FONT_STACK } from './signs';
@@ -22,7 +22,7 @@ export class WorldRenderer {
   private chunks: ChunkView[] = [];
   private facade: ReturnType<typeof createFacadeMaterial>;
   private ground: ReturnType<typeof createGroundMaterial>;
-  private atlas = new SignAtlas();
+  private atlas: SignAtlas;
   private signBox = new THREE.BoxGeometry(1, 1, 1);
   private props = new Map<PropKind | string, { mesh: THREE.InstancedMesh; list: Prop[]; cap: number }>();
   private allProps: Prop[] = [];
@@ -34,9 +34,13 @@ export class WorldRenderer {
   private streakSrc: { x: number; y: number; z: number; w: number; col: THREE.Color; a: number }[] = [];
   readonly modelMat: THREE.MeshStandardNodeMaterial;
   readonly propMatDark: THREE.MeshStandardNodeMaterial;
+  readonly treeMat: THREE.MeshStandardNodeMaterial;
   stats = { chunksDetail: 0, chunksVisible: 0, props: 0, lastBuildMs: 0 };
 
   constructor(private world: WorldData, lightmap: THREE.Texture, lmRect: THREE.Vector4, private quality: 'low' | 'medium' | 'high') {
+    const vT: string[] = [], hT: { text: string; sub?: string }[] = [];
+    for (const c of world.chunks.values()) for (const sg of c.signs) { if (sg.kind === 'vertical' || sg.kind === 'neon') vT.push(sg.text); else hT.push({ text: sg.text, sub: sg.sub }); }
+    this.atlas = new SignAtlas(vT, hT, quality === 'low', 16);
     this.facade = createFacadeMaterial(lightmap);
     this.ground = createGroundMaterial(lightmap);
     this.facade.uniforms.lightmapRect.value.copy(lmRect);
@@ -47,6 +51,9 @@ export class WorldRenderer {
     const lmUV = vec2(positionWorld.x.sub(lmRect.x).div(lmRect.z), positionWorld.z.sub(lmRect.y).div(lmRect.w));
     const lmPick = diffuseColor.rgb.mul(texture(lightmap, lmUV).rgb.mul(1.3)).mul(this.uNight).mul(smoothstep(4.0, 0.5, positionWorld.y));
     this.modelMat.emissiveNode = vertexColor().mul(attribute('emis', 'float')).mul(this.uLamp).mul(2.2).add(lmPick);
+    // trees: crowns lit by street lamps (no height fade)
+    this.treeMat = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.85 });
+    this.treeMat.emissiveNode = diffuseColor.rgb.mul(texture(lightmap, lmUV).rgb.mul(1.8).add(0.05)).mul(this.uNight);
     // parked / static props: lamps off, still pick up street light
     this.propMatDark = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.15 });
     this.propMatDark.emissiveNode = lmPick;
@@ -156,14 +163,15 @@ export class WorldRenderer {
   // ---------------------------------------------------------------- props (instanced, near camera)
   private initProps(): void {
     const kinds: [string, THREE.BufferGeometry, number][] = [
-      ['scooter_parked', M.scooterGeometry(), 6000], ['tree', M.treeGeometry(), 900], ['lamp', M.lampGeometry(), 700], ['signal_pole', M.signalPoleGeometry(), 500],
+      ['scooter_parked', M.scooterGeometry({ lowpoly: true }), 6000], ['tree', M.treeGeometry(), 900], ['lamp', M.lampGeometry(), 700], ['signal_pole', M.signalPoleGeometry(), 500],
       ['stall', M.stallGeometry(), 500], ['water_tank', M.waterTankGeometry(), 2500], ['utility_box', M.utilityBoxGeometry(), 300], ['hydrant', M.hydrantGeometry(), 300],
       ['bin', M.binGeometry(), 300], ['bollard', M.bollardGeometry(), 300], ['bus_stop', M.busStopGeometry(), 80], ['youbike_dock', M.youbikeGeometry(), 80],
       ['incense_burner', M.incenseBurnerGeometry(), 20], ['mrt_entrance', M.mrtEntranceGeometry(0x0070bd), 30], ['cctv', M.cctvGeometry(), 200],
       ['street_sign', M.streetSignGeometry(), 1200], ['lantern_string', M.lanternGeometry(), 40],
+      ['stool', M.stoolGeometry(), 900], ['aframe', M.aframeGeometry(), 500], ['shoe_rack', M.shoeRackGeometry(), 300], ['plant_pots', M.plantPotsGeometry(), 500],
     ];
     for (const [k, geo, cap] of kinds) {
-      const mesh = new THREE.InstancedMesh(geo, k === 'scooter_parked' ? this.propMatDark : this.modelMat, cap);
+      const mesh = new THREE.InstancedMesh(geo, k === 'scooter_parked' ? this.propMatDark : k === 'tree' ? this.treeMat : this.modelMat, cap);
       mesh.count = 0; mesh.frustumCulled = false; mesh.castShadow = k === 'tree' || k === 'lamp'; mesh.receiveShadow = true;
       mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3).fill(1), 3);
       this.root.add(mesh);
@@ -180,7 +188,7 @@ export class WorldRenderer {
     const r2 = PROP_RADIUS * PROP_RADIUS;
     for (const p of this.allProps) {
       const dx = p.x - center.x, dz = p.z - center.z;
-      const lim = p.kind === 'water_tank' || p.kind === 'tree' || p.kind === 'lamp' ? r2 * 2.2 : r2;
+      const lim = p.kind === 'water_tank' || p.kind === 'tree' || p.kind === 'lamp' ? r2 * 2.2 : p.kind === 'stool' || p.kind === 'aframe' || p.kind === 'shoe_rack' || p.kind === 'plant_pots' ? r2 * 0.35 : r2;
       if (dx * dx + dz * dz > lim) continue;
       const e = this.props.get(p.kind); if (!e || e.list.length >= e.cap) continue;
       e.list.push(p);
@@ -197,6 +205,8 @@ export class WorldRenderer {
         m4.compose(pos, q, sc); e.mesh.setMatrixAt(i, m4);
         if (kind === 'scooter_parked') col.setHex(WorldRenderer.SCOOTER_COLORS[(p.v ?? 0) % 16]).convertSRGBToLinear();
         else if (kind === 'stall') col.setHex([0xd8382c, 0xf2c230, 0x2f6fb8, 0xe8e2d4, 0x2f8a5a, 0xf08a2c][(p.v ?? 0) % 6]).convertSRGBToLinear();
+        else if (kind === 'stool') col.setHex([0xd8382c, 0x2f6fb8, 0xd8382c, 0x2f8a5a, 0xf2c230][(p.v ?? 0) % 5]).convertSRGBToLinear();
+        else if (kind === 'aframe') col.setHex([0xffffff, 0xf7d417, 0xf2f2ee, 0x1d5fae][(p.v ?? 0) % 4]).convertSRGBToLinear();
         else col.setRGB(1, 1, 1);
         e.mesh.setColorAt(i, col);
       });
@@ -220,7 +230,9 @@ export class WorldRenderer {
       const across = abs(uv().x.sub(0.5)).mul(2);
       const ripple = mx_noise_float(vec2(positionWorld.x.mul(1.5), positionWorld.z.mul(0.25))).mul(0.5).add(0.5);
       const fade = smoothstep(1.0, 0.25, t).mul(smoothstep(0.0, 0.06, t)).mul(smoothstep(1.0, 0.2, across));
-      return iCol.xyz.mul(fade).mul(ripple.mul(0.8).add(0.35)).mul(iCol.w).mul(this.uWet).mul(this.uNight);
+      const camD = positionWorld.sub(cameraPosition).length();
+      const nearFade = smoothstep(4.0, 14.0, camD);
+      return iCol.xyz.mul(fade).mul(ripple.mul(0.8).add(0.35)).mul(iCol.w).mul(this.uWet).mul(this.uNight).mul(nearFade).mul(0.6);
     });
     mat.colorNode = shade();
     const mesh = new THREE.InstancedMesh(g, mat, 600);
@@ -254,8 +266,18 @@ export class WorldRenderer {
     attr.needsUpdate = true;
   }
 
+  /** Opening hours per business type (biz 0..11), Taipei-typical. */
+  static HOURS: [number, number][] = [[10, 21.5], [11, 22.5], [11, 22.5], [9.5, 23], [15, 24.5], [0, 24], [9, 19], [6, 21], [8.5, 19], [9, 21.5], [18, 29], [10, 26]];
+  private updateHours(h: number): void {
+    const o = (i: number) => { const [a, b] = WorldRenderer.HOURS[i]; return (h >= a && h < b) || (b > 24 && h < b - 24) ? 1 : 0; };
+    const u = this.facade.uniforms;
+    u.openA.value.set(o(0), o(1), o(2), o(3)); u.openB.value.set(o(4), o(5), o(6), o(7)); u.openC.value.set(o(8), o(9), o(10), o(11));
+    u.openX.value = h >= 11 && h < 23 ? 1 : 0; // 西門町 shops 11:00–23:00
+  }
+
   // ---------------------------------------------------------------- per frame
-  update(cam: THREE.PerspectiveCamera, focus: THREE.Vector3, night: number, wet: number): void {
+  update(cam: THREE.PerspectiveCamera, focus: THREE.Vector3, night: number, wet: number, hours = 21): void {
+    this.updateHours(hours);
     this.uNight.value = night; this.uWet.value = wet; this.uLamp.value = 0.15 + night * 0.85;
     this.facade.uniforms.night.value = night; this.facade.uniforms.wet.value = wet;
     this.facade.uniforms.litFrac.value = 0.08 + night * 0.42;

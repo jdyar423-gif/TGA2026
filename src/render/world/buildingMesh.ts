@@ -83,7 +83,7 @@ export function buildChunkBuildings(buildings: Building[], detail: boolean): THR
     const style = StyleId[b.style] ?? 0;
     const seed = (b.seed % 100000) / 100000;
     tmpColor.setHex(b.color).convertSRGBToLinear();
-    g.set(style, seed, WallKind.front, b.floors, tmpColor);
+    g.set(style, seed, WallKind.front, b.biz ?? 0, tmpColor);
     const n = b.poly.length;
     const front = new Set(b.front), arc = new Set(b.arcade);
     const baseKind = b.style === 'temple' ? WallKind.temple : b.style === 'redbrick' || b.style === 'octagon' ? WallKind.redbrick : b.style === 'glass' ? WallKind.glass : -1;
@@ -124,7 +124,10 @@ export function buildChunkBuildings(buildings: Building[], detail: boolean): THR
         g.kind(WallKind.arcadeFloor);
         g.quadUp(p, q, qi, pi, fy, false);
         g.kind(WallKind.side);
-        g.wall(p, q, 0, fy, 0); // step face
+        g.wall(p, q, 0, fy, 0); // step face (street side)
+        // end faces of the arcade floor: adjacent buildings sit at different heights (騎樓地面高低不平)
+        g.wall(pi, p, 0, fy, 0);
+        g.wall(q, qi, 0, fy, 0);
         // beam along the outer edge
         g.kind(WallKind.front);
       }

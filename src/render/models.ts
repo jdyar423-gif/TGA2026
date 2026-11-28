@@ -3,6 +3,7 @@
 // limb (people: 0 body, 1 left leg, 2 right leg, 3 left arm, 4 right arm) for GPU walk animation.
 import * as THREE from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 interface PartOpts { color: number; emis?: number; limb?: number; rotX?: number; rotY?: number; rotZ?: number }
 
@@ -24,6 +25,12 @@ function box(w: number, h: number, d: number, x: number, y: number, z: number, o
   g.translate(x, y, z);
   return finish(g, o);
 }
+function rbox(w: number, h: number, d: number, x: number, y: number, z: number, o: PartOpts, r = 0.06): THREE.BufferGeometry {
+  const g = new RoundedBoxGeometry(w, h, d, 1, Math.min(r, w / 2.2, h / 2.2, d / 2.2));
+  if (o.rotX) g.rotateX(o.rotX); if (o.rotY) g.rotateY(o.rotY); if (o.rotZ) g.rotateZ(o.rotZ);
+  g.translate(x, y, z);
+  return finish(g, o);
+}
 function cyl(r: number, len: number, x: number, y: number, z: number, axis: 'x' | 'y' | 'z', o: PartOpts, seg = 10): THREE.BufferGeometry {
   const g = new THREE.CylinderGeometry(r, r, len, seg);
   if (axis === 'x') g.rotateZ(Math.PI / 2); else if (axis === 'z') g.rotateX(Math.PI / 2);
@@ -41,24 +48,25 @@ const BODY = 0xffffff; // tinted by instance colour
 const DARK = 0x1a1a1c, TIRE = 0x0c0c0c, METAL = 0x8a8c8e, GLASS = 0x182028, LAMP = 0xfff2d8, TAIL = 0xff2010, SEAT = 0x161616;
 
 /** Taiwanese 125cc scooter, +z forward, ground at y=0. */
-export function scooterGeometry(opts: { deliveryBox?: boolean; police?: boolean } = {}): THREE.BufferGeometry {
+export function scooterGeometry(opts: { deliveryBox?: boolean; police?: boolean; lowpoly?: boolean } = {}): THREE.BufferGeometry {
+  const rb = opts.lowpoly ? (w: number, h: number, d: number, x: number, y: number, z: number, o: PartOpts) => box(w, h, d, x, y, z, o) : rbox;
   const p: THREE.BufferGeometry[] = [
     cyl(0.25, 0.11, 0, 0.25, 0.64, 'x', { color: TIRE }), cyl(0.25, 0.12, 0, 0.25, -0.62, 'x', { color: TIRE }),
     cyl(0.12, 0.125, 0, 0.25, 0.64, 'x', { color: METAL }), cyl(0.12, 0.13, 0, 0.25, -0.62, 'x', { color: METAL }),
     box(0.34, 0.12, 0.85, 0, 0.36, 0.05, { color: DARK }),                       // floorboard
-    box(0.4, 0.42, 0.78, 0, 0.6, -0.36, { color: BODY }),                        // rear body
+    rb(0.4, 0.42, 0.8, 0, 0.6, -0.36, { color: BODY }, 0.14),                  // rear body
     box(0.36, 0.2, 0.5, 0, 0.42, -0.55, { color: DARK }),                        // engine / swingarm
-    box(0.34, 0.1, 0.72, 0, 0.86, -0.3, { color: SEAT }),                        // seat
-    box(0.44, 0.7, 0.14, 0, 0.66, 0.42, { color: BODY, rotX: -0.25 }),           // leg shield
+    rb(0.34, 0.11, 0.74, 0, 0.86, -0.3, { color: SEAT }, 0.05),                // seat
+    rb(0.44, 0.72, 0.16, 0, 0.66, 0.42, { color: BODY, rotX: -0.25 }, 0.07),   // leg shield
     box(0.18, 0.5, 0.14, 0, 0.72, 0.6, { color: DARK, rotX: -0.35 }),            // fork / column
-    box(0.3, 0.22, 0.2, 0, 1.06, 0.55, { color: BODY }),                         // headset
+    rb(0.32, 0.22, 0.22, 0, 1.06, 0.55, { color: BODY }, 0.08),                // headset
     cyl(0.018, 0.72, 0, 1.12, 0.5, 'x', { color: DARK }),                        // handlebar
     box(0.18, 0.1, 0.05, 0, 1.06, 0.66, { color: LAMP, emis: 1 }),               // headlight
     box(0.22, 0.07, 0.04, 0, 0.74, -0.76, { color: TAIL, emis: 0.8 }),           // tail light
     box(0.16, 0.1, 0.02, 0, 0.6, -0.78, { color: 0xf2f2f2 }),                    // plate
     box(0.22, 0.04, 0.2, 0, 0.5, 0.64, { color: BODY }),                         // front fender
   ];
-  if (opts.deliveryBox) p.push(box(0.46, 0.44, 0.46, 0, 1.15, -0.55, { color: 0xe2531d }), box(0.47, 0.06, 0.47, 0, 1.4, -0.55, { color: 0xf3f0ea }));
+  if (opts.deliveryBox) p.push(rbox(0.46, 0.44, 0.46, 0, 1.15, -0.55, { color: 0xe2531d }, 0.05), rbox(0.47, 0.06, 0.47, 0, 1.4, -0.55, { color: 0xf3f0ea }, 0.02));
   if (opts.police) p.push(box(0.3, 0.06, 0.1, 0, 1.25, 0.52, { color: 0x2050ff, emis: 1 }), box(0.15, 0.06, 0.1, 0.08, 1.25, 0.52, { color: 0xff2030, emis: 1 }));
   return merge(p);
 }
@@ -80,11 +88,11 @@ export function carGeometry(kind: 'car' | 'taxi' | 'police' | 'van' = 'car'): TH
   const L = kind === 'van' ? 4.6 : 4.4, W = 1.72;
   const p: THREE.BufferGeometry[] = [];
   for (const [x, z] of [[-0.78, 1.32], [0.78, 1.32], [-0.78, -1.3], [0.78, -1.3]]) { p.push(cyl(0.32, 0.22, x, 0.32, z, 'x', { color: TIRE })); p.push(cyl(0.17, 0.23, x, 0.32, z, 'x', { color: METAL })); }
-  p.push(box(W, 0.62, L, 0, 0.66, 0, { color: BODY }));                                 // lower body
+  p.push(rbox(W, 0.64, L, 0, 0.66, 0, { color: BODY }, 0.16));                          // lower body
   p.push(box(W - 0.12, 0.08, L - 0.2, 0, 0.32, 0, { color: DARK }));                    // sill
   const cabinL = kind === 'van' ? 3.2 : 2.3, cabinZ = kind === 'van' ? -0.4 : -0.2;
-  p.push(box(W - 0.14, 0.56, cabinL, 0, 1.25, cabinZ, { color: GLASS }));                // glass house
-  p.push(box(W - 0.1, 0.07, cabinL - 0.1, 0, 1.55, cabinZ, { color: BODY }));            // roof
+  p.push(rbox(W - 0.14, 0.58, cabinL, 0, 1.25, cabinZ, { color: GLASS }, 0.12));         // glass house
+  p.push(rbox(W - 0.1, 0.08, cabinL - 0.1, 0, 1.55, cabinZ, { color: BODY }, 0.03));     // roof
   p.push(box(0.06, 0.56, 0.1, -(W - 0.14) / 2, 1.25, cabinZ + cabinL / 2 - 0.05, { color: BODY }), box(0.06, 0.56, 0.1, (W - 0.14) / 2, 1.25, cabinZ + cabinL / 2 - 0.05, { color: BODY })); // A pillars
   p.push(box(0.36, 0.12, 0.05, -0.6, 0.78, L / 2, { color: LAMP, emis: 1 }), box(0.36, 0.12, 0.05, 0.6, 0.78, L / 2, { color: LAMP, emis: 1 }));
   p.push(box(0.34, 0.12, 0.05, -0.62, 0.82, -L / 2, { color: TAIL, emis: 0.7 }), box(0.34, 0.12, 0.05, 0.62, 0.82, -L / 2, { color: TAIL, emis: 0.7 }));
@@ -122,19 +130,25 @@ function sphere(r: number, x: number, y: number, z: number, o: PartOpts, sy = 1,
   g.scale(1, sy, 1); g.translate(x, y, z);
   return finish(g, o);
 }
+function taperedTorso(): THREE.BufferGeometry {
+  // shoulders wider than waist; slightly forward-leaning chest
+  const g = new THREE.CylinderGeometry(0.2, 0.15, 0.56, 8, 2);
+  g.scale(1, 1, 0.58); g.translate(0, 1.2, 0);
+  return finish(g, { color: 0xffffff, limb: 0 });
+}
 export function personGeometry(): THREE.BufferGeometry {
-  const SKIN = 0xd9ae8c, HAIR = 0x1b1512, SHOE = 0x2a2a2c;
+  const SKIN = 0xd9ae8c, HAIR = 0x1b1512, SHOE = 0xe8e6e0;
   return merge([
-    capsule(0.165, 0.34, 0, 1.2, 0, { color: 0xffffff, limb: 0 }, 1.08, 0.66),     // torso (instance shirt colour)
+    taperedTorso(),                                                                   // torso (instance shirt colour)
     capsule(0.15, 0.06, 0, 0.92, 0, { color: 0x0f0f0f, limb: 0 }, 1.0, 0.7),      // hips (pants colour via shader)
     cyl(0.05, 0.1, 0, 1.45, 0, 'y', { color: SKIN, limb: 0 }, 6),                    // neck
     sphere(0.112, 0, 1.585, 0.01, { color: SKIN, limb: 0 }, 1.12),                  // head
     sphere(0.12, 0, 1.6, -0.005, { color: HAIR, limb: 0 }, 1.05, Math.PI * 0.55),  // hair cap
-    capsule(0.068, 0.66, -0.088, 0.47, 0, { color: 0x0f0f0f, limb: 1 }),             // legs (pants colour)
-    capsule(0.068, 0.66, 0.088, 0.47, 0, { color: 0x0f0f0f, limb: 2 }),
+    capsule(0.058, 0.68, -0.1, 0.47, 0, { color: 0x0f0f0f, limb: 1 }),              // legs (pants colour)
+    capsule(0.058, 0.68, 0.1, 0.47, 0, { color: 0x0f0f0f, limb: 2 }),
     box(0.1, 0.07, 0.22, -0.088, 0.035, 0.04, { color: SHOE, limb: 1 }), box(0.1, 0.07, 0.22, 0.088, 0.035, 0.04, { color: SHOE, limb: 2 }),
-    capsule(0.048, 0.46, -0.225, 1.13, 0, { color: SKIN, limb: 3 }),                // arms
-    capsule(0.048, 0.46, 0.225, 1.13, 0, { color: SKIN, limb: 4 }),
+    capsule(0.042, 0.48, -0.235, 1.12, 0, { color: SKIN, limb: 3 }),                // arms
+    capsule(0.042, 0.48, 0.235, 1.12, 0, { color: SKIN, limb: 4 }),
   ]);
 }
 
@@ -199,5 +213,31 @@ export function cctvGeometry(): THREE.BufferGeometry { return merge([cyl(0.06, 6
 export function lanternGeometry(): THREE.BufferGeometry {
   const p: THREE.BufferGeometry[] = [];
   for (let i = 0; i < 8; i++) { const g = new THREE.SphereGeometry(0.24, 8, 6); g.scale(1, 1.25, 1); g.translate((i - 3.5) * 1.1, -0.1 * Math.sin((i / 7) * Math.PI), 0); p.push(finish(g, { color: 0xe02418, emis: 1 })); }
+  return merge(p);
+}
+
+export function stoolGeometry(): THREE.BufferGeometry {
+  // the iconic plastic stool (塑膠椅): seat + four splayed legs, 45 cm
+  const seat = new THREE.CylinderGeometry(0.15, 0.15, 0.04, 10); seat.translate(0, 0.45, 0);
+  const p: THREE.BufferGeometry[] = [finish(seat, { color: 0xffffff })];
+  for (const [x, z] of [[0.1, 0.1], [-0.1, 0.1], [0.1, -0.1], [-0.1, -0.1]]) p.push(box(0.035, 0.45, 0.035, x * 1.15, 0.22, z * 1.15, { color: 0xffffff }));
+  return merge(p);
+}
+export function aframeGeometry(): THREE.BufferGeometry {
+  return merge([box(0.46, 0.72, 0.03, 0, 0.38, 0.11, { color: 0xffffff, rotX: -0.22 }), box(0.46, 0.72, 0.03, 0, 0.38, -0.11, { color: 0x3a3a3c, rotX: 0.22 }),
+    box(0.38, 0.12, 0.035, 0, 0.6, 0.1, { color: 0xc8161d, rotX: -0.22 }), box(0.34, 0.05, 0.035, 0, 0.42, 0.13, { color: 0x222222, rotX: -0.22 }), box(0.3, 0.05, 0.035, 0, 0.32, 0.15, { color: 0x222222, rotX: -0.22 })]);
+}
+export function shoeRackGeometry(): THREE.BufferGeometry {
+  const p: THREE.BufferGeometry[] = [box(1.0, 1.0, 0.3, 0, 0.5, -0.04, { color: 0x4a4c4e })];
+  const cols = [0xf2f2f2, 0x1d1d1f, 0xc42a24, 0x2a5aa8, 0xe2c440];
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) p.push(box(0.24, 0.1, 0.28, -0.42 + c * 0.28, 0.18 + r * 0.26, 0.05, { color: cols[(r * 3 + c) % cols.length] }));
+  return merge(p);
+}
+export function plantPotsGeometry(): THREE.BufferGeometry {
+  const p: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < 3; i++) {
+    p.push(cyl(0.16, 0.3, (i - 1) * 0.38, 0.15, 0, 'y', { color: 0x8a4a2a }, 8));
+    const lf = new THREE.IcosahedronGeometry(0.26, 0); lf.translate((i - 1) * 0.38, 0.48, 0); p.push(finish(lf, { color: 0x3f7a3a }));
+  }
   return merge(p);
 }

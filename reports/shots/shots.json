@@ -1,26 +1,67 @@
 [
  {
-  "name": "arcade_rush_0800",
-  "file": "reports/shots/arcade_rush_0800.png",
-  "ms": 12947,
+  "name": "arcade_xining_2100",
+  "file": "reports/shots/arcade_xining_2100.png",
+  "ms": 19189,
   "errors": [],
   "telemetry": {
-   "tick": 49,
-   "fps": 0.7,
-   "frameMs": 80.9,
-   "simMs": 3.3,
+   "tick": 48,
+   "fps": 0.5,
+   "frameMs": 40.9,
+   "simMs": 4.3,
    "drawCalls": 120,
-   "triangles": 1080197,
-   "heapMB": 199,
+   "triangles": 1734894,
+   "heapMB": 254,
    "errors": 0,
    "chunksLoaded": 6,
    "renderer": "webgl",
-   "time": 8.01,
-   "weather": "cloudy",
+   "time": 21.01,
+   "weather": "afterRain",
    "player": {
-    "x": -185.89,
-    "y": 0.87,
-    "z": -162.68,
+    "x": 301.93,
+    "y": 0.99,
+    "z": 88.01,
+    "heading": -3.04,
+    "speedKmh": 0,
+    "mode": "foot",
+    "vehicle": null,
+    "grounded": true,
+    "lean": 0,
+    "character": "kai"
+   },
+   "wanted": {
+    "heat": 0,
+    "level": 0
+   },
+   "counts": {
+    "vehicles": 89,
+    "peds": 125,
+    "police": 0
+   }
+  }
+ },
+ {
+  "name": "arcade_kangding_2100",
+  "file": "reports/shots/arcade_kangding_2100.png",
+  "ms": 17338,
+  "errors": [],
+  "telemetry": {
+   "tick": 49,
+   "fps": 0.5,
+   "frameMs": 47.9,
+   "simMs": 2,
+   "drawCalls": 120,
+   "triangles": 1315733,
+   "heapMB": 239,
+   "errors": 0,
+   "chunksLoaded": 6,
+   "renderer": "webgl",
+   "time": 21.01,
+   "weather": "afterRain",
+   "player": {
+    "x": -196.25,
+    "y": 0.99,
+    "z": -175.34,
     "heading": 2.99,
     "speedKmh": 0,
     "mode": "foot",
@@ -34,49 +75,8 @@
     "level": 0
    },
    "counts": {
-    "vehicles": 100,
-    "peds": 81,
-    "police": 0
-   }
-  }
- },
- {
-  "name": "zhonghua_overview_2100",
-  "file": "reports/shots/zhonghua_overview_2100.png",
-  "ms": 13552,
-  "errors": [],
-  "telemetry": {
-   "tick": 48,
-   "fps": 0.7,
-   "frameMs": 74.9,
-   "simMs": 2.3,
-   "drawCalls": 120,
-   "triangles": 1760115,
-   "heapMB": 167,
-   "errors": 0,
-   "chunksLoaded": 6,
-   "renderer": "webgl",
-   "time": 21.21,
-   "weather": "afterRain",
-   "player": {
-    "x": 459.44,
-    "y": 0.85,
-    "z": -446.18,
-    "heading": -0.25,
-    "speedKmh": 0,
-    "mode": "foot",
-    "vehicle": null,
-    "grounded": true,
-    "lean": 0,
-    "character": "kai"
-   },
-   "wanted": {
-    "heat": 0,
-    "level": 0
-   },
-   "counts": {
-    "vehicles": 60,
-    "peds": 441,
+    "vehicles": 53,
+    "peds": 122,
     "police": 0
    }
   }

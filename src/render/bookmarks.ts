@@ -37,7 +37,7 @@ export function resolveArcade(b: BookmarkDef, places: Place[], near: (x: number,
       const tx = (c[0] - a[0]) / len, tz = (c[1] - a[1]) / len, nx = tz, nz = -tx;
       const d = Math.hypot((a[0] + c[0]) / 2 - p.x, (a[1] + c[1]) / 2 - p.z);
       if (best && d >= best.d) continue;
-      const inX = -nx * ARCADE_DEPTH * 0.45, inZ = -nz * ARCADE_DEPTH * 0.45;
+      const inX = -nx * ARCADE_DEPTH * 0.66, inZ = -nz * ARCADE_DEPTH * 0.66;
       best = { d, pos: [a[0] + tx * 0.8 + inX, b.height, a[1] + tz * 0.8 + inZ], target: [a[0] + tx * b.ahead + inX * 0.6, b.lookY, a[1] + tz * b.ahead + inZ * 0.6] };
     }
   }

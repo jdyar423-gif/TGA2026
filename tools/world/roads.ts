@@ -415,7 +415,7 @@ function buildPedGraph(
       }
       continue;
     }
-    const sideOff = s.width / 2 + Math.max(0.8, s.sidewalk / 2) + (s.arcade ? Math.max(0, 1.6 - s.sidewalk / 2) + s.sidewalk / 2 : 0);
+    const sideOff = s.arcade ? s.width / 2 + s.sidewalk + 1.9 : s.width / 2 + Math.max(0.8, s.sidewalk / 2);
     for (const side of [-1, 1]) {
       const trimmed = trimPolyline(s.pts, ra > 0 ? ra + 2 : 0, rb > 0 ? rb + 2 : 0);
       if (!trimmed) continue;

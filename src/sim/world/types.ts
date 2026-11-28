@@ -86,6 +86,7 @@ export interface Building {
   name?: string; landmark?: string;
   seed: number;
   color: number;           // tile/base colour as 0xRRGGBB
+  biz?: number;            // ground-floor business type (render: shop interior + opening hours), +16 if in Ximending
 }
 
 export type PoiKind =
@@ -97,7 +98,8 @@ export interface Poi { id: number; kind: PoiKind; x: number; z: number; heading:
 
 export type PropKind =
   | 'scooter_parked' | 'tree' | 'lamp' | 'signal_pole' | 'bin' | 'hydrant' | 'utility_box' | 'bus_stop' | 'youbike_dock'
-  | 'street_sign' | 'stall' | 'incense_burner' | 'lantern_string' | 'bollard' | 'cctv' | 'mrt_entrance' | 'claw_machine' | 'plant_pots' | 'water_tank';
+  | 'street_sign' | 'stall' | 'incense_burner' | 'lantern_string' | 'bollard' | 'cctv' | 'mrt_entrance' | 'claw_machine' | 'plant_pots' | 'water_tank'
+  | 'stool' | 'aframe' | 'shoe_rack';
 
 export interface Prop { kind: PropKind; x: number; z: number; y?: number; rot: number; v?: number; s?: string }
 

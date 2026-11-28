@@ -24,15 +24,26 @@ export function createGroundMaterial(lightmap: THREE.Texture): { material: THREE
     const n1 = mx_noise_float(W.mul(0.08)).mul(0.5).add(0.5);
     const n2 = mx_noise_float(W.mul(0.9)).mul(0.5).add(0.5);
     const speck = h21(floor(W.mul(22.0))).mul(0.06).mul(float(1).sub(smoothstep(0.02, 0.06, pix)));
-    const patch = smoothstep(0.62, 0.64, mx_noise_float(W.mul(0.035).add(vec2(13.1, 7.7))).mul(0.5).add(0.5));
+    const patch = smoothstep(0.58, 0.6, mx_noise_float(W.mul(0.035).add(vec2(13.1, 7.7))).mul(0.5).add(0.5));
     const patch2 = step(0.8, h21(floor(W.div(vec2(3.0, 5.0))))).mul(step(0.7, mx_noise_float(W.mul(0.05)).mul(0.5).add(0.5)));
     const crack = float(1).sub(smoothstep(0.0, 0.035, mx_worley_noise_float(W.mul(0.35)).sub(mx_worley_noise_float(W.mul(0.35).add(0.002))).abs())).mul(0.0);
-    const asphalt = vec3(0.105, 0.105, 0.11).mul(n1.mul(0.35).add(0.8)).add(speck)
-      .mul(mix(float(1), float(1.35), patch)).mul(mix(float(1), float(0.8), patch2)).mul(float(1).sub(crack.mul(0.3)));
+    const asphalt = vec3(0.078, 0.08, 0.088).mul(n1.mul(0.35).add(0.8)).add(speck)
+      .mul(mix(float(1), float(1.55), patch)).mul(mix(float(1), float(0.8), patch2)).mul(float(1).sub(crack.mul(0.3)));
     // puddles where noise is low; wetness darkens and smooths
     const pud = smoothstep(0.58, 0.66, mx_noise_float(W.mul(0.09).add(vec2(3.3, 9.1))).mul(0.5).add(0.5)).mul(smoothstep(0.3, 0.8, uWet));
-    const wetDark = mix(float(1), float(0.55), uWet);
+    const wetDark = mix(float(1), float(0.42), uWet);
     col.assign(asphalt.mul(wetDark).mul(mix(float(1), float(0.45), pud)));
+    // manholes / utility covers: one per 22 m cell at a hashed spot, cast-iron disc with rim
+    const mcell = floor(W.div(22.0));
+    const mh = h21(mcell.add(vec2(17.0, 3.0)));
+    const mcen = mcell.add(vec2(fract(mh.mul(7.1)).mul(0.6).add(0.2), fract(mh.mul(13.3)).mul(0.6).add(0.2))).mul(22.0);
+    const md = W.sub(mcen).length();
+    const isAsph = step(gm, 0.5);
+    const man = float(1).sub(step(0.36, md)).mul(step(0.35, mh)).mul(isAsph);
+    const rim = step(0.3, md).mul(float(1).sub(step(0.36, md))).mul(man);
+    const grid = step(0.5, fract(W.x.mul(9.0))).mul(0.12).add(0.88);
+    col.assign(mix(col, vec3(0.06, 0.06, 0.06).mul(grid).add(rim.mul(0.08)), man));
+    rough.assign(mix(rough, float(0.35), man));
     rough.assign(mix(mix(float(0.88), float(0.32), uWet), float(0.03), pud).add(n2.mul(0.08)));
 
     // alleys: concrete, older
@@ -47,7 +58,7 @@ export function createGroundMaterial(lightmap: THREE.Texture): { material: THREE
       const fw = pix.div(0.2);
       const gr = max(step(0.9, fract(tt.x)), step(0.86, fract(tt.y))).mul(float(1).sub(smoothstep(0.2, 0.7, fw)));
       const pick = h21(floor(tt));
-      const base = mix(vec3(0.42, 0.4, 0.38), vec3(0.48, 0.32, 0.27), step(0.62, pick));
+      const base = mix(vec3(0.3, 0.29, 0.28), vec3(0.34, 0.23, 0.2), step(0.62, pick));
       col.assign(base.mul(gr.mul(-0.3).add(1)).mul(n1.mul(0.3).add(0.8)).mul(mix(float(1), float(0.62), uWet)));
       rough.assign(mix(float(0.85), float(0.35), uWet));
     });
@@ -56,7 +67,7 @@ export function createGroundMaterial(lightmap: THREE.Texture): { material: THREE
       const t = W.div(0.5);
       const gr = max(step(0.94, fract(t.x)), step(0.94, fract(t.y))).mul(float(1).sub(smoothstep(0.2, 0.7, pix.div(0.5))));
       const pick = h21(floor(t.div(2.0)));
-      const base = mix(vec3(0.36, 0.35, 0.36), vec3(0.45, 0.33, 0.33), step(0.55, pick));
+      const base = mix(vec3(0.2, 0.19, 0.2), vec3(0.25, 0.18, 0.18), step(0.55, pick));
       col.assign(base.mul(gr.mul(-0.35).add(1)).mul(n1.mul(0.25).add(0.85)).mul(mix(float(1), float(0.6), uWet)).mul(mix(float(1), float(0.6), pud)));
       rough.assign(mix(mix(float(0.8), float(0.25), uWet), float(0.05), pud));
     });
@@ -75,7 +86,7 @@ export function createGroundMaterial(lightmap: THREE.Texture): { material: THREE
     // baked light pools (lamps, shop spill, neon) — lit surface + wet specular boost
     const lmUV = vec2(positionWorld.x.sub(uLm.x).div(uLm.z), positionWorld.z.sub(uLm.y).div(uLm.w));
     const lm = texture(lightmap, lmUV).rgb;
-    emis.addAssign(lm.mul(col.mul(1.1).add(vec3(0.01).add(float(0.06).mul(uWet).mul(pud.mul(1.5).add(0.6))))).mul(uNight));
+    emis.addAssign(lm.mul(col.mul(0.9).add(vec3(0.004).add(float(0.04).mul(uWet).mul(pud.mul(1.5).add(0.5))))).mul(uNight));
     return GOut(col, rough, emis, metal);
   });
   const out = graph();

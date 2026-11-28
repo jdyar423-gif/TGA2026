@@ -17,6 +17,7 @@ export const WallKind = {
 export const StyleId: Record<string, number> = { apartment70: 0, apartment90: 1, tower: 2, shophouse: 3, redbrick: 4, temple: 5, octagon: 6, glass: 7, market: 8, shed: 9, school: 10 };
 
 export interface FacadeUniforms {
+  openA: { value: THREE.Vector4 }; openB: { value: THREE.Vector4 }; openC: { value: THREE.Vector4 }; openX: { value: number };
   night: { value: number };
   wet: { value: number };
   litFrac: { value: number };
@@ -33,6 +34,7 @@ export function createFacadeMaterial(lightmap: THREE.Texture): { material: THREE
   const uLit = uniform(0.5);
   const uLm = uniform(new THREE.Vector4(-900, -900, 1800, 1800)); // minX, minZ, sizeX, sizeZ
   const uShopOpen = uniform(0.78);
+  const uOpenA = uniform(new THREE.Vector4(1, 1, 1, 1)), uOpenB = uniform(new THREE.Vector4(1, 1, 1, 1)), uOpenC = uniform(new THREE.Vector4(1, 1, 1, 1)), uOpenX = uniform(1);
   const uDbg = uniform(Number(new URLSearchParams(location.search).get('fdbg') ?? 0));
 
   const fdata = attribute('fdata', 'vec4');
@@ -106,13 +108,26 @@ export function createFacadeMaterial(lightmap: THREE.Texture): { material: THREE
     const wm = winMask.mul(isKind(0).add(sideWin));
     If(isWall.greaterThan(0.5), () => {
       const wallCol = weathered.mul(slab.mul(0.12).add(1));
-      const winCol = mix(glass, glass.add(litCol.mul(0.06)), lit).mul(float(1).sub(curtain.mul(0.3)));
+      // window anatomy: aluminium frame, sliding mullion, curtain halves, furniture silhouette (lower third)
+      const wu = fu.sub(0.13).div(0.74), wv = fv.sub(0.3).div(0.56);
+      const frameW = mix(float(0.05), float(0.5), smoothstep(0.04, 0.12, pix.div(bayW)));
+      const fr = float(1).sub(step(frameW.mul(0.4), wu).mul(step(wu, float(1).sub(frameW.mul(0.4)))).mul(step(frameW.mul(0.6), wv)).mul(step(wv, float(1).sub(frameW.mul(0.6)))));
+      const mullion = step(abs(wu.sub(0.5)), 0.018).mul(float(1).sub(smoothstep(0.03, 0.08, pix.div(bayW))));
+      const curtainSide = step(0.5, cellHash2.mul(7.0).fract());
+      const curtainCov = step(0.35, cellHash2).mul(select(curtainSide.greaterThan(0.5), step(wu, 0.45), step(0.55, wu)));
+      const curtainCol = select(fract(cellHash.mul(5.0)).lessThan(0.33), vec3(0.85, 0.75, 0.55), select(fract(cellHash.mul(5.0)).lessThan(0.66), vec3(0.8, 0.62, 0.62), vec3(0.62, 0.72, 0.78)));
+      const furniture = step(wv, 0.32).mul(step(0.3, fract(wu.mul(2.3).add(cellHash))));
+      const winFrame = vec3(0.55, 0.56, 0.56);
+      const winCol0 = mix(glass, glass.add(litCol.mul(0.04)), lit);
+      const winCol = mix(mix(winCol0, curtainCol.mul(0.35), curtainCov), winFrame, fr.max(mullion));
+      const litAmt = lit.mul(float(1).sub(fr.max(mullion))).mul(float(1).sub(furniture.mul(0.7))).mul(mix(float(1), float(0.55), curtainCov)).mul(cellHash.mul(0.4).add(0.6));
+      const litTint = mix(litCol, curtainCol.mul(1.1), curtainCov.mul(0.7));
       const c1 = mix(wallCol, winCol, wm);
       const c2 = mix(c1, grilleCol, grilleAmt);
       col.assign(mix(c2, acCol, acMask));
       rough.assign(mix(float(0.75).sub(uWet.mul(0.25)), float(0.16), wm.mul(float(1).sub(grilleAmt))));
       metal.assign(mix(float(0), float(0.2), wm).add(grilleAmt.mul(0.3)));
-      emis.assign(litCol.mul(lit).mul(wm).mul(uNight).mul(float(1.0).sub(curtain.mul(0.5))).mul(float(1).sub(grilleAmt.mul(0.7))).mul(float(1).sub(acMask)).mul(0.42));
+      emis.assign(litTint.mul(litAmt).mul(wm).mul(uNight).mul(float(1).sub(grilleAmt.mul(0.7))).mul(float(1).sub(acMask)).mul(0.3));
     });
 
     // ---------- shopfronts (ground floor, kinds 2 = street-facing wall, 3 = inside the 騎樓 arcade)
@@ -123,31 +138,83 @@ export function createFacadeMaterial(lightmap: THREE.Texture): { material: THREE
       const shopBay = floor(sx), su = fract(sx);
       const sh = h21(vec2(shopBay.add(isKind(3).mul(17.0)), seedI.mul(0.77)));
       const sh2 = h21(vec2(shopBay.mul(1.7).add(5.0), seedI.mul(0.29)));
-      const open = step(sh, mix(float(0.35), uShopOpen, uNight));
-      // interior: back wall tint + product shelves (random coloured cells, AA-averaged at distance)
       const wallTints = [vec3(0.78, 0.78, 0.74), vec3(0.6, 0.72, 0.82), vec3(0.85, 0.68, 0.52), vec3(0.78, 0.6, 0.66), vec3(0.6, 0.8, 0.7), vec3(0.86, 0.78, 0.5)];
       let tint = wallTints[0];
       for (let i = 1; i < wallTints.length; i++) tint = select(sh2.greaterThan(i / wallTints.length), wallTints[i], tint);
-      // shelves: horizontal boards every 0.42 m with narrow product facings (vertical stripes), AA-faded at distance
+      // business type (per building, from its sign) and opening hours (uniforms updated from the clock)
+      const bizRaw = floor(fdata.w.add(0.5));
+      const ximen = step(15.5, bizRaw);
+      const biz = bizRaw.sub(ximen.mul(16.0));
+      const isB = (k: number) => step(abs(biz.sub(k)), 0.5);
+      const hourOpen = isB(0).mul(uOpenA.x).add(isB(1).mul(uOpenA.y)).add(isB(2).mul(uOpenA.z)).add(isB(3).mul(uOpenA.w))
+        .add(isB(4).mul(uOpenB.x)).add(isB(5).mul(uOpenB.y)).add(isB(6).mul(uOpenB.z)).add(isB(7).mul(uOpenB.w))
+        .add(isB(8).mul(uOpenC.x)).add(isB(9).mul(uOpenC.y)).add(isB(10).mul(uOpenC.z)).add(isB(11).mul(uOpenC.w));
+      const openH = mix(hourOpen, uOpenX.max(isB(5)).max(isB(10).mul(hourOpen)), ximen);
+      const open = openH.mul(step(sh, 0.9)).max(step(sh, 0.06).mul(isB(5)));
+      // interior cards
+      const cellAA = (w: number) => smoothstep(0.2, 0.6, pix.div(w));
+      // shelves (books / generic)
       const rowV = V.sub(0.3).div(0.42);
       const rowI = floor(rowV), rowF = fract(rowV);
       const facing = floor(U.div(0.085));
       const ch = h21(vec2(facing.add(shopBay.mul(53.0)), rowI.add(seedI.mul(0.13))));
       const prodRaw = vec3(fract(ch.mul(3.1)), fract(ch.mul(7.3)), fract(ch.mul(13.7)));
       const prod = mix(vec3(0.55), prodRaw, 0.5).mul(ch.mul(0.4).add(0.75));
-      const prodAA = smoothstep(0.2, 0.6, pix.div(0.085));
+      const prodAA = cellAA(0.085);
       const board = step(0.78, rowF);
       const shelfBand = step(0.3, V).mul(step(V, 2.4)).mul(step(0.06, su)).mul(step(su, 0.94));
       const goods = mix(mix(prod, tint.mul(0.55), prodAA), vec3(0.32, 0.32, 0.33), board);
-      // restaurants / eateries: warm interior, menu board band, dark table silhouettes
-      const eatery = step(0.62, sh2);
-      const menu = step(2.0, V).mul(step(V, 2.6)).mul(step(0.15, su)).mul(step(su, 0.85));
+      const cardShelves = mix(tint, goods, shelfBand);
+      // 1 shoes: wall of shoe boxes / pairs on lit shelves
+      const shoeCell = vec2(U.div(0.3), V.sub(0.4).div(0.24));
+      const shoeH = h21(floor(shoeCell).add(vec2(shopBay.mul(7.0), seedI)));
+      const shoe = step(0.18, fract(shoeCell.x)).mul(step(fract(shoeCell.x), 0.86)).mul(step(0.25, fract(shoeCell.y))).mul(step(fract(shoeCell.y), 0.7)).mul(step(0.4, V)).mul(step(V, 2.6));
+      const shoeCol = mix(vec3(0.92, 0.92, 0.9), vec3(fract(shoeH.mul(3.3)), fract(shoeH.mul(5.1)), fract(shoeH.mul(7.9))).mul(0.8).add(0.1), step(0.45, shoeH));
+      const cardShoes = mix(vec3(0.86, 0.86, 0.84), mix(shoeCol, vec3(0.8), cellAA(0.3)), shoe.mul(float(1).sub(cellAA(0.3).mul(0.6))));
+      // 2 clothes: two hanging rails of garments
+      const railTop = step(1.1, V).mul(step(V, 1.75)).add(step(1.95, V).mul(step(V, 2.6)));
+      const garm = h21(vec2(floor(U.div(0.07)), floor(V.div(0.85)).add(shopBay)));
+      const garmCol = vec3(fract(garm.mul(2.3)), fract(garm.mul(4.7)), fract(garm.mul(8.9))).mul(0.65).add(0.18);
+      const cardClothes = mix(vec3(0.82, 0.8, 0.78), mix(garmCol, vec3(0.5), cellAA(0.07)), railTop);
+      // 3 drinks bar: counter, machines, bright menu board
+      const counter = step(V, 1.1);
+      const menuB = step(1.95, V).mul(step(V, 2.65)).mul(step(0.08, su)).mul(step(su, 0.92));
+      const menuLines = step(0.55, fract(V.mul(9.0))).mul(step(0.12, fract(U.mul(1.7)))).mul(float(1).sub(cellAA(0.11)).mul(0.6).add(0.4));
+      const cardDrinks = mix(mix(vec3(0.95, 0.88, 0.72), select(sh2.lessThan(0.5), vec3(0.85, 0.35, 0.2), vec3(0.25, 0.5, 0.35)), counter), vec3(1.0, 0.98, 0.9).mul(menuLines.mul(0.3).add(0.75)), menuB);
+      // 4 fried chicken / snack counter: steel counter, warm fryer glow, red/yellow menu
+      const cardFried = mix(mix(vec3(1.0, 0.78, 0.45), vec3(0.72, 0.74, 0.76), counter), mix(vec3(0.95, 0.75, 0.15), vec3(0.85, 0.15, 0.1), step(0.5, fract(U.mul(0.6)))), menuB);
+      // 5 convenience store: bright white, gondolas, cooler doors glowing blue-white on one side
+      const cooler = step(0.62, su).mul(step(0.35, V)).mul(step(V, 2.4));
+      const cardConv = mix(mix(vec3(1.0), goods.mul(1.15), shelfBand.mul(0.85)), vec3(0.82, 0.92, 1.0).mul(step(0.08, fract(su.mul(9.0))).mul(0.25).add(0.75)), cooler);
+      // 6 fabric: bolts standing in rows
+      const bolt = h21(vec2(floor(U.div(0.16)), shopBay.add(seedI)));
+      const cardFabric = mix(vec3(0.7, 0.66, 0.6), mix(vec3(fract(bolt.mul(3.7)), fract(bolt.mul(6.1)), fract(bolt.mul(9.3))).mul(0.6).add(0.25), vec3(0.55), cellAA(0.16)), step(0.3, V).mul(step(V, 2.0)));
+      // 7 eatery: warm, tables, menu board
       const tables = step(0.55, V).mul(step(V, 1.0)).mul(step(0.5, fract(su.mul(3.0))));
-      const warmIn = mix(vec3(0.95, 0.72, 0.45), vec3(0.98, 0.9, 0.7), menu).mul(float(1).sub(tables.mul(0.75)));
+      const cardEat = mix(vec3(0.95, 0.72, 0.45), vec3(0.98, 0.9, 0.7), menuB).mul(float(1).sub(tables.mul(0.75)));
+      // 8 hardware: dim cluttered greys
+      const cardHard = mix(vec3(0.45, 0.45, 0.42), goods.mul(0.55), shelfBand);
+      // 9 clinic / pharmacy: clean white, light-blue counter
+      const cardClinic = mix(vec3(0.97, 0.99, 1.0), vec3(0.6, 0.8, 0.95), counter.mul(step(0.2, su)).mul(step(su, 0.8)));
+      // 10 KTV / hotel lobby: dark gold
+      const cardLobby = mix(vec3(0.5, 0.38, 0.2), vec3(0.95, 0.75, 0.4), step(2.2, V));
+      // 11 claw machines: rows of glowing cabinets
+      const cab = step(0.12, fract(U.div(0.9))).mul(step(fract(U.div(0.9)), 0.92)).mul(step(0.2, V)).mul(step(V, 2.3));
+      const cabCol = mix(vec3(1.0, 0.45, 0.75), vec3(0.4, 0.85, 1.0), step(0.5, fract(floor(U.div(0.9)).mul(0.37))));
+      const cardClaw = mix(vec3(0.3, 0.25, 0.35), cabCol, cab);
+      const interior0 = cardShelves.mul(isB(0)).add(cardShoes.mul(isB(1))).add(cardClothes.mul(isB(2))).add(cardDrinks.mul(isB(3)))
+        .add(cardFried.mul(isB(4))).add(cardConv.mul(isB(5))).add(cardFabric.mul(isB(6))).add(cardEat.mul(isB(7)))
+        .add(cardHard.mul(isB(8))).add(cardClinic.mul(isB(9))).add(cardLobby.mul(isB(10))).add(cardClaw.mul(isB(11)));
+      const brightBiz = float(1).add(isB(5).mul(0.6)).add(isB(9).mul(0.3)).add(isB(11).mul(0.4)).sub(isB(8).mul(0.45)).sub(isB(10).mul(0.3));
       // aluminium door frames / glass mullions break the opening into panes (typical 鋁門窗)
       const mull = step(0.965, fract(su.mul(3.0))).add(step(abs(V.sub(2.55)), 0.04)).min(1).mul(float(1).sub(prodAA.mul(0.6)));
-      const shopIn = mix(tint, goods, shelfBand);
-      const interior = mix(mix(shopIn, warmIn, eatery), vec3(0.55, 0.57, 0.58), mull);
+      // fake interior depth: dark floor band, ceiling shadow, corner shading near pilasters; back walls darker than goods
+      const floorBand = step(V, 0.32);
+      const ceilShade = smoothstep(2.0, 2.95, V).mul(0.45);
+      const cornerShade = float(1).sub(smoothstep(0.0, 0.16, su).mul(smoothstep(1.0, 0.84, su))).mul(0.5);
+      const depthShade = float(1).sub(ceilShade).sub(cornerShade).max(0.25);
+      const interiorD = mix(interior0.mul(depthShade).mul(0.82), vec3(0.16, 0.15, 0.14), floorBand);
+      const interior = mix(interiorD, vec3(0.55, 0.57, 0.58), mull);
       // structure: pilasters between shops, lintel/sign band above the opening
       const pil = step(su, 0.05).add(step(0.95, su)).min(1);
       const lintel = step(3.0, V);
@@ -161,7 +228,7 @@ export function createFacadeMaterial(lightmap: THREE.Texture): { material: THREE
       const frameCol = fcol.mul(0.55).mul(float(1).sub(grime.mul(0.4)));
       const inside = mix(shutter, interior.mul(0.22), open);
       col.assign(mix(frameCol, inside, openArea));
-      const bright = mix(float(0.12), float(0.36), uNight).mul(sh.mul(0.5).add(0.75));
+      const bright = mix(float(0.12), float(0.34), uNight).mul(sh.mul(0.4).add(0.8)).mul(brightBiz);
       emis.assign(interior.mul(open).mul(openArea).mul(bright));
       rough.assign(mix(float(0.6), float(0.35), open));
       metal.assign(float(0.3).mul(float(1).sub(open)).mul(openArea));
@@ -268,5 +335,5 @@ export function createFacadeMaterial(lightmap: THREE.Texture): { material: THREE
   material.metalnessNode = out.get('metal');
   material.emissiveNode = out.get('emis');
   material.side = THREE.FrontSide;
-  return { material, uniforms: { night: uNight, wet: uWet, litFrac: uLit, lightmapRect: uLm as unknown as { value: THREE.Vector4 } } };
+  return { material, uniforms: { night: uNight, wet: uWet, litFrac: uLit, lightmapRect: uLm as unknown as { value: THREE.Vector4 }, openA: uOpenA, openB: uOpenB, openC: uOpenC, openX: uOpenX } };
 }

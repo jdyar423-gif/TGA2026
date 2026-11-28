@@ -114,7 +114,8 @@ export class PedSystem implements SimSystem {
       const k = Math.min(1, p.t / len);
       // lateral offset per ped so crowds don't walk single-file
       const dx = (B.x - A.x) / len, dz = (B.z - A.z) / len;
-      const lat = ((p.look % 7) - 3) * 0.32;
+      const wide = net.pedEdges[p.edge].kind === 'footway' || net.pedEdges[p.edge].kind === 'plaza';
+      const lat = ((p.look % 7) - 3) * (wide ? 0.85 : 0.3);
       p.x = A.x + (B.x - A.x) * k - dz * lat;
       p.z = A.z + (B.z - A.z) * k + dx * lat;
       p.heading = Math.atan2(dx, dz);
