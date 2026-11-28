@@ -19,7 +19,9 @@ export interface MissionRun {
   failReason: string;
   deadline: number;       // seconds left on the current timed leg (NaN = none)
 }
-export interface CheckpointState { char: CharacterId; x: number; z: number; heading: number; vehicleKind: string | null; money: number; data: string }
+export interface CheckpointState { char: CharacterId; x: number; z: number; heading: number; vehicleKind: string | null; money: number; data: string;
+  /** on foot at the checkpoint: the ride parked nearby (handed back on a retry) */
+  rideKind?: string | null; rideId?: number }
 
 export interface MissionCtx {
   sim: Sim;
@@ -140,9 +142,13 @@ export class MissionSystem implements SimSystem {
   private saveCheckpoint(): void {
     const run = this.active!; const p = this.sim.player; const pos = p.pos;
     run.checkpoint = run.step;
+    // on foot at the checkpoint (walked up to a counter): remember the ride parked nearby to hand it back on a retry
+    const rid = p.chars[p.active].vehicleId;
+    const ride = p.mode === 'foot' && rid != null ? this.sim.vehicles.get(rid) : undefined;
     run.cpState = {
       char: p.active, x: pos.x, z: pos.z, heading: p.mode === 'vehicle' && p.vehicle ? p.vehicle.heading() : p.heading,
       vehicleKind: p.mode === 'vehicle' && p.vehicle ? p.vehicle.kind : null, money: p.chars[p.active].money, data: JSON.stringify(run.data),
+      rideKind: ride && Math.hypot(ride.position().x - pos.x, ride.position().z - pos.z) < 60 ? ride.kind : null, rideId: ride?.id ?? -1,
     };
   }
 
@@ -169,13 +175,25 @@ export class MissionSystem implements SimSystem {
     if (p.mode === 'vehicle') p.dismount();
     if (p.active !== cp.char) sim.switchCharacter(cp.char);
     sim.wanted.clear();
-    p.chars[p.active].money = cp.money;
+    // money earned during the failed attempt is undone; fines and spending stay (an arrest costs you, retry or not)
+    p.chars[p.active].money = Math.min(p.chars[p.active].money, cp.money);
     p.health = 1;
+    let handedBack = -1;
     if (cp.vehicleKind) {
       const v = sim.spawnVehicle(cp.vehicleKind as 'scooter', cp.x, cp.z, cp.heading);
       p.teleport(cp.x, 1, cp.z, cp.heading); p.mount(v);
+    } else if (cp.rideKind) {
+      // checkpoint taken on foot next to the ride (the counter): put the rider back on it at the kerb right there —
+      // a retry never strands you on foot with the clock running (playtest M1 r2 N-1)
+      const old = cp.rideId !== undefined && cp.rideId >= 0 ? sim.vehicles.get(cp.rideId) : undefined;
+      if (old && old.driver === 'none') sim.removeVehicle(old.id);
+      const k = cp.rideKind === 'car' || cp.rideKind === 'taxi' ? cp.rideKind : 'scooter';
+      handedBack = this.ctx().spawnVehicleNear(k, cp.x, cp.z, cp.heading);
+      const v = sim.vehicles.get(handedBack)!; const q = v.position();
+      p.teleport(q.x, 1, q.z, v.heading()); p.mount(v);
     } else p.teleport(cp.x, 1, cp.z, cp.heading);
     run.step = run.checkpoint; run.data = JSON.parse(cp.data); run.failT = 0; run.failReason = '';
+    if (handedBack >= 0 && run.data.bike !== undefined) run.data.bike = handedBack;
     this.stats.retries++;
     this.enterStep();
   }

@@ -172,8 +172,26 @@ export class Game {
     if (!this.autosave.afterStep(this.sim) && this.autosave.lastError) { this.errors.push(`autosave failed: ${this.autosave.lastError}`); this.autosave.lastError = null; }
     for (const f of this.onTick) f(this);
     this.audio?.onEvents();
-    for (const e of this.sim.events) if (e.type === 'crash' && this.gfx && this.sim.player.vehicle?.id === e.vehicleId) this.gfx.rig.addShake(e.force);
+    for (const e of this.sim.events) {
+      if (e.type === 'crash' && this.gfx && this.sim.player.vehicle?.id === e.vehicleId) this.gfx.rig.addShake(e.force);
+      if (e.type === 'cutscene') {
+        const pp = this.sim.player.pos;
+        this.cutscene = { endTick: this.sim.tick + Math.round(e.duration * 60), x: pp.x, z: pp.z };
+        this.gfx?.rig.setFixed(new THREE.Vector3(...e.pos), new THREE.Vector3(...e.target), e.fov);
+      }
+    }
+    // the story shot ends on time, when the run ends, or as soon as the player walks / rides off
+    const cs = this.cutscene;
+    if (cs) {
+      const pp = this.sim.player.pos;
+      if (this.sim.tick >= cs.endTick || !this.sim.missions.active || Math.hypot(pp.x - cs.x, pp.z - cs.z) > 5) {
+        this.cutscene = null;
+        if (this.gfx && this.gfx.rig.mode === 'fixed') { this.gfx.rig.mode = 'follow'; this.gfx.rig.snapBehind(this.sim.player.heading); }
+      }
+    }
   }
+  /** an active story shot (fixed camera; the HUD hides button prompts meanwhile) */
+  cutscene: { endTick: number; x: number; z: number } | null = null;
 
   renderNow(alpha: number): void {
     if (!this.gfx) return;

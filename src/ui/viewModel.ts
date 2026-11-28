@@ -164,7 +164,12 @@ export function buildUIView(game: Game): UIView {
   // interaction prompt: a rideable vehicle within the sim's mount radius (Sim.step: 3.2 m), anchored above it
   let prompt: UIView['prompt'] = null;
   const startable = sim.missions.startable();
-  if (startable) prompt = { key: 'prompt.mission', vars: { title: `@${startable.titleKey}` }, keyLabel: keyLabel(game.input.bindings.interact[0]) };
+  const raceAt = startable ? null : sim.race.markerNear(sim);
+  if (game.cutscene) prompt = null;   // story shot: the dialogue has the screen (no 「按住 F 下車」 over the subtitles)
+  else if (startable) prompt = { key: 'prompt.mission', vars: { title: `@${startable.titleKey}` }, keyLabel: keyLabel(game.input.bindings.interact[0]) };
+  // street-race marker: on the bike F (or stopping) starts it; on foot, say what it wants (no key to press)
+  else if (raceAt && p.mode === 'vehicle') prompt = { key: 'prompt.mission', vars: { title: `@${raceAt.titleKey}` }, keyLabel: keyLabel(game.input.bindings.interact[0]) };
+  else if (raceAt) prompt = { key: 'prompt.raceFoot', vars: { title: `@${raceAt.titleKey}` }, keyLabel: '' };
   else if (p.mode === 'vehicle' && v && Math.abs(v.speed) < 3) prompt = { key: 'prompt.exit', keyLabel: keyLabel(game.input.bindings.interact[0]), hold: true };
   else if (p.mode === 'foot' && sim.claw.canPlay()) prompt = { key: 'prompt.claw', keyLabel: keyLabel(game.input.bindings.interact[0]) };
   else if (p.mode === 'foot' && sim.storeNear()) prompt = { key: 'prompt.store', keyLabel: keyLabel(game.input.bindings.interact[0]) };

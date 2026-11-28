@@ -19,14 +19,16 @@ export class MissionBot {
   private backT = 0;
   private backSteer = 0;
   private wedgeT = 0;
+  private replanCd = 0;
 
   /** Reverse ~1.2 s, turning the nose away from the nearest unit (or just straight back when wedged). */
   private backOff(cops: { x: number; z: number }[]): void {
     const v = this.sim.player.vehicle; if (!v) return;
     const q = v.position(), h = v.heading(), fx = Math.sin(h), fz = Math.cos(h);
-    let side = 0, best = Infinity;
-    for (const c of cops) { const dx = c.x - q.x, dz = c.z - q.z, d = Math.hypot(dx, dz); if (d < best && d < 15) { best = d; side = dx * fz - dz * fx; } }
-    this.backT = 1.7; this.backSteer = side >= 0 ? 1 : -1;
+    let side = 0, best = Infinity, behind = false;
+    for (const c of cops) { const dx = c.x - q.x, dz = c.z - q.z, d = Math.hypot(dx, dz); if (d < best && d < 15) { best = d; side = dx * fz - dz * fx; behind = dx * fx + dz * fz < 0; } }
+    // never reverse into a unit that is behind us: skip straight to the hard turn away
+    this.backT = behind ? 1.15 : 1.7; this.backSteer = side >= 0 ? 1 : -1;
   }
   readonly log: string[] = [];
 
@@ -106,8 +108,16 @@ export class MissionBot {
       const pos = p.pos;
       const cops = sim.wanted.police.filter((a) => !a.dead);
       const nearest = cops.length ? Math.min(...cops.map((c) => Math.hypot(c.x - pos.x, c.z - pos.z))) : Infinity;
-      this.evadeT -= 1 / 60;
+      this.evadeT -= 1 / 60; this.replanCd -= 1 / 60;
       const hiding = !!this.evadeGoal && Math.hypot(this.evadeGoal[0] - pos.x, this.evadeGoal[1] - pos.z) < 14;
+      // a unit coming at us from ahead (we are riding toward it): turn round now, hide the other way
+      if (this.evadeGoal && !hiding && this.replanCd <= 0 && p.vehicle) {
+        const vh = p.vehicle.heading(), fx = Math.sin(vh), fz = Math.cos(vh);
+        for (const c of cops) {
+          const dx = c.x - pos.x, dz = c.z - pos.z, ahead = dx * fx + dz * fz;
+          if (ahead > 8 && ahead < 70 && Math.abs(dx * fz - dz * fx) < 12) { this.evadeT = 0; this.replanCd = 8; break; }
+        }
+      }
       if (hiding && nearest > 110 && sim.wanted.sinceSeen > 2) return { ...neutralInput(), brake: 1 };
       if (this.evadeT <= 0 || !this.evadeGoal || (hiding && nearest <= 110)) {
         let ax = 0, az = 0; for (const c of cops) { ax += c.x - pos.x; az += c.z - pos.z; }
@@ -133,10 +143,12 @@ export class MissionBot {
         this.evadeGoal = best; this.evadeT = 20; this.lastTarget = '';
       }
       this.ap.opts.obeySignals = nearest > 90;
+      this.ap.opts.urgent = nearest < 40;
       // a unit parked across our path: turn away from it now (pick a new hiding spot on the far side)
       if (this.ap.limit.startsWith('traffic:police')) { this.blockT += 1 / 60; if (this.blockT > 0.4) { this.blockT = 0; this.evadeT = 0; this.evadeGoal = null; this.backOff(cops); } } else this.blockT = 0;
       const sp = p.vehicle ? Math.abs(p.vehicle.speed) : 0;
-      this.wedgeT = sp < 0.4 && this.ap.limit !== 'signal' && !this.ap.limit.startsWith('traffic:') ? this.wedgeT + 1 / 60 : 0;
+      // (people in the way are not a wedge: the autopilot honks and swings round them)
+      this.wedgeT = sp < 0.4 && this.ap.limit !== 'signal' && !this.ap.limit.startsWith('traffic:') && !this.ap.limit.startsWith('ped:') ? this.wedgeT + 1 / 60 : 0;
       if (this.wedgeT > 1.5) { this.wedgeT = 0; this.evadeT = 0; this.evadeGoal = null; this.backOff(cops); }
       return this.ap.drive();
     }

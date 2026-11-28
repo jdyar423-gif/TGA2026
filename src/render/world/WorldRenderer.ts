@@ -48,6 +48,8 @@ export class WorldRenderer {
   private instant = false;
   /** fades complete at once until this time (ms): set by bookmarks so screenshots never catch a half-dithered chunk */
   instantUntil = 0;
+  /** shell <-> detail cross-fade length in seconds (debug/evidence probes slow it down to film the dither) */
+  fadeSec = 0.6;
 
   constructor(private world: WorldData, lightmap: THREE.Texture, lmRect: THREE.Vector4, private quality: 'low' | 'medium' | 'high') {
     const vT: string[] = [], hT: { text: string; sub?: string }[] = [];
@@ -328,7 +330,7 @@ export class WorldRenderer {
       if (d < detailR && !v.detail && d < pendD) { pendD = d; pending = v; }
     }
     const now = performance.now(); if (now < this.instantUntil) this.instant = true;
-    const dtF = this.instant ? 1 : Math.min(0.3, (now - this.lastT) / 1000); this.lastT = now;
+    const dtF = this.instant ? this.fadeSec : Math.min(0.3, (now - this.lastT) / 1000); this.lastT = now;
     if (pending) {
       const t0 = performance.now(); pending.detail = this.makeDetail(pending); pending.group.add(pending.detail);
       this.beginFade(pending, 1);
@@ -359,7 +361,7 @@ export class WorldRenderer {
     if (det) det.material = this.facadeFade;
     v.fadeDir = dir; v.fadeT = dir > 0 ? 0 : 1;
     this.applyFade(v);
-    if (this.instant) this.stepFade(v, 1);   // screenshots / bookmarks: settle at once
+    if (this.instant) this.stepFade(v, this.fadeSec);   // screenshots / bookmarks: settle at once
   }
 
   private applyFade(v: ChunkView): void {
@@ -371,7 +373,7 @@ export class WorldRenderer {
 
   /** Advance a fade by dt (~0.6 s end to end); returns true when the chunk was handled this frame. */
   private stepFade(v: ChunkView, dt: number): boolean {
-    v.fadeT += v.fadeDir * dt / 0.6;
+    v.fadeT += v.fadeDir * dt / this.fadeSec;
     this.applyFade(v);
     if (v.fadeT > 0 && v.fadeT < 1) return false;
     const shell = v.group.getObjectByName('shell') as THREE.Mesh | undefined;

@@ -1,11 +1,11 @@
 {
- "at": "2026-11-28T13:08:15.623Z",
+ "at": "2026-11-28T15:13:49.359Z",
  "results": [
   {
    "name": "m1_ui",
    "ok": true,
-   "ms": 232116,
-   "detail": "minimap labels=1 | drawCalls low=97 high=119 | quality ok",
+   "ms": 260876,
+   "detail": "minimap labels=1 | drawCalls low=97 high=122 | quality ok",
    "evidence": [
     "title: 新遊戲/設定/製作名單 shown, no 繼續 without a save (true,false,true,true)",
     "reports/e2e/m1_ui-title.png",
@@ -14,13 +14,14 @@
     "HUD: speed badge on the scooter (\"時速 KM/H 000 路面乾燥\")",
     "HUD: one wanted block lit at level 1 (1)",
     "reports/e2e/m1_ui-hud_vehicle.png",
-    "minimap: real street names drawn (on foot: 峨眉街、中華路一段、衡陽路、武昌街二段、秀山街; on the scooter: 中華路一段)",
-    "minimap rotates with the player (rot -1.74 → -2.94)",
-    "toast on wanted change / mission start (通緝升到 2 級 / 甩掉警察了！)",
+    "minimap: real street names drawn (on foot: 峨眉街、中華路一段、衡陽路、武昌街二段; on the scooter: 中華路一段)",
+    "minimap rotates with the player (rot -1.74 → -2.96)",
+    "toast on wanted change / mission start (通緝升到 2 級)",
     "mission line shown as a subtitle with the speaker label (\"彪哥 BROTHER BIAO 阿凱，最後一單送完，今晚利息就先饒你。別讓我等。\")",
     "subtitle settings: off + size large ({\"quality\":\"medium\",\"lang\":\"zh-TW\",\"subtitles\":false,\"subtitleSize\":\"large\",\"fov)",
     "subtitles hidden when turned off (\"\")",
     "subtitles back on, drawn at the large size",
+    "prompt in the 〈最後一單〉 marker next to a scooter (prompt.mission)",
     "prompt next to a parked scooter (prompt.ride, visible=true)",
     "prompt at the convenience store door (prompt.store)",
     "reports/e2e/m1_ui-prompt_store.png",
@@ -29,22 +30,9 @@
     "pause → 存檔 saves (已存檔)",
     "title shows 繼續 once a save exists",
     "繼續 resumes the saved game",
-    "quality presets: low/high shadows false/true, pixel ratio 0.85/1, draw calls 97/119",
+    "quality presets: low/high shadows false/true, pixel ratio 0.85/1, draw calls 97/122",
     "comfort: FOV slider 88°, shake off, speed-FOV off, motion blur off, applied to the camera rig ({\"fovBase\":88,\"shake\":false,\"speedFov\":false})",
     "no console errors in the UI run, part 1 ()"
-   ]
-  },
-  {
-   "name": "m1_ui2",
-   "ok": false,
-   "ms": 155362,
-   "detail": "markers for side activities on the maps (temple,mrt,store,police,claw,cctv,delivery; phone drew 15)",
-   "evidence": [
-    "five separate volume sliders ({\"master\":0.5,\"music\":0.1,\"sfx\":0.75,\"ambience\":0.25,\"voice\":0.95})",
-    "language → English updates HUD (\"Cash\") and phone (\"Messages 訊息 4 unread\") immediately",
-    "reports/e2e/m1_ui2-english.png",
-    "settings survive a reload (lang=\"en\" quality=\"medium\" subtitles=true subtitleSize=\"medium\" fov=62 cameraShake=true speedFov=true)",
-    "phone map: real street names (中華路一段、和平西路三段、成都路、愛國西路、艋舺大道)"
    ]
   }
  ]

@@ -134,6 +134,8 @@ export class Sim {
     const hornEdge = input.horn && !this.prevHorn; this.prevHorn = input.horn;
     if (interactEdge) {
       if (p.mode === 'vehicle') { /* getting off is a short hold (below; the HUD says 「按住 F 下車」), so a tap never dumps you */ }
+      // standing in a mission marker the HUD says 「F 開始〈…〉」: the press is the mission's (Missions starts the run)
+      else if (p.mode === 'foot' && this.missions.startable()) { /* no mount / shop / claw on the same press */ }
       else if (p.mode === 'foot' && this.claw.canPlay()) this.claw.start();
       else if (p.mode === 'foot' && this.tryBuyDrink()) { /* 全日便利: drink bought */ }
       else if (p.mode === 'foot') {

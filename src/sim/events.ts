@@ -22,6 +22,8 @@ export type SimEvent =
   | { type: 'activity'; kind: string; state: string; value?: number }
   | { type: 'garbageTruck'; state: 'arrive' | 'leave'; x: number; z: number; tune: 'elise' | 'prayer'; stop?: number; truckId?: number; final?: boolean }
   | { type: 'money'; delta: number; reason: string }
-  | { type: 'toast'; key: string; vars?: Record<string, string | number> };
+  | { type: 'toast'; key: string; vars?: Record<string, string | number> }
+  /** a framed story shot: the game holds a fixed camera for `duration` s (or until the player walks off / the run ends) */
+  | { type: 'cutscene'; pos: [number, number, number]; target: [number, number, number]; fov: number; duration: number };
 
 export type SimEventType = SimEvent['type'];

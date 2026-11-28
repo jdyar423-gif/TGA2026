@@ -182,6 +182,8 @@
 .tr-ui .hud .prompt .keyzone { display: flex; align-items: center; gap: var(--tr-sp-2); padding: 0 var(--tr-sp-3); background: var(--tr-action); color: var(--tr-on-y); border-radius: var(--tr-r-m) 0 0 var(--tr-r-m); font-weight: 900; font-size: var(--tr-fs-body-l); white-space: nowrap; }
 .tr-ui .hud .prompt .keyzone .key { background: var(--tr-plate); color: var(--tr-action); box-shadow: inset 0 calc(-4 * var(--tr-u)) 0 #000; min-width: calc(52 * var(--tr-u)); height: calc(52 * var(--tr-u)); font-size: calc(30 * var(--tr-u)); }
 .tr-ui .hud .prompt .act { padding: var(--tr-sp-2) var(--tr-sp-4) var(--tr-sp-2) var(--tr-sp-3); background: var(--tr-plate); border-radius: 0 var(--tr-r-m) var(--tr-r-m) 0; }
+.tr-ui .hud .prompt.nokey .keyzone { display: none; }
+.tr-ui .hud .prompt.nokey .act { border-radius: var(--tr-r-m); border-left: calc(6 * var(--tr-u)) solid var(--tr-action); }
 .tr-ui .hud .prompt .act .zh { display: block; font-size: var(--tr-fs-title); line-height: 1.15; white-space: nowrap; }
 .tr-ui .hud .prompt .tail { position: absolute; left: calc(46 * var(--tr-u)); bottom: calc(-14 * var(--tr-u)); width: 0; height: 0; border: calc(14 * var(--tr-u)) solid transparent; border-bottom: 0; border-top-color: var(--tr-action); }
 
@@ -206,7 +208,10 @@
 .tr-ui .hud .obj .nb { white-space: nowrap; }
 /* health (playtest M1 M-5): a bar along the bottom of the active character chip; a red vignette near knock-out */
 .tr-ui .hud .char { position: relative; }
-.tr-ui .hud .char .hp { position: absolute; left: var(--tr-sp-3); right: var(--tr-sp-3); bottom: calc(5 * var(--tr-u)); height: calc(5 * var(--tr-u)); background: rgba(0,0,0,.35); border-radius: 3px; overflow: hidden; }
+.tr-ui .hud .char .hp { position: absolute; left: var(--tr-sp-3); right: var(--tr-sp-3); bottom: calc(4 * var(--tr-u)); height: calc(9 * var(--tr-u)); background: rgba(0,0,0,.45); border-radius: 3px; overflow: hidden; box-shadow: 0 0 0 1px rgba(255,255,255,.35); }
+/* hurt: the bar pulses while below full (playtest M1 r2 M-5: too thin to notice until 27 %) */
+.tr-ui .hud .char .hp.mid, .tr-ui .hud .char .hp.low { animation: tr-hp-pulse 1.1s ease-in-out infinite; }
+@keyframes tr-hp-pulse { 50% { box-shadow: 0 0 0 2px rgba(255,255,255,.75); } }
 .tr-ui .hud .char .hp i { display: block; height: 100%; width: 100%; background: #3fbf6a; transition: width .25s, background-color .25s; }
 .tr-ui .hud .char .hp.mid i { background: #f2c230; }
 .tr-ui .hud .char .hp.low i { background: #e2402c; }

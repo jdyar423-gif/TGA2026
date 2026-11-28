@@ -269,6 +269,7 @@ export class Hud {
     setVis(this.prompt, !!pr);
     if (!pr) { this.promptPos = null; return; }
     setText(this.promptKey, pr.keyLabel);
+    this.prompt.classList.toggle('nokey', !pr.keyLabel);   // an instruction, not a key to press
     rebindLabel(this.pressL, pr.hold ? 'hud.hold' : 'hud.press');   // 「按住 F 下車」: getting off is a short hold
     setText(this.promptZh, t(pr.key, pr.vars));
     setText(this.promptEn, tAlt(pr.key, pr.vars));

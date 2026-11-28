@@ -54,6 +54,25 @@ export class OffenseSystem implements SimSystem {
         }
       }
     }
+    // ---- riding fast through a night-market / 徒步區 crowd: people jump aside and complain, and it is a witnessed
+    // reckless-riding offence (playtest M1 r2 N-3: 25 km/h down the 華西街 aisle cost nothing, a shove did)
+    const crowdZone = !!v && (sim.query.inZone(pos.x, pos.z, 'nightmarket') || sim.query.inZone(pos.x, pos.z, 'pedestrian'));
+    if (v && crowdZone && Math.abs(v.speed) > 4.5) {
+      let close = 0, nearest: (typeof sim.peds.peds)[number] | null = null, nd = Infinity;
+      for (const ped of sim.peds.peds) {
+        if (ped.state === 'fall' || Math.abs(ped.x - pos.x) > 4 || Math.abs(ped.z - pos.z) > 4) continue;
+        const d = Math.hypot(ped.x - pos.x, ped.z - pos.z);
+        if (d < 4) { close++; if (d < nd) { nd = d; nearest = ped; } }
+      }
+      if (close >= 2) {
+        sim.wanted.commit('reckless', pos.x, pos.z);
+        if (nearest && this.complainT <= 0) {
+          nearest.state = 'shout'; nearest.timer = 1.6;
+          sim.emit({ type: 'subtitle', speaker: 'npc.passerby', key: `bark.crowd.${sim.rng.int(0, 4)}`, duration: 2.6 });
+          this.complainT = 3.5 + sim.rng.range(0, 2); this.stats.complaints++;
+        }
+      }
+    }
     // ---- vehicle vs pedestrians
     if (v && Math.abs(v.speed) > 1.2) {
       const h = v.heading(), fx = Math.sin(h), fz = Math.cos(h);
@@ -65,7 +84,7 @@ export class OffenseSystem implements SimSystem {
         const ahead = (dx * fx + dz * fz) * Math.sign(sp || 1), side = dx * fz - dz * fx;
         if (ped.state === 'fall') continue;
         // flee from a fast vehicle bearing down on them
-        if (ahead > 0 && ahead < 12 && Math.abs(side) < 3 && Math.abs(sp) > 7 && ped.state !== 'flee') { ped.state = 'flee'; ped.timer = 1.5; }
+        if (ahead > 0 && ahead < 12 && Math.abs(side) < 3 && Math.abs(sp) > (crowdZone ? 4.5 : 7) && ped.state !== 'flee') { ped.state = 'flee'; ped.timer = 1.5; }
         if (ahead > -halfL && ahead < halfL + 0.45 && Math.abs(side) < halfW + 0.35) {
           const temple = sim.query.inZone(ped.x, ped.z, 'temple');
           // people step aside for a scooter creeping through a crowd; at speed it's a coin toss, then a tumble

@@ -77,8 +77,14 @@ export async function run(ctx: E2EContext): Promise<string> {
   ctx.assert(large, 'subtitles back on, drawn at the large size');
   await page.evaluate(() => (window as any).__game.missions.abandon());
 
-  // ------------------------------------------------------------ prompts (UI-004): vehicle + store
+  // ------------------------------------------------------------ prompts (UI-004): mission marker, vehicle, store
+  // inside a story marker the 「開始〈…〉」 prompt owns F even with a scooter at arm's length (ADR-029) …
   await page.evaluate(() => { const g = (window as any).__game; g.teleportTo('ximending'); const id = g.spawn('scooter'); void id; });
+  await step(page, 10); await wait(page, 400);
+  const pm = await page.evaluate(() => (window as any).__ui.view()?.prompt?.key ?? null);
+  ctx.assert(pm === 'prompt.mission' && await visible(page, '.hud .prompt'), `prompt in the 〈最後一單〉 marker next to a scooter (${pm})`);
+  // … and away from markers a parked scooter gets the ride prompt
+  await page.evaluate(() => { const g = (window as any).__game; g.teleportTo('zhonghua'); const id = g.spawn('scooter'); void id; });
   await step(page, 10); await wait(page, 400);
   const pv = await page.evaluate(() => (window as any).__ui.view()?.prompt?.key ?? null);
   const pvDom = await visible(page, '.hud .prompt');

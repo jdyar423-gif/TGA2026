@@ -1,5 +1,6 @@
 // The three main missions (M1-MIS-002..004). Warm, funny, bittersweet; Teen rating; temples shown respectfully.
 import type { MissionDef, MissionCtx } from './Missions';
+import type { PedType } from '../peds/PedSystem';
 import type { PoiKind } from '../world/types';
 import { Gps } from '../nav/Gps';
 
@@ -38,6 +39,73 @@ const streetAt = (c: MissionCtx, x: number, z: number) => {
   return nl ? c.sim.world.roads.segments[nl.lane.seg].name : '';
 };
 
+/** The shop's door on the street side: from the shop point toward the road until clear of the building. */
+function doorFront(c: MissionCtx, shop: [number, number], road: [number, number]): { x: number; z: number; ux: number; uz: number } {
+  let ux = road[0] - shop[0], uz = road[1] - shop[1]; const L = Math.hypot(ux, uz) || 1; ux /= L; uz /= L;
+  let x = shop[0], z = shop[1];
+  for (let k = 0; k < 40 && c.sim.query.buildingAt(x, z); k++) { x += ux * 0.5; z += uz * 0.5; }
+  return { x: x + ux * 0.6, z: z + uz * 0.6, ux, uz };
+}
+
+/** A story shot whose camera keeps out of buildings (tries the other side of the subject first). */
+function shot(c: MissionCtx, cx: number, cz: number, alt: [number, number], y: number, target: [number, number, number], fov: number, duration: number): void {
+  const [x, z] = c.sim.query.buildingAt(cx, cz) && !c.sim.query.buildingAt(alt[0], alt[1]) ? alt : [cx, cz];
+  c.sim.emit({ type: 'cutscene', pos: [x, y, z], target, fov, duration });
+}
+
+/** 「等老闆打包」: the shopkeeper at the door and a look at the shopfront over the rider's shoulder (playtest M1 r2 N-6). */
+function framePickup(c: MissionCtx): void {
+  const shop = c.run.data.pickShop as [number, number] | undefined; if (!shop) return;
+  const d = doorFront(c, shop, pt(c, 'pickup')); const pp = c.sim.player.pos;
+  const k = c.sim.peds.spawnNear(d.x, d.z);
+  if (k) { c.sim.peds.displace(k, d.x - k.x, d.z - k.z); k.px = k.x; k.pz = k.z; k.type = 'vendor'; k.state = 'idle'; k.timer = 8; k.umbrella = false; k.heading = Math.atan2(pp.x - k.x, pp.z - k.z); }
+  const rx = -d.uz, rz = d.ux;
+  shot(c, pp.x + d.ux * 3.2 + rx * 1.8, pp.z + d.uz * 3.2 + rz * 1.8, [pp.x + d.ux * 3.2 - rx * 1.8, pp.z + d.uz * 3.2 - rz * 1.8], 2.3, [d.x, 2.4, d.z], 58, 3.4);
+}
+
+/** 〈最後一單〉 hand-over: off the bike in front of the shop, the customer comes out to the door to take the bag, a
+ *  side-on two-shot with the shopfront behind (playtest M1 r2 m-3 / N-5: nobody came out; the rider stood in the
+ *  row of parked scooters at the kerb). */
+function stageHandover(c: MissionCtx): void {
+  const sim = c.sim, p = sim.player;
+  const road = pt(c, 'dropoff');
+  const shop = (c.run.data.dropShop as [number, number] | undefined) ?? road;
+  if (p.mode === 'vehicle') p.dismount();
+  const d = doorFront(c, shop, road);
+  const px = d.x + d.ux * 1.6, pz = d.z + d.uz * 1.6;
+  p.teleport(px, 1, pz, Math.atan2(-d.ux, -d.uz));
+  const who = sim.peds.spawnNear(d.x, d.z);
+  if (who) { sim.peds.displace(who, d.x - who.x, d.z - who.z); who.px = who.x; who.pz = who.z; who.state = 'idle'; who.timer = 16; who.umbrella = false; who.heading = Math.atan2(px - who.x, pz - who.z); }
+  const rx = -d.uz, rz = d.ux, mx = (px + d.x) / 2, mz = (pz + d.z) / 2;
+  shot(c, mx + rx * 3.6 + d.ux * 1.4, mz + rz * 3.6 + d.uz * 1.4, [mx - rx * 3.6 + d.ux * 1.4, mz - rz * 3.6 + d.uz * 1.4], 1.75, [mx - d.ux * 0.3, 1.3, mz - d.uz * 0.3], 50, 13.6);
+}
+
+/** 〈龍福寺前〉 finale: on foot in the 廟埕 facing the 三川門, with 彪哥, 小芸's mother and 阿凱 in frame and a fixed
+ *  camera that keeps the temple behind them (playtest M1 r2 N-2: it played out on the bike at an empty junction,
+ *  facing away, with 「按住 F 下車」 over the dialogue). An evening scene: outside 17:30–23:30 the clock cuts to 19:36. */
+function stageTempleFinale(c: MissionCtx): void {
+  const sim = c.sim, p = sim.player;
+  const lf = c.place('longfu'), hT = lf.heading;
+  const fx = Math.sin(hT), fz = Math.cos(hT), rx = -Math.cos(hT), rz = Math.sin(hT);
+  // the courtyard ~28 m in from the place point (toward the gate), stepping back out of any hall or stall
+  let sx = lf.x + fx * 28, sz = lf.z + fz * 28;
+  for (let k = 0; k < 12 && sim.query.buildingAt(sx, sz); k++) { sx -= fx * 2; sz -= fz * 2; }
+  const hr = sim.clock.state.hours;
+  if (hr < 17.5 || hr > 23.5) sim.clock.setTime(19.6);
+  if (p.mode === 'vehicle') p.dismount();
+  p.teleport(sx, 1, sz, hT);
+  const npc = (dx: number, dz: number, type: PedType, fxz: [number, number]): void => {
+    const q = sim.peds.spawnNear(sx + dx, sz + dz); if (!q) return;
+    sim.peds.displace(q, sx + dx - q.x, sz + dz - q.z);
+    q.px = q.x; q.pz = q.z;
+    q.type = type; q.state = 'idle'; q.timer = 32; q.umbrella = false; q.heading = Math.atan2(fxz[0] - q.x, fxz[1] - q.z);
+  };
+  npc(fx * 2.3 + rx * 0.9, fz * 2.3 + rz * 0.9, 'office', [sx, sz]);          // 彪哥, turned to them
+  npc(fx * 1.8 - rx * 1.3, fz * 1.8 - rz * 1.3, 'vendor', [sx, sz]);          // 小芸's mother
+  npc(rx * 1.5, rz * 1.5, 'student', [sx + fx * 10, sz + fz * 10]);           // 阿凱 beside her, facing the gate (incense)
+  shot(c, sx - fx * 4.6 - rx * 2.4, sz - fz * 4.6 - rz * 2.4, [sx - fx * 4.6 + rx * 2.4, sz - fz * 4.6 + rz * 2.4], 1.85, [sx + fx * 7, 2.6, sz + fz * 7], 54, 21.5);
+}
+
 export const MAIN_MISSIONS: MissionDef[] = [
   // ------------------------------------------------------------------ 1 〈最後一單〉 (阿凱)
   {
@@ -52,11 +120,11 @@ export const MAIN_MISSIONS: MissionDef[] = [
           // the job is picked from the marker, not from where inside it the player triggered it (same order every time)
           const [mx, mz] = c.sim.missions.startPos(c.run.def);
           const pick = poiNear(c, ['fastfood', 'restaurant', 'stall'], mx, mz, 160, 420);
-          c.run.data.pickup = onRoad(c, pick.x, pick.z); c.run.data.shop = pick.name || '阿龍雞排';
+          c.run.data.pickup = onRoad(c, pick.x, pick.z); c.run.data.shop = pick.name || '阿龍雞排'; c.run.data.pickShop = [pick.x, pick.z];
           // 彪哥's back office: a shop on the Wanhua side of Kangding Rd, ~600 m away
           const kd = c.place('arcade_kangding');
           const drop = poiNear(c, ['shop', 'hardware', 'pharmacy', 'religious_goods', 'herbal', 'lottery'], kd.x, kd.z, 20, 160);
-          c.run.data.dropoff = onRoad(c, drop.x, drop.z);
+          c.run.data.dropoff = onRoad(c, drop.x, drop.z); c.run.data.dropShop = [drop.x, drop.z];
           c.say('char.biao', 'mis.lastorder.sub.call1', 4.5);
           c.message('biao', 'char.biao', 'mis.lastorder.msg.biao1');
         },
@@ -71,7 +139,7 @@ export const MAIN_MISSIONS: MissionDef[] = [
       },
       {
         id: 'wait', objKey: 'mis.lastorder.obj.wait', target: (c) => pt(c, 'pickup'),
-        enter: (c) => { c.say('npc.shopkeeper', 'mis.lastorder.sub.shop1', 3.2); c.run.data.food = 1; },
+        enter: (c) => { c.say('npc.shopkeeper', 'mis.lastorder.sub.shop1', 3.2); c.run.data.food = 1; framePickup(c); },
         check: (c) => c.run.stepT > 3.4,
       },
       {
@@ -89,7 +157,7 @@ export const MAIN_MISSIONS: MissionDef[] = [
         fail: (c) => {
           // a knock spills the food (scaled by how hard; one contact lasts several ticks, count it once)
           if (crashedHard(c) && c.run.stepT - ((c.run.data.hitT as number | undefined) ?? -9) > 0.8) {
-            c.run.data.food = Math.max(0, (c.run.data.food as number) - Math.min(0.35, Math.max(0.08, c.crashForce() * 0.6)));
+            c.run.data.food = Math.max(0, (c.run.data.food as number) - Math.min(0.3, Math.max(0.06, c.crashForce() * 0.45)));
             c.run.data.hitT = c.run.stepT;
           }
           if (!c.run.data.called && c.run.stepT > 18) { c.run.data.called = true; c.say('char.biao', 'mis.lastorder.sub.call2', 4.5); }
@@ -99,13 +167,8 @@ export const MAIN_MISSIONS: MissionDef[] = [
       },
       {
         id: 'handover', objKey: 'mis.lastorder.obj.handover', target: (c) => pt(c, 'dropoff'),
-        enter: (c) => {
-          c.run.data.line = 0;
-          // the customer steps out to take the bag (playtest M1: nobody was there), waits through the exchange, then goes in
-          const [x, z] = pt(c, 'dropoff'); const pp = c.sim.player.pos;
-          const who = c.sim.peds.spawnNear(x + (pp.x - x) * 0.3, z + (pp.z - z) * 0.3);
-          if (who) { who.state = 'idle'; who.timer = 15; who.heading = Math.atan2(pp.x - who.x, pp.z - who.z); who.umbrella = false; }
-        },
+        timeLimit: () => NaN,   // delivered: the clock stops for the hand-over (it used to run out mid-dialogue)
+        enter: (c) => { c.run.data.line = 0; stageHandover(c); },
         check: (c) => {
           const lines: [string, string][] = [['npc.customer', 'mis.lastorder.sub.end1'], ['char.kai', 'mis.lastorder.sub.end2'], ['char.biao', 'mis.lastorder.sub.end3'], ['char.kai', 'mis.lastorder.sub.end4']];
           const i = Math.floor(c.run.stepT / 3.2);
@@ -230,7 +293,7 @@ export const MAIN_MISSIONS: MissionDef[] = [
       },
       {
         id: 'finale', objKey: 'mis.temple.obj.finale', target: (c) => pt(c, 'plaza'),
-        enter: (c) => { c.run.data.line = 0; },
+        enter: (c) => { c.run.data.line = 0; stageTempleFinale(c); },
         check: (c) => {
           const lines: [string, string][] = [
             ['char.yun', 'mis.temple.sub.end1'], ['char.biao', 'mis.temple.sub.end2'], ['char.kai', 'mis.temple.sub.end3'],

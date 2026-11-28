@@ -6,7 +6,9 @@ import { Gps, type GpsRoute } from './Gps';
 import { RED, YELLOW } from '../traffic/Signals';
 import { wrapAngle, clamp } from '../../core/math';
 
-export interface AutopilotOpts { obeySignals?: boolean; maxSpeed?: number; arriveR?: number }
+export interface AutopilotOpts { obeySignals?: boolean; maxSpeed?: number; arriveR?: number;
+  /** being chased: filter past slow traffic at once instead of queueing behind it */
+  urgent?: boolean }
 
 export class Autopilot {
   readonly gps: Gps;
@@ -19,17 +21,21 @@ export class Autopilot {
   private redWait = 0;
   private blockedT = 0;
   private overtakeT = 0;
-  opts: Required<AutopilotOpts> = { obeySignals: true, maxSpeed: 16, arriveR: 5 };
+  opts: Required<AutopilotOpts> = { obeySignals: true, maxSpeed: 16, arriveR: 5, urgent: false };
   /** debug: what limited the target speed this tick */
   limit = '';
   private noRouteT = 0;
   private hornT = 0;
+  /** current sideways shift of the pursuit point to pass a pedestrian (+ = left) */
+  private passOff = 0;
+  /** side of the current overtake (+1 = left, -1 = right) */
+  private overtakeSide = -1;
 
   constructor(private sim: Sim) { this.gps = new Gps(sim.world.roads, sim.query); }
 
   goTo(x: number, z: number, opts: AutopilotOpts = {}): void {
     this.goal = [x, z]; this.route = null; this.idx = 0; this.replanT = 0;
-    this.opts = { obeySignals: opts.obeySignals ?? true, maxSpeed: opts.maxSpeed ?? 16, arriveR: opts.arriveR ?? 5 };
+    this.opts = { obeySignals: opts.obeySignals ?? true, maxSpeed: opts.maxSpeed ?? 16, arriveR: opts.arriveR ?? 5, urgent: opts.urgent ?? false };
   }
 
   distToGoal(): number { if (!this.goal) return Infinity; const p = this.sim.player.pos; return Math.hypot(p.x - this.goal[0], p.z - this.goal[1]); }
@@ -40,6 +46,30 @@ export class Autopilot {
     if (Math.hypot(x - p.x, z - p.z) < 0.8) return inp;
     inp.lookYaw = Math.atan2(x - p.x, z - p.z); inp.moveY = 1; inp.sprint = sprint;
     return inp;
+  }
+
+  /** Sideways shift (+ = left, metres) that passes the nearest pedestrian walking/standing in our lane with
+   *  ~0.85 m between them and the vehicle's side, limited by the wall / kerb on that side; 0 = nobody to pass. */
+  private passOffset(x: number, y: number, z: number, h: number, halfW: number): number {
+    const sim = this.sim, fx = Math.sin(h), fz = Math.cos(h);
+    let near = Infinity, pLat = 0;
+    for (const p of sim.peds.peds) {
+      if (p.state === 'fall' || p.state === 'flee') continue;
+      const dx = p.x - x, dz = p.z - z;
+      if (Math.abs(dx) > 13 || Math.abs(dz) > 13) continue;
+      const ahead = dx * fx + dz * fz, lat = dx * fz - dz * fx;
+      if (ahead < -1 || ahead > 12 || Math.abs(lat) > halfW + 1.3) continue;
+      if (ahead < near) { near = ahead; pLat = lat; }
+    }
+    if (near === Infinity) return 0;
+    const need = halfW + 0.85;                          // vehicle half width + clearance
+    const side = pLat >= 0 ? -1 : 1;                    // pass on the side away from them
+    const shift = Math.max(0, need - Math.abs(pLat));
+    if (shift < 0.05) return 0;
+    // room on that side: static geometry (walls, kerbs, parked props) sideways from the vehicle
+    const lx = Math.cos(h) * side, lz = -Math.sin(h) * side;
+    const room = sim.phys.rayStatic(x, y + 0.3, z, lx, 0, lz, 4) - halfW - 0.35;
+    return side * Math.max(0, Math.min(shift, 1.8, room));
   }
 
   /** One tick of driving input toward the goal. */
@@ -81,7 +111,14 @@ export class Autopilot {
     let ax = pts[this.idx][0], az = pts[this.idx][1], acc = Math.hypot(ax - pos.x, az - pos.z), j = this.idx;
     while (acc < look && j < pts.length - 1) { acc += Math.hypot(pts[j + 1][0] - pts[j][0], pts[j + 1][1] - pts[j][1]); j++; ax = pts[j][0]; az = pts[j][1]; }
     // stuck behind a stalled car/scooter for a while: swing out ~2 m to the left and pass
-    if (this.overtakeT > 0) { this.overtakeT -= 1 / 60; const lx = -Math.cos(h), lz = Math.sin(h); ax += lx * 2.2; az += lz * 2.2; }
+    if (this.overtakeT > 0) { this.overtakeT -= 1 / 60; const sd = this.overtakeSide; ax += Math.cos(h) * sd * 2.2; az -= Math.sin(h) * sd * 2.2; }
+    // someone walking in our lane (no pavement in the lanes): swing wide and pass with a metre to spare, like a rider
+    // would, instead of trailing them at walking pace — as far as the wall / kerb on that side allows
+    {
+      const want0 = this.passOffset(pos.x, pos.y, pos.z, h, v.def.half[0]);
+      this.passOff += clamp(want0 - this.passOff, -2.5 / 60, 2.5 / 60);
+      if (Math.abs(this.passOff) > 0.02) { ax += Math.cos(h) * this.passOff; az -= Math.sin(h) * this.passOff; }
+    }
     const want = Math.atan2(ax - pos.x, az - pos.z);
     const dh = wrapAngle(want - h);
     // + steer = right turn = decreasing heading
@@ -118,7 +155,9 @@ export class Autopilot {
       // overtaking a stalled vehicle: ignore it while we swing past on the left — but never a police unit (it is there
       // to stop us) and never one we are about to touch
       if (this.overtakeT > 0 && a.v < 1 && !a.scripted && Math.hypot(dx, dz) > a.spec.len / 2 + 2.5) continue;
-      for (const [ux, uz] of dirs) {
+      // right behind it and pulling out: judge it only along where we are steering (we creep out beside it)
+      const pullOut = this.overtakeT > 0 && a.v < 1 && !a.scripted && dirs.length > 1;
+      for (const [ux, uz] of pullOut ? dirs.slice(1) : dirs) {
         const ahead = dx * ux + dz * uz, lat = Math.abs(dx * uz - dz * ux);
         const gap = ahead - a.spec.len / 2 - v.def.half[2];
         // keep a gap we can stop in if the one ahead stops dead (5 m/s²), never closer than ~3.5 m; use its speed along
@@ -128,7 +167,7 @@ export class Autopilot {
       }
     }
     // night markets and pedestrian streets: walking pace territory
-    if (sim.query.inZone(pos.x, pos.z, 'nightmarket') || sim.query.inZone(pos.x, pos.z, 'pedestrian')) lim(5, 'zone');
+    if (sim.query.inZone(pos.x, pos.z, 'nightmarket') || sim.query.inZone(pos.x, pos.z, 'pedestrian')) lim(4, 'zone');   // under the crowd-riding threshold (4.5 m/s)
     const pedLook = 10 + Math.abs(sp) * 1.3;
     for (const p of sim.peds.peds) {
       if (p.state === 'fall') continue;
@@ -142,7 +181,12 @@ export class Autopilot {
         const ahead = dx * fx + dz * fz, lat = Math.abs(dx * fz - dz * fx);
         // never faster than we can stop short of them (4.5 m/s²); creep (≤ 2 m/s) through crowds — pedestrians step aside
         // for slow scooters; stop only when someone is right there
-        if (ahead > 0 && ahead < pedLook && lat < halfW + 0.8) lim(ahead < 1.6 ? 0 : Math.max(Math.min(2.0, ahead * 0.6), Math.sqrt(2 * 4.5 * Math.max(0, ahead - 3))), 'ped:' + p.state);
+        if (ahead > 0 && ahead < pedLook && lat < halfW + 0.8) {
+          // in our path (or about to be): creep, stop only when they are right there; beside it with ~1 m to spare:
+          // pass at a careful ~10 km/h (under 3 m/s anyone brushed still hops aside)
+          if (lat < v.def.half[0] + 0.5) lim(ahead < 1.6 ? 0 : Math.max(Math.min(2.0, ahead * 0.6), Math.sqrt(2 * 4.5 * Math.max(0, ahead - 3))), 'ped:' + p.state);
+          else lim(Math.max(2.9, Math.sqrt(2 * 4.5 * Math.max(0, ahead - 3))), 'ped:pass');
+        }
       }
     }
     if (this.opts.obeySignals) {
@@ -164,8 +208,16 @@ export class Autopilot {
         }
       }
     }
-    if (Math.abs(sp) < 0.5 && this.limit.startsWith('traffic')) this.blockedT += 1 / 60; else this.blockedT = Math.max(0, this.blockedT - 1 / 30);
-    if (this.blockedT > 3 && this.overtakeT <= 0) { this.overtakeT = 3.5; this.blockedT = 0; }
+    // queued behind a stalled vehicle (or, under pursuit, any slow one that isn't police): swing out and pass — on the
+    // right between it and the kerb like Taipei scooters do, on the left (oncoming side) only when the right is walled
+    const urgent = this.opts.urgent && this.limit.startsWith('traffic') && !this.limit.startsWith('traffic:police') && vt < Math.min(7, this.opts.maxSpeed * 0.6);
+    if ((Math.abs(sp) < 0.5 && this.limit.startsWith('traffic')) || urgent) this.blockedT += 1 / 60; else this.blockedT = Math.max(0, this.blockedT - 1 / 30);
+    if (this.blockedT > (urgent ? 0.4 : 3) && this.overtakeT <= 0) {
+      this.overtakeT = 3.5; this.blockedT = 0;
+      const lx = Math.cos(h), lz = -Math.sin(h);
+      const roomL = sim.phys.rayStatic(pos.x, pos.y + 0.3, pos.z, lx, 0, lz, 5), roomR = sim.phys.rayStatic(pos.x, pos.y + 0.3, pos.z, -lx, 0, -lz, 5);
+      this.overtakeSide = roomR >= 2.2 || roomR >= roomL ? -1 : 1;
+    }
     // stuck (wedged on a kerb, a wall corner or a parked car): back up a little and replan
     const wall = sim.phys.rayStatic(pos.x, pos.y + 0.1, pos.z, fx, 0, fz, 3);
     if (Math.abs(sp) < 0.4 && (vt > 2 || wall < 1.6)) this.stuckT += 1 / 60; else this.stuckT = Math.max(0, this.stuckT - 1 / 30);

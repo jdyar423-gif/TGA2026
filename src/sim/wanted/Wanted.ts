@@ -45,6 +45,8 @@ export class WantedSystem implements SimSystem {
   readonly router: PoliceRouter;
   private routes = new Map<number, { pts: Vec2[]; i: number; t: number; tgt: [number, number]; stuck: number }>();
   private losT = new Map<number, { t: number; los: boolean }>();
+  /** per unit: seconds held up nose-to-nose by stopped civilian traffic, and the time left squeezing through it */
+  private jam = new Map<number, { t: number; pass: number }>();
 
   constructor(private sim: Sim) {
     this.router = new PoliceRouter(sim.world.roads);
@@ -137,7 +139,7 @@ export class WantedSystem implements SimSystem {
   }
   /** Drop all heat at once (arrest, knock-out, debug): that is not an evasion — no 「甩掉警察了」 toast. */
   private quiet = false;
-  clear(): void { this.heat = 0; this.quiet = true; this.updateLevel(); this.quiet = false; this.lastSeen = null; for (const p of this.police.splice(0)) this.sim.traffic.despawn(p); this.witnesses.length = 0; this.cctvTimers.length = 0; this.routes.clear(); this.losT.clear(); this.bustT = 0; }
+  clear(): void { this.heat = 0; this.quiet = true; this.updateLevel(); this.quiet = false; this.lastSeen = null; for (const p of this.police.splice(0)) this.sim.traffic.despawn(p); this.witnesses.length = 0; this.cctvTimers.length = 0; this.routes.clear(); this.losT.clear(); this.jam.clear(); this.bustT = 0; }
 
   step(sim: Sim, _input: InputFrame): void {
     void _input;
@@ -239,7 +241,7 @@ export class WantedSystem implements SimSystem {
   /** Police units drive straight-line pursuit with building avoidance (kinematic, ignore signals). */
   private drivePolice(sim: Sim): void {
     const pp = sim.player.pos;
-    for (let i = this.police.length - 1; i >= 0; i--) if (this.police[i].dead) { this.routes.delete(this.police[i].id); this.losT.delete(this.police[i].id); this.police.splice(i, 1); }
+    for (let i = this.police.length - 1; i >= 0; i--) if (this.police[i].dead) { this.routes.delete(this.police[i].id); this.losT.delete(this.police[i].id); this.jam.delete(this.police[i].id); this.police.splice(i, 1); }
     const rain = sim.clock.weather.rain > 0.5 ? 0.85 : 1;
     const pv = sim.player.mode === 'vehicle' ? sim.player.vehicle : null;
     for (const a of this.police) {
@@ -292,8 +294,14 @@ export class WantedSystem implements SimSystem {
       // traffic ahead: follow it, and squeeze past on the left when it is crawling
       let follow = Infinity;
       const fx = Math.sin(a.h), fz = Math.cos(a.h);
+      // siren on: after 2 s nose-to-nose with stopped civilian traffic (two queues facing each other in a narrow
+      // street) the civilians make way — the unit squeezes through for a few seconds instead of a permanent standoff
+      let jm = this.jam.get(a.id); if (!jm) { jm = { t: 0, pass: 0 }; this.jam.set(a.id, jm); }
+      if (jm.pass > 0) jm.pass -= DT;
+      let civBlock = false;
       for (const o of sim.traffic.agents) {
         if (o === a || o.dead) continue;
+        if (jm.pass > 0 && !o.scripted) continue;
         const dx = o.x - a.x, dz = o.z - a.z;
         if (Math.abs(dx) > 14 || Math.abs(dz) > 14) continue;
         const ahead = dx * fx + dz * fz, lat = dx * fz - dz * fx;
@@ -301,8 +309,10 @@ export class WantedSystem implements SimSystem {
         if (ahead > 0 && ahead < 12 && Math.abs(lat) < halfW) {
           follow = Math.min(follow, o.v + Math.max(0, ahead - 5) * 0.8);
           if (o.v < 4 && ahead < 9) want += lat > 0 ? 0.35 : -0.35;
+          if (!o.scripted && o.v < 0.5 && ahead < 7) civBlock = true;
         }
       }
+      if (civBlock && a.v < 0.5) { jm.t += DT; if (jm.t > 2) { jm.t = 0; jm.pass = 3; } } else jm.t = Math.max(0, jm.t - DT);
       // people on the road: police slow down for them too (cars can't plough through a night market crowd)
       for (const pd of sim.peds.peds) {
         const dx = pd.x - a.x, dz = pd.z - a.z;
@@ -342,7 +352,11 @@ export class WantedSystem implements SimSystem {
     const p = sim.player;
     const pos = p.pos;
     const speed = p.mode === 'vehicle' && p.vehicle ? Math.abs(p.vehicle.speed) : p.speed;
-    const near = this.police.some((a) => Math.hypot(a.x - pos.x, a.z - pos.z) < 4.5);
+    // a unit right next to us — or one pulled up within ~9 m that can see us (the officer walks over)
+    const near = this.police.some((a) => {
+      const d = Math.hypot(a.x - pos.x, a.z - pos.z);
+      return d < 4.5 || (d < 9 && a.v < 0.5 && (this.losT.get(a.id)?.los ?? false));
+    });
     if (near && speed < 2) this.bustT += DT; else this.bustT = Math.max(0, this.bustT - DT * 2);
     if (this.bustT >= 3 && this.arrestsEnabled) {
       this.bustT = 0;

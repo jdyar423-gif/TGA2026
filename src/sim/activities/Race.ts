@@ -105,14 +105,25 @@ export class RaceSystem implements SimSystem {
 
   abort(): void { if (this.active) this.finish(true); }
 
-  step(sim: Sim, _input: InputFrame): void {
-    void _input;
+  /** The race whose start marker the player is in (no race or mission running) — the HUD's prompt. */
+  markerNear(sim: Sim): RaceTrackDef | null {
+    if (this.active || sim.missions.active) return null;
+    const pp = sim.player.pos;
+    for (const t of RACE_TRACKS) { const [x, z] = this.startPos(t); if (Math.hypot(pp.x - x, pp.z - z) < 7) return t; }
+    return null;
+  }
+
+  private prevInteract = false;
+
+  step(sim: Sim, input: InputFrame): void {
+    const press = input.interact && !this.prevInteract; this.prevInteract = input.interact;
     const run = this.active;
     if (!run) {
-      // start: stop a vehicle inside a race marker (not during a mission)
+      // start: stop a vehicle inside a race marker, or press F there on the bike (not during a mission)
       const p = sim.player;
-      if (p.mode !== 'vehicle' || !p.vehicle || Math.abs(p.vehicle.speed) > 1.5 || sim.missions.active || (sim.tick % 15) !== 0) return;
-      for (const t of RACE_TRACKS) { const [x, z] = this.startPos(t); if (Math.hypot(p.pos.x - x, p.pos.z - z) < 7) { this.start(t.id); break; } }
+      if (p.mode !== 'vehicle' || !p.vehicle || sim.missions.active) return;
+      if (!(press && Math.abs(p.vehicle.speed) < 4) && (Math.abs(p.vehicle.speed) > 1.5 || (sim.tick % 15) !== 0)) return;
+      const t = this.markerNear(sim); if (t) this.start(t.id);
       return;
     }
     if (run.countdown > 0) { run.countdown -= DT; for (const r of run.racers) this.place(r); return; }
