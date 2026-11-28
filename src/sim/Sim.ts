@@ -150,7 +150,7 @@ export class Sim {
             const p = pv.position();
             const force = Math.min(1, f / (pv.def.mass * 400));
             this.emit({ type: 'crash', x: p.x, y: p.y, z: p.z, force, vehicleId: pv.id, other: 'vehicle' });
-            this.hurt(force);
+            if (pv.age > 1.5) this.hurt(Math.min(1, pv.impactLoss / 9));
             this.wanted.commit('hitVehicle', p.x, p.z);
           }
         }
@@ -165,7 +165,7 @@ export class Sim {
           v.damage = Math.min(1, v.damage + Math.min(0.25, norm / 400));
           const p = v.position();
           this.emit({ type: 'crash', x: p.x, y: p.y, z: p.z, force: Math.min(1, norm / 80), vehicleId: v.id, other: 'static' });
-          if (v === this.player.vehicle) this.hurt(Math.min(1, norm / 80));
+          if (v === this.player.vehicle && v.age > 1.5) this.hurt(Math.min(1, v.impactLoss / 9));
         }
       }
     });

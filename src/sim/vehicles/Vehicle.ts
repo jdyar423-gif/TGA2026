@@ -30,6 +30,9 @@ export class Vehicle {
   /** paint index (render palette) */
   color = 0;
   private prevSpeed = 0;
+  /** speed (m/s) lost to impacts in the last tick, and seconds since spawn (no crash injuries while settling) */
+  impactLoss = 0;
+  age = 0;
   private readonly yaw0Axis = { x: 0, y: 1, z: 0 };
 
   constructor(readonly id: number, readonly kind: VehicleKind, private phys: Physics, x: number, z: number, heading: number) {
@@ -166,6 +169,9 @@ export class Vehicle {
     const v = lv.x * fx + lv.z * fz;
     const lat = lv.x * fz - lv.z * fx;
     const accel = (v - this.prevSpeed) / DT;
+    // velocity lost in one tick beyond what brakes can do (~1 g) = an impact
+    this.impactLoss = Math.max(0, Math.hypot(this.prevSpeed) - Math.hypot(v, lat) - 0.2);
+    this.age += DT;
     this.prevSpeed = v;
     this.speed = v;
     this.skid = clamp((Math.abs(lat) - 1.2) / 5, 0, 1) + (this.handbrake && Math.abs(v) > 4 ? 0.4 : 0);
