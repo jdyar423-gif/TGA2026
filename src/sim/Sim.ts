@@ -156,5 +156,8 @@ export class Sim {
     this.emit({ type: 'characterSwitch', to: next });
   }
 
+  /** Current wanted level (0 until the wanted system is registered). */
+  wantedLevel(): number { return 0; }
+
   get dt(): number { return DT; }
 }

@@ -70,3 +70,10 @@ ADRs: `docs/DECISIONS.md`. Done-contract: `features.json`. Session log: `PROGRES
 - Local coords: x=east, y=up, z=SOUTH. heading h → forward (sin h, 0, cos h). Don't invent another convention.
 - Playwright: use the repo's `playwright@1.63.0` (matches /opt/pw-browsers chromium-1243); never `playwright install`.
 - Rapier compat must be initialised once (`await RAPIER.init()`) before any world is created, in Node and browser.
+- Rapier vehicle controller forward axis setter is literally `ctrl.setIndexForwardAxis = 2` (a setter property).
+- TSL: attributes/instanced attributes jitter ~1e-7 between pixels. Never feed them to sin-hashes or floor/mod
+  without rounding first (per-pixel speckle). Use the sine-free hash in facade.ts and `floor(x+0.5)`.
+- TSL: no fwidth/dFdx or mip-mapped texture() inside If() blocks (undefined derivatives). Use materials/aa.ts.
+- TSL positionNode: build a fresh vec3 expression; assigning to swizzles of positionLocal.toVar() broke rendering.
+- MSAA + MRT (bloom emissive) on the WebGL2 backend speckles emissive surfaces: antialias off + FXAA (ADR-014).
+- OSM temples: only the main hall has amenity=place_of_worship; halls are building=temple. Treat both as temple.

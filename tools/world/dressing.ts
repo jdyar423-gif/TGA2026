@@ -324,10 +324,18 @@ export function buildSigns(buildings: Building[], pois: Poi[], zones: Zone[], se
   const out: SignSpec[] = [];
   const seen = new Map<string, SignSpec[]>();
   for (const sg of signs) {
-    const k = `${Math.round(sg.x / 2)},${Math.round(sg.z / 2)}`;
-    const near = seen.get(k) ?? [];
-    if (near.some((o) => Math.hypot(o.x - sg.x, o.z - sg.z) < Math.max(0.6, Math.min(o.w, sg.w) * 0.5) && Math.abs(o.y - sg.y) < Math.max(o.h, sg.h) * 0.6)) continue;
-    near.push(sg); seen.set(k, near); out.push(sg);
+    const gx = Math.floor(sg.x / 4), gz = Math.floor(sg.z / 4);
+    let clash = false;
+    for (let dx = -1; dx <= 1 && !clash; dx++) for (let dz = -1; dz <= 1 && !clash; dz++) {
+      for (const o of seen.get(`${gx + dx},${gz + dz}`) ?? []) {
+        const close = Math.hypot(o.x - sg.x, o.z - sg.z) < Math.max(0.9, (Math.max(o.w, sg.w)) * 0.6);
+        const overlapY = Math.abs(o.y - sg.y) < (o.h + sg.h) * 0.5 + 0.1;
+        if (close && overlapY) { clash = true; break; }
+      }
+    }
+    if (clash) continue;
+    const k = `${gx},${gz}`;
+    seen.set(k, [...(seen.get(k) ?? []), sg]); out.push(sg);
   }
   void segIndex; void SIGN_PALETTES;
   return out;

@@ -6,7 +6,7 @@ const { attribute, vertexColor, float, vec3, vec2, diffuseColor, sin, cos, selec
 import type { Sim } from '../sim/Sim';
 import { personGeometry, umbrellaGeometry } from './models';
 
-const CAP = 520;
+const CAP = 700;
 function instanceShirt(c: CrowdRenderer): any { c.shirt = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 3).fill(1), 3); return instancedBufferAttribute(c.shirt, 'vec3'); }
 const PANTS = [0x2b2d33, 0x1f2a44, 0x3a3a3a, 0x5a4a3a, 0x24304a, 0x6a6a70, 0x1a1a1c, 0x2f3f5f];
 const SHIRTS = [0xf2f2ee, 0x2b2d33, 0x3a5f8f, 0xc23b3b, 0x6a8f5a, 0xe2b84a, 0x8a6aa8, 0xd87a4a, 0x4a4a4a, 0xa8c8e0, 0xf0a0b0, 0x2f6f6a, 0x9a8a72, 0x1f3f6f, 0xe8d8c0, 0x5a2a3a];

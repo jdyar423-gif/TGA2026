@@ -1,7 +1,8 @@
 // Renderer root: WebGPURenderer (forceWebGL via ?renderer=webgl), RenderPipeline with emissive bloom,
 // environment, world, vehicles, crowd, camera rig. Reads the sim; never mutates it.
 import * as THREE from 'three/webgpu';
-import { pass, mrt, output, emissive } from 'three/tsl';
+import { pass, mrt, output, emissive, renderOutput } from 'three/tsl';
+import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import type { Sim } from '../sim/Sim';
 import { Environment } from './env';
@@ -33,7 +34,8 @@ export class GameRenderer {
   }
 
   async init(sim: Sim): Promise<void> {
-    this.renderer = new THREE.WebGPURenderer({ canvas: this.canvas, antialias: this.quality !== 'low', forceWebGL: this.forceWebGL, powerPreference: 'high-performance' });
+    // MSAA + MRT (emissive for bloom) resolves badly on the WebGL2 backend (speckled emissive): use FXAA in post instead (ADR-014)
+    this.renderer = new THREE.WebGPURenderer({ canvas: this.canvas, antialias: false, forceWebGL: this.forceWebGL, powerPreference: 'high-performance' });
     const dpr = Math.min(window.devicePixelRatio || 1, this.quality === 'high' ? 2 : 1);
     this.renderer.setPixelRatio(this.quality === 'low' ? Math.min(dpr, 0.85) : dpr);
     this.renderer.setSize(this.canvas.clientWidth, this.canvas.clientHeight, false);
@@ -64,7 +66,9 @@ export class GameRenderer {
     const out = scenePass.getTextureNode('output');
     const em = scenePass.getTextureNode('emissive');
     this.bloomNode = bloom(em, 0.85, 0.45, 0.0);
-    this.pipeline.outputNode = out.add(this.bloomNode);
+    const graded = renderOutput(out.add(this.bloomNode));
+    this.pipeline.outputColorTransform = false;
+    this.pipeline.outputNode = this.quality === 'low' ? graded : fxaa(graded);
     window.addEventListener('resize', () => this.resize());
   }
 

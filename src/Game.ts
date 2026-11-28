@@ -8,6 +8,7 @@ import { InputManager } from './input/Input';
 import { BOOKMARKS, resolveBookmark, resolveArcade } from './render/bookmarks';
 import { DT } from './core/math';
 import * as THREE from 'three/webgpu';
+import { AudioBridge } from './AudioBridge';
 
 export interface GameOptions {
   seed: number; renderer: 'auto' | 'webgl'; quality: Quality; time: number; weather: WeatherKind; norender: boolean; bookmark: string | null;
@@ -27,6 +28,7 @@ export class Game {
   private frameTimes: number[] = [];
   errors: string[] = [];
   timeScaleOverride: number | null = null;
+  audio: AudioBridge | null = null;
   onFrame: ((g: Game, dt: number) => void)[] = [];
   onTick: ((g: Game) => void)[] = [];
 
@@ -44,6 +46,7 @@ export class Game {
       this.gfx = new GameRenderer(this.canvas, this.opts.quality, this.opts.renderer === 'webgl');
       await this.gfx.init(this.sim);
     }
+    if (!this.opts.norender) this.audio = new AudioBridge(this);
     if (this.opts.bookmark) this.applyBookmark(this.opts.bookmark);
     else { this.sim.peds.prewarm(); if (this.gfx) this.gfx.rig.snapBehind(this.sim.player.heading); }
     this.onProgress('出發！', 1);
@@ -64,6 +67,7 @@ export class Game {
     const inp = this.input.sample(DT, lookYaw);
     this.sim.step(inp);
     for (const f of this.onTick) f(this);
+    this.audio?.onEvents();
     for (const e of this.sim.events) if (e.type === 'crash' && this.gfx && this.sim.player.vehicle?.id === e.vehicleId) this.gfx.rig.addShake(e.force);
   }
 
@@ -88,6 +92,7 @@ export class Game {
       if (steps === 5) this.acc = 0;
     }
     for (const f of this.onFrame) f(this, dt);
+    this.audio?.update(dt);
     if (this.gfx) this.gfx.frame(this.sim, this.paused ? 1 : this.acc / DT, dt, (ox, oy, oz, dx, dy, dz, m) => this.sim.phys.rayStatic(ox, oy, oz, dx, dy, dz, m));
   }
 

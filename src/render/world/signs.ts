@@ -98,7 +98,10 @@ export function createSignMaterial(atlas: THREE.Texture, cell: readonly [number,
     const lit = instancedBufferAttribute(sLit, 'vec2'); // (brightness, neon)
     const g = Fn(() => {
       const face = step(0.5, abs(normalLocal.z));
-      const cx = cellN.mod(cols), cy = cellN.div(cols).floor();
+      // instanced attributes reach the fragment stage with ~1e-7 jitter: round before floor/mod or rows flip per pixel
+      const cellR = cellN.add(0.5).floor();
+      const cy = cellR.add(0.5).div(cols).floor();
+      const cx = cellR.sub(cy.mul(cols));
       // banners: text in a horizontal band, procedural ad art above/below
       const bandV = banner ? uv().y.sub(0.08).div(0.34).clamp(0, 1) : uv().y;
       const inBand = banner ? step(0.08, uv().y).mul(step(uv().y, 0.42)) : float(1);

@@ -32,7 +32,7 @@ export class PedSystem implements SimSystem {
   private nodeWeight: Float32Array;
   private nodeZone: (ZoneKind | null)[] = [];
   private nextId = 1;
-  maxPeds = 480;
+  maxPeds = 640;
   spawnRadius = 150;
   densityScale = 1;
   private spawnAcc = 0;
@@ -172,7 +172,7 @@ export class PedSystem implements SimSystem {
         if ((this.near ? d > 2 : d > 28) && this.adj[id].length) { cands.push(id); cw.push(wd + (cw.length ? cw[cw.length - 1] : 0)); }
       }
     }
-    const target = Math.min(this.maxPeds, Math.round(want * 0.16 * this.densityScale + 8));
+    const target = Math.min(this.maxPeds, Math.round(want * 0.24 * this.densityScale + 8));
     let toAdd = Math.min(burst, target - this.peds.length);
     const total = cw.length ? cw[cw.length - 1] : 0;
     while (toAdd-- > 0 && total > 0) {

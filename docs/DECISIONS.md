@@ -2,6 +2,24 @@
 
 > 每個不明顯的選擇或假設都寫一段附日期的 ADR。最新的放最上面。格式：背景／決定／後果。
 
+## ADR-016 2026-11-28 生成資料不進 git
+- 背景：`public/world/`（約 16 MB JSON）與 `public/fonts/` 由確定性管線產生，每次重建都會讓 git 歷史膨脹。
+- 決定：兩者列入 .gitignore；`predev`／`prebuild` 執行 `tools/world/ensure.ts`，輸入較新時自動重建。決定性由 `tests/sim/world.test.ts` 的雙建置雜湊比對保證。
+- 後果：乾淨 clone 需先 `npm run build` 或 `bash scripts/init.sh`（約 10 秒）。
+
+## ADR-015 2026-11-28 人群：圖上代理人＋GPU 骨架動畫
+- 決定：行人是行人圖上的運動學代理人（不進 Rapier），密度＝區域×時段曲線×天氣；渲染用單一 InstancedMesh，四肢擺動在 TSL 頂點著色器中依每實例相位計算；夜間以地面光照貼圖照亮人物。
+- 後果：640 人在 Node 每 tick 約 1.7 ms（含物理）；行人與載具的碰撞反應在 M1 以距離判定實作。
+
+## ADR-014 2026-11-28 關閉 MSAA，改用 FXAA 後製
+- 背景：WebGL2 後端在 MSAA＋MRT（emissive 給 bloom）時，強發光表面出現雜點（實測：關閉 antialias 即消失）。
+- 決定：`antialias: false`，RenderPipeline 輸出 `fxaa(renderOutput(scene + bloom))`；低畫質不做 FXAA。
+- 後果：邊緣略軟；效能更好。WebGPU 後端日後可再評估 MSAA。
+
+## ADR-013 2026-11-28 TSL 以寬鬆型別使用
+- 背景：@types/three 0.187 的 TSL 泛型對程序化著色器過嚴，型別體操成本遠高於收益。
+- 決定：著色器模組經 `src/render/tsl.ts`（`any`）取用 TSL；其餘程式維持 strict。著色器正確性以截圖與 e2e 驗證。
+
 ## ADR-012 2026-11-28 世界尺度不壓縮
 - 背景：VISION 允許為節奏壓縮距離，但每一處都要記錄。
 - 決定：M0/M1 切片維持 1:1（約 1.4 × 1.4 km）。西門町到龍山寺騎機車約 2 分鐘，節奏可接受。
