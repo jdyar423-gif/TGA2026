@@ -13,6 +13,8 @@ import { Rng } from '../core/rng';
 import { SignalSystem } from './traffic/Signals';
 import { PedSystem } from './peds/PedSystem';
 import { TrafficSystem } from './traffic/Traffic';
+import { WantedSystem } from './wanted/Wanted';
+import { OffenseSystem } from './player/Offenses';
 import { DT } from '../core/math';
 
 export interface SimOptions { seed: number; world: WorldData; startTime?: number; weather?: WeatherKind; character?: CharacterId; spawn?: string }
@@ -36,6 +38,8 @@ export class Sim {
   signals!: SignalSystem;
   peds!: PedSystem;
   traffic!: TrafficSystem;
+  wanted!: WantedSystem;
+  offenses!: OffenseSystem;
   events: SimEvent[] = [];
   tick = 0;
   simMs = 0;
@@ -62,7 +66,9 @@ export class Sim {
     this.signals = new SignalSystem(this);
     this.peds = new PedSystem(this);
     this.traffic = new TrafficSystem(this);
-    this.systems.push(this.signals, this.traffic, this.peds);
+    this.wanted = new WantedSystem(this);
+    this.offenses = new OffenseSystem();
+    this.systems.push(this.signals, this.traffic, this.peds, this.offenses, this.wanted);
   }
 
   newId(): number { return this.nextId++; }
@@ -107,6 +113,7 @@ export class Sim {
       else if (p.mode === 'foot') {
         const pos = p.pos; const v = this.nearestVehicle(pos.x, pos.z, 3.2);
         if (v) { p.mount(v); this.emit({ type: 'vehicleEnter', vehicleId: v.id }); }
+        else this.tryHijack(pos.x, pos.z);
       }
     }
     if (switchEdge) this.switchCharacter();
@@ -122,6 +129,7 @@ export class Sim {
     for (const v of this.vehicles.values()) v.postStep();
     this.drainContacts();
     this.clock.tick(() => this.emit({ type: 'thunder' }));
+    this.stepHealth();
     this.tick++;
     if (t0) this.simMs = performance.now() - t0;
   }
@@ -140,8 +148,10 @@ export class Sim {
             this.traffic.onImpact(ag, lv.x * 0.7, lv.z * 0.7, f);
             pv.damage = Math.min(1, pv.damage + Math.min(0.2, f / (pv.def.mass * 2000)));
             const p = pv.position();
-            this.emit({ type: 'crash', x: p.x, y: p.y, z: p.z, force: Math.min(1, f / (pv.def.mass * 400)), vehicleId: pv.id, other: 'vehicle' });
-            this.emit({ type: 'crime', crime: 'hitVehicle', severity: 2, x: p.x, z: p.z, id: this.newId() });
+            const force = Math.min(1, f / (pv.def.mass * 400));
+            this.emit({ type: 'crash', x: p.x, y: p.y, z: p.z, force, vehicleId: pv.id, other: 'vehicle' });
+            this.hurt(force);
+            this.wanted.commit('hitVehicle', p.x, p.z);
           }
         }
         return;
@@ -155,6 +165,7 @@ export class Sim {
           v.damage = Math.min(1, v.damage + Math.min(0.25, norm / 400));
           const p = v.position();
           this.emit({ type: 'crash', x: p.x, y: p.y, z: p.z, force: Math.min(1, norm / 80), vehicleId: v.id, other: 'static' });
+          if (v === this.player.vehicle) this.hurt(Math.min(1, norm / 80));
         }
       }
     });
@@ -176,8 +187,62 @@ export class Sim {
     this.emit({ type: 'characterSwitch', to: next });
   }
 
+  /** Take a stopped/slow traffic car, taxi or scooter: the driver hops out shouting (crime: steal). */
+  tryHijack(x: number, z: number): Vehicle | null {
+    let best: (typeof this.traffic.agents)[number] | null = null, bd = 3.4;
+    for (const a of this.traffic.agents) {
+      if (a.dead || a.scripted || a.state === 'hit' || a.v > 4) continue;
+      if (a.kind !== 'car' && a.kind !== 'taxi' && a.kind !== 'scooter') continue;
+      const d = Math.hypot(a.x - x, a.z - z) - (a.kind === 'scooter' ? 0.6 : 1.6);
+      if (d < bd) { bd = d; best = a; }
+    }
+    if (!best) return null;
+    const a = best;
+    this.traffic.despawn(a);
+    const v = this.spawnVehicle(a.kind, a.x, a.z, a.h);
+    v.color = a.color;
+    // the evicted driver: a pedestrian standing beside the vehicle, yelling
+    const side = a.kind === 'scooter' ? 1.0 : 1.8;
+    const dx = Math.cos(a.h) * side, dz = -Math.sin(a.h) * side;
+    const ped = this.peds.spawnNear(a.x - dx, a.z - dz);
+    if (ped) { ped.state = 'shout'; ped.timer = 3; ped.heading = a.h + Math.PI / 2; }
+    this.player.mount(v);
+    this.emit({ type: 'vehicleEnter', vehicleId: v.id });
+    this.emit({ type: 'subtitle', speaker: 'npc.driver', key: `bark.steal.${this.rng.int(0, 4)}`, duration: 3 });
+    this.wanted.commit('steal', a.x, a.z);
+    return v;
+  }
+
+  /** Crash damage to the active character (helmet-and-airbag comedy, no gore). */
+  hurt(force: number): void {
+    const p = this.player;
+    if (force < 0.3) return;
+    const exposed = p.vehicle && (p.vehicle.kind === 'scooter' || p.vehicle.kind === 'policeScooter') ? 1.5 : 0.8;
+    p.health = Math.max(0, p.health - (force - 0.2) * 0.55 * exposed);
+    p.hurtT = 0;
+  }
+
+  private stepHealth(): void {
+    const p = this.player;
+    p.hurtT += DT;
+    if (p.health > 0 && p.hurtT > 6 && this.wanted.level === 0) p.health = Math.min(1, p.health + DT * 0.02);
+    if (p.health <= 0) {
+      // knocked out: wake up at the clinic, pay the bill (NHI co-pay + ER), lose any heat
+      const clinic = this.world.manifest.places.find((q) => q.id === 'clinic');
+      if (p.mode === 'vehicle') p.dismount();
+      if (clinic) p.teleport(clinic.x, 1, clinic.z, clinic.heading);
+      const ch = p.chars[p.active];
+      const bill = Math.min(ch.money, 450 + Math.round(ch.money * 0.05));
+      ch.money -= bill;
+      p.health = 1; p.hurtT = 0;
+      this.wanted.clear();
+      this.emit({ type: 'hospital' });
+      this.emit({ type: 'money', delta: -bill, reason: 'hospital' });
+    }
+  }
+
   /** Current wanted level (0 until the wanted system is registered). */
-  wantedLevel(): number { return 0; }
+  wantedLevel(): number { return this.wanted ? this.wanted.level : 0; }
 
   get dt(): number { return DT; }
 }

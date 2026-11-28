@@ -1,0 +1,13 @@
+import { join } from 'node:path';
+import { loadWorld, nodeLoader } from '../../src/sim/world/load';
+import { PoliceRouter } from '../../src/sim/wanted/PoliceRouter';
+const W = await loadWorld(nodeLoader(join('/home/user', 'public')));
+const r = new PoliceRouter(W.roads);
+const segs = W.roads.segments;
+const car = segs.filter((s) => r.reachable(s.id, false)).length, sc = segs.filter((s) => r.reachable(s.id, true)).length;
+const b = W.manifest.bounds;
+const inside = segs.filter((s) => { const p = s.pts[0]; return p[0] > b.minX && p[0] < b.maxX && p[1] > b.minZ && p[1] < b.maxZ; });
+console.log(`segments ${segs.length} inside ${inside.length} carReachable ${car} (${inside.filter((s) => r.reachable(s.id, false)).length} inside) scooterReachable ${sc} (${inside.filter((s) => r.reachable(s.id, true)).length} inside)`);
+const cls: Record<string, number> = {};
+for (const s of inside) if (!r.reachable(s.id, true)) cls[s.cls + (s.pedOnly ? '/ped' : '')] = (cls[s.cls + (s.pedOnly ? '/ped' : '')] ?? 0) + 1;
+console.log('unreachable (scooter) inside by class', JSON.stringify(cls));

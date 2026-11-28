@@ -1,0 +1,108 @@
+// Player-side offence detection + pedestrian contact: hitting/shoving peds (comedic tumble, never injury),
+// riding on 騎樓 arcades (speed-capped, bumpy), red lights, wrong-way riding. Offences become crimes via WantedSystem
+// and only add heat if witnessed / caught on CCTV / seen by police. Temples: peds there cannot be knocked down.
+import type { Sim, SimSystem } from '../Sim';
+import type { InputFrame } from '../input';
+import { groundRing } from '../world/buildingGeom';
+import { pointInPolygon } from '../../core/geom';
+import { DT } from '../../core/math';
+import { GREEN, YELLOW } from '../traffic/Signals';
+
+export class OffenseSystem implements SimSystem {
+  readonly name = 'offenses';
+  onArcade = false;
+  private wrongT = 0;
+  private lastLane = -1; private lastS = 0;
+  private prevAction = false;
+  private hintT = 0;
+  stats = { pedHits: 0, dodges: 0, shoves: 0 };
+
+  step(sim: Sim, input: InputFrame): void {
+    const p = sim.player;
+    const v = p.mode === 'vehicle' ? p.vehicle : null;
+    const pos = p.pos;
+    this.hintT -= DT;
+    // ---- arcade riding
+    const b = sim.query.buildingAt(pos.x, pos.z);
+    this.onArcade = !!b && b.arcade.length > 0 && !pointInPolygon(pos.x, pos.z, groundRing(b));
+    if (v) {
+      v.speedCap = this.onArcade ? 5 : Infinity;
+      if (this.onArcade && Math.abs(v.speed) > 3.5) sim.wanted.commit('arcadeRide', pos.x, pos.z);
+    }
+    // ---- vehicle vs pedestrians
+    if (v && Math.abs(v.speed) > 1.2) {
+      const h = v.heading(), fx = Math.sin(h), fz = Math.cos(h);
+      const sp = Math.abs(v.speed) * Math.sign(v.speed);
+      const halfW = v.def.half[0], halfL = v.def.half[2];
+      for (const ped of sim.peds.peds) {
+        const dx = ped.x - pos.x, dz = ped.z - pos.z;
+        if (Math.abs(dx) > 14 || Math.abs(dz) > 14) continue;
+        const ahead = (dx * fx + dz * fz) * Math.sign(sp || 1), side = dx * fz - dz * fx;
+        if (ped.state === 'fall') continue;
+        // flee from a fast vehicle bearing down on them
+        if (ahead > 0 && ahead < 12 && Math.abs(side) < 3 && Math.abs(sp) > 7 && ped.state !== 'flee') { ped.state = 'flee'; ped.timer = 1.5; }
+        if (ahead > -halfL && ahead < halfL + 0.45 && Math.abs(side) < halfW + 0.35) {
+          const temple = sim.query.inZone(ped.x, ped.z, 'temple');
+          const dodge = temple || sim.rng.chance(Math.max(0, 0.75 - Math.abs(sp) * 0.06));
+          if (dodge) {
+            // hop aside
+            const s = side >= 0 ? 1 : -1;
+            sim.peds.displace(ped, fz * s * 0.9, -fx * s * 0.9); ped.state = 'shout'; ped.timer = 1.4;
+            this.stats.dodges++;
+            if (temple && this.hintT <= 0) { this.hintT = 8; sim.emit({ type: 'toast', key: 'hint.templeRespect' }); }
+          } else {
+            sim.peds.knockDown(ped, pos.x, pos.z);
+            sim.peds.displace(ped, fx * 0.8, fz * 0.8);
+            this.stats.pedHits++;
+            sim.emit({ type: 'pedHit', pedId: ped.id, x: ped.x, z: ped.z, speed: Math.abs(sp) });
+            sim.emit({ type: 'subtitle', speaker: 'npc.passerby', key: `bark.hit.${sim.rng.int(0, 7)}`, duration: 2.5 });
+            sim.wanted.commit('hitPed', ped.x, ped.z, Math.abs(sp) > 11 ? 3 : 2);
+            // the bump scrubs speed
+            const lv = v.body.linvel(); v.body.setLinvel({ x: lv.x * 0.82, y: lv.y, z: lv.z * 0.82 }, true);
+          }
+        }
+      }
+    }
+    // ---- shove on foot (action)
+    const actEdge = input.action && !this.prevAction; this.prevAction = input.action;
+    if (!v && actEdge) {
+      const fx = Math.sin(p.heading), fz = Math.cos(p.heading);
+      for (const ped of sim.peds.peds) {
+        const dx = ped.x - pos.x, dz = ped.z - pos.z;
+        const ahead = dx * fx + dz * fz, side = Math.abs(dx * fz - dz * fx);
+        if (ahead > 0 && ahead < 1.4 && side < 0.7 && ped.state !== 'fall') {
+          if (sim.query.inZone(ped.x, ped.z, 'temple')) { sim.emit({ type: 'toast', key: 'hint.templeRespect' }); break; }
+          sim.peds.knockDown(ped, pos.x, pos.z);
+          this.stats.shoves++;
+          sim.emit({ type: 'subtitle', speaker: 'npc.passerby', key: `bark.shove.${sim.rng.int(0, 4)}`, duration: 2.5 });
+          sim.wanted.commit('shove', ped.x, ped.z);
+          break;
+        }
+      }
+    }
+    // ---- red lights and wrong-way riding (vehicles only)
+    if (v && Math.abs(v.speed) > 2) {
+      const nl = sim.query.nearestLane(pos.x, pos.z, 2.2);
+      if (nl) {
+        const lane = nl.lane;
+        const h = v.heading();
+        const a = lane.pts[Math.max(0, Math.min(lane.pts.length - 2, 0))], bpt = lane.pts[lane.pts.length - 1];
+        const lh = Math.atan2(bpt[0] - a[0], bpt[1] - a[1]);
+        const dot = Math.sin(h) * Math.sin(lh) + Math.cos(h) * Math.cos(lh);
+        // wrong way: heading against this lane and no same-direction lane nearby
+        const other = sim.query.nearestLane(pos.x, pos.z, 2.2, (l) => l.seg === lane.seg && l.dir !== lane.dir);
+        if (dot < -0.6 && !(other && other.d < nl.d)) this.wrongT += DT; else this.wrongT = Math.max(0, this.wrongT - DT * 2);
+        if (this.wrongT > 2.5) sim.wanted.commit('wrongWay', pos.x, pos.z);
+        // red light: crossing the stop line of the lane we ride along
+        const stop = sim.traffic.stopLine(lane.id);
+        if (dot > 0.6 && stop >= 0 && this.lastLane === lane.id && this.lastS < stop && nl.s >= stop) {
+          const node = sim.world.roads.nodes[lane.to];
+          const group = lane.out.length ? sim.world.roads.connections[lane.out[0]].group : 0;
+          const st = sim.signals.get(node.signal, group);
+          if (st !== GREEN && st !== YELLOW) sim.wanted.commit('redLight', pos.x, pos.z);
+        }
+        this.lastLane = lane.id; this.lastS = nl.s;
+      }
+    }
+  }
+}

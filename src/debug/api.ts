@@ -76,11 +76,16 @@ export function installDebugApi(game: Game, version: string): Record<string, unk
         errors: game.errors.length, chunksLoaded: game.gfx?.world.stats.chunksDetail ?? 0, renderer: game.gfx ? game.gfx.backend : 'none',
         time: Math.round(s.clock.state.hours * 100) / 100, weather: s.clock.weather.kind,
         player: { x: round(pos.x), y: round(pos.y), z: round(pos.z), heading: round(v ? v.heading() : p.heading), speedKmh: round(Math.abs(v ? v.speed : p.speed) * 3.6), mode: p.mode, vehicle: v ? v.def.kind : null, grounded: v ? v.grounded : p.grounded, lean: v ? round(v.lean) : 0, character: p.active },
-        wanted: { heat: 0, level: 0 },
-        counts: { vehicles: s.vehicles.size + s.traffic.agents.length, peds: s.peds.peds.length, police: 0 },
+        wanted: { heat: Math.round(s.wanted.heat * 10) / 10, level: s.wanted.level },
+        counts: { vehicles: s.vehicles.size + s.traffic.agents.length, peds: s.peds.peds.length, police: s.wanted.police.length },
       };
     },
     errors: () => game.errors.slice(),
+    wanted: {
+      get: () => ({ heat: game.sim.wanted.heat, level: game.sim.wanted.level, lastSeen: game.sim.wanted.lastSeen, searching: game.sim.wanted.searching }),
+      set: (lv: 0 | 1 | 2 | 3) => game.sim.wanted.setLevel(lv),
+      clear: () => game.sim.wanted.clear(),
+    },
     benchReport: null as Record<string, unknown> | null,
     benchRun: async (framesPerPoint = 45) => { const r = await runBench(game, framesPerPoint); api.benchReport = r; return r; },
     get sim() { return game.sim; },

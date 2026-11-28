@@ -98,6 +98,8 @@ export class Physics {
         this.staticColliders++;
       }
     }
+    // Prime the broad phase: scene queries (rays, LOS) only see colliders after a world step.
+    W.step(this.eventQueue);
   }
 
   step(): void { this.world.step(this.eventQueue); }

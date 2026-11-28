@@ -25,10 +25,14 @@ export class Vehicle {
   grounded = true;
   driver: 'player' | 'ai' | 'none' = 'none';
   wetness = 0;
+  /** terrain speed cap (m/s), e.g. riding on a 騎樓 arcade */
+  speedCap = Infinity;
+  /** paint index (render palette) */
+  color = 0;
   private prevSpeed = 0;
   private readonly yaw0Axis = { x: 0, y: 1, z: 0 };
 
-  constructor(readonly id: number, kind: VehicleKind, private phys: Physics, x: number, z: number, heading: number) {
+  constructor(readonly id: number, readonly kind: VehicleKind, private phys: Physics, x: number, z: number, heading: number) {
     const d = (this.def = VEHICLES[kind]);
     const W = phys.world;
     const cy = -d.half[1] * 0.45;
@@ -114,13 +118,14 @@ export class Vehicle {
     const reversing = v < 0.5 && this.brakeIn > 0.1 && this.throttleIn < 0.05;
     if (this.throttleIn > 0) {
       if (v < -0.5) brake = d.brakeForce * this.throttleIn;
-      else engine = Math.min(d.maxForce, d.power / Math.max(1, av)) * this.throttleIn * (av > d.topSpeed ? 0 : 1);
+      else engine = Math.min(d.maxForce, d.power / Math.max(1, av)) * this.throttleIn * (av > Math.min(d.topSpeed, this.speedCap) ? 0 : 1);
     }
     if (this.brakeIn > 0) {
       if (v > 0.5) brake = d.brakeForce * this.brakeIn;
       else if (reversing && d.reverseForce > 0) engine = -d.reverseForce * this.brakeIn * (v < -6 ? 0 : 1);
       else if (d.reverseForce === 0) brake = d.brakeForce * this.brakeIn;
     }
+    if (av > this.speedCap + 0.5 && this.brakeIn < 0.3) brake = Math.max(brake, d.brakeForce * 0.35);
     // wet roads: braking is grip-limited (ABS-like), so stopping distances grow in rain
     brake *= grip;
     if (!this.throttleIn && !this.brakeIn && av < 0.4) brake = d.brakeForce * 0.3; // hold still

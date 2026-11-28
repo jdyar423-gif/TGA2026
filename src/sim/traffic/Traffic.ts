@@ -227,7 +227,7 @@ export class TrafficSystem implements SimSystem {
     for (const l of this.laneOcc) l.length = 0;
     this.junction.clear();
     for (const a of this.agents) {
-      if (a.two || a.state === 'hit') continue;
+      if (a.two || a.state === 'hit' || a.scripted) continue; // scripted agents (police) are seen via the proximity grid only
       if (a.onConn) {
         const c = this.conn(a.elem);
         this.laneOcc[c.to].push(a);

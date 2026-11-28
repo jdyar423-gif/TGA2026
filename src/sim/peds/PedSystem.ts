@@ -21,6 +21,7 @@ export interface Ped {
   witness: number;                                  // crime id being processed (-1 none)
   fearX: number; fearZ: number;
   carrying: number;                                 // 1 = garbage bag
+  ox: number; oz: number;                           // off-path displacement (dodges, tumbles), eases back to 0 while walking
 }
 
 interface Adj { to: number; edge: number }
@@ -116,8 +117,12 @@ export class PedSystem implements SimSystem {
       const dx = (B.x - A.x) / len, dz = (B.z - A.z) / len;
       const wide = net.pedEdges[p.edge].kind === 'footway' || net.pedEdges[p.edge].kind === 'plaza';
       const lat = ((p.look % 7) - 3) * (wide ? 0.85 : 0.3);
-      p.x = A.x + (B.x - A.x) * k - dz * lat;
-      p.z = A.z + (B.z - A.z) * k + dx * lat;
+      if (p.ox !== 0 || p.oz !== 0) {
+        const f = Math.exp(-0.9 * DT); p.ox *= f; p.oz *= f;
+        if (Math.abs(p.ox) + Math.abs(p.oz) < 0.01) { p.ox = 0; p.oz = 0; }
+      }
+      p.x = A.x + (B.x - A.x) * k - dz * lat + p.ox;
+      p.z = A.z + (B.z - A.z) * k + dx * lat + p.oz;
       p.heading = Math.atan2(dx, dz);
     }
   }
@@ -196,12 +201,33 @@ export class PedSystem implements SimSystem {
     const p: Ped = {
       id: this.nextId++, a: node, b: o.to, edge: o.edge, t: rng.range(0, net.pedEdges[o.edge].len), x: n.x, z: n.z, heading: 0, px: n.x, pz: n.z, ph: 0,
       speed: base, baseSpeed: base, state: 'walk', timer: 0, type, look: rng.int(0, 1 << 20), umbrella: rain > 0.15 && rng.chance(0.85), phase: rng.range(0, 6.28),
-      witness: -1, fearX: 0, fearZ: 0, carrying: 0,
+      witness: -1, fearX: 0, fearZ: 0, carrying: 0, ox: 0, oz: 0,
     };
     if (zone === 'temple' && rng.chance(0.3)) { p.state = 'worship'; p.timer = rng.range(6, 20); }
     const B = net.pedNodes[o.to]; const L = Math.max(0.01, net.pedEdges[o.edge].len); const k = Math.min(1, p.t / L);
     p.x = n.x + (B.x - n.x) * k; p.z = n.z + (B.z - n.z) * k; p.px = p.x; p.pz = p.z; p.heading = Math.atan2(B.x - n.x, B.z - n.z); p.ph = p.heading;
     this.peds.push(p);
+    return p;
+  }
+
+  /** Push a ped off its path by (dx,dz); it eases back while walking. */
+  displace(p: Ped, dx: number, dz: number): void { p.x += dx; p.z += dz; p.ox += dx; p.oz += dz; }
+
+  /** Spawn a pedestrian standing at (x,z) (e.g. an evicted driver), attached to the nearest ped-graph node. */
+  spawnNear(x: number, z: number): Ped | null {
+    const net = this.sim.world.roads;
+    let best = -1, bd = 45;
+    const gx = Math.floor(x / 40), gz = Math.floor(z / 40);
+    for (let ix = gx - 1; ix <= gx + 1; ix++) for (let iz = gz - 1; iz <= gz + 1; iz++) {
+      const l = this.grid.get((ix + 1000) * 4000 + (iz + 1000)); if (!l) continue;
+      for (const id of l) { const n = net.pedNodes[id]; const d = Math.hypot(n.x - x, n.z - z); if (d < bd && this.adj[id].length) { bd = d; best = id; } }
+    }
+    if (best < 0) return null;
+    const h = this.sim.clock.state.hours, rain = this.sim.clock.weather.rain;
+    const p = this.spawnAt(best, h, rain, this.nodeZone[best]);
+    p.state = 'idle'; p.timer = 1;
+    this.displace(p, x - p.x, z - p.z);
+    p.px = p.x; p.pz = p.z;
     return p;
   }
 

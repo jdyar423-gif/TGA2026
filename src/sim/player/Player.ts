@@ -26,6 +26,8 @@ export class Player {
   grounded = true;
   stamina = 1;
   health = 1;
+  /** seconds since last injury */
+  hurtT = 99;
   anim: 'idle' | 'walk' | 'run' | 'sprint' | 'jump' = 'idle';
   active: CharacterId = 'kai';
   chars: Record<CharacterId, CharacterState>;
