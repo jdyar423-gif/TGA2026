@@ -197,7 +197,6 @@ function buildTemple(g: GeoBuilder, b: Building): void {
   const cen = P((minA + maxA) / 2, midB, wallTop - 4);
   for (const side of [minB, maxB]) {
     const crease = midB + (side - midB) * 0.55;
-    const s = side === minB ? 1 : -1;
     const quads = [[side, wallTop - 0.2, crease, creaseY], [crease, creaseY, midB, ridgeY]];
     for (const [b0, y0, b1, y1] of quads) {
       const A = P(minA, b0, y0), B = P(maxA, b0, y0), C = P(maxA - inA, b1, y1), D = P(minA + inA, b1, y1);
@@ -205,9 +204,9 @@ function buildTemple(g: GeoBuilder, b: Building): void {
     }
   }
   // hip ends
-  for (const [aEnd, aIn, s] of [[minA, minA + inA, 1], [maxA, maxA - inA, -1]] as const) {
+  for (const [aEnd, aIn] of [[minA, minA + inA], [maxA, maxA - inA]] as const) {
     const A = P(aEnd, minB, wallTop - 0.2), B = P(aEnd, maxB, wallTop - 0.2), C = P(aIn, midB, ridgeY);
-    void s; g.tri3(A, C, B, [[0, 0], [0.5, 1], [1, 0]], cen);
+    g.tri3(A, C, B, [[0, 0], [0.5, 1], [1, 0]], cen);
   }
   // ridge beam with upturned swallowtails
   g.kind(WallKind.ridge);

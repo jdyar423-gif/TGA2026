@@ -121,6 +121,8 @@ export class Vehicle {
       else if (reversing && d.reverseForce > 0) engine = -d.reverseForce * this.brakeIn * (v < -6 ? 0 : 1);
       else if (d.reverseForce === 0) brake = d.brakeForce * this.brakeIn;
     }
+    // wet roads: braking is grip-limited (ABS-like), so stopping distances grow in rain
+    brake *= grip;
     if (!this.throttleIn && !this.brakeIn && av < 0.4) brake = d.brakeForce * 0.3; // hold still
     const perDrive = engine / this.rearWheels.length;
     for (let i = 0; i < this.ctrl.numWheels(); i++) {

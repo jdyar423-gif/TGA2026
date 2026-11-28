@@ -6,7 +6,7 @@
 import * as THREE from 'three/webgpu';
 import T from '../tsl';
 import { pixelWorld } from './aa';
-const { Fn, uv, attribute, uniform, vec2, vec3, float, mix, step, smoothstep, fract, floor, sin, max, abs, mx_noise_float, fwidth, clamp, select, texture, positionWorld, If, struct } = T;
+const { Fn, uv, attribute, uniform, vec2, vec3, float, mix, step, smoothstep, fract, floor, sin, max, abs, mx_noise_float, clamp, select, texture, positionWorld, If, struct } = T;
 
 const FacadeOut = struct({ col: 'vec3', rough: 'float', metal: 'float', emis: 'vec3' });
 
@@ -128,13 +128,14 @@ export function createFacadeMaterial(lightmap: THREE.Texture): { material: THREE
       const wallTints = [vec3(0.95, 0.95, 0.92), vec3(0.8, 0.9, 1.0), vec3(1.0, 0.85, 0.7), vec3(0.95, 0.8, 0.85), vec3(0.8, 1.0, 0.9), vec3(1.0, 0.95, 0.65)];
       let tint = wallTints[0];
       for (let i = 1; i < wallTints.length; i++) tint = select(sh2.greaterThan(i / wallTints.length), wallTints[i], tint);
-      const cell = vec2(U.div(0.16), V.div(0.27));
+      const cell = vec2(U.div(0.13), V.div(0.24));
       const ch = h21(floor(cell).add(vec2(shopBay.mul(31.0), seedI)));
-      const prod = vec3(fract(ch.mul(3.1)), fract(ch.mul(7.3)), fract(ch.mul(13.7))).mul(0.85).add(0.1).mul(step(0.2, fract(ch.mul(29.0))).mul(0.8).add(0.2));
-      const prodAA = smoothstep(0.25, 0.7, pix.div(0.16));
+      const prodRaw = vec3(fract(ch.mul(3.1)), fract(ch.mul(7.3)), fract(ch.mul(13.7)));
+      const prod = mix(vec3(prodRaw.x.add(prodRaw.y).add(prodRaw.z).div(3)), prodRaw, 0.55).mul(step(0.25, fract(ch.mul(29.0))).mul(0.75).add(0.25));
+      const prodAA = smoothstep(0.25, 0.7, pix.div(0.13));
       const shelfBand = step(0.35, V).mul(step(V, 2.4)).mul(step(0.18, su)).mul(step(su, 0.82).add(step(0.5, sh2)).min(1));
       const shelfGap = mix(step(0.78, fract(cell.y)).max(step(0.9, fract(cell.x))), float(0.25), prodAA);
-      const goods = mix(mix(prod, prod.mul(0.4).add(tint.mul(0.6)), prodAA), tint.mul(0.5), shelfGap);
+      const goods = mix(mix(prod, prod.mul(0.4).add(tint.mul(0.4)), prodAA), tint.mul(0.25), shelfGap);
       const interior = mix(tint, goods, shelfBand.mul(step(0.3, sh2)));
       // structure: pilasters between shops, lintel/sign band above the opening
       const pil = step(su, 0.05).add(step(0.95, su)).min(1);

@@ -35,7 +35,7 @@ export const VEHICLES: Record<VehicleKind, VehicleDef> = {
   scooter: {
     kind: 'scooter', twoWheel: true, mass: 185, half: [0.34, 0.42, 0.92], comY: -0.25, wheelbase: 1.3, track: 0.24, wheelRadius: 0.27,
     suspRest: 0.28, suspStiff: 38, suspComp: 3.2, suspRelax: 3.6, suspTravel: 0.18,
-    maxForce: 980, power: 7600, reverseForce: 0, brakeForce: 23, maxSteer: 0.62, steerAtSpeed: 0.075, steerRate: 6.5,
+    maxForce: 980, power: 8400, reverseForce: 0, brakeForce: 23, maxSteer: 0.62, steerAtSpeed: 0.075, steerRate: 6.5,
     frictionSlip: 2.6, sideStiffness: 1.6, dragArea: 0.36, rolling: 30, maxLean: 0.72, leanRate: 15, topSpeed: 28.5, handbrakeGripScale: 0.7, yawAssist: 0.5,
   },
   policeScooter: {
@@ -47,13 +47,13 @@ export const VEHICLES: Record<VehicleKind, VehicleDef> = {
   car: {
     kind: 'car', twoWheel: false, mass: 1300, half: [0.86, 0.55, 2.2], comY: -0.35, wheelbase: 2.62, track: 1.5, wheelRadius: 0.32,
     suspRest: 0.32, suspStiff: 30, suspComp: 3.6, suspRelax: 4.0, suspTravel: 0.22,
-    maxForce: 6800, power: 72000, reverseForce: 3800, brakeForce: 140, maxSteer: 0.6, steerAtSpeed: 0.11, steerRate: 3.6,
+    maxForce: 5200, power: 62000, reverseForce: 3800, brakeForce: 140, maxSteer: 0.6, steerAtSpeed: 0.11, steerRate: 3.6,
     frictionSlip: 2.4, sideStiffness: 1.3, dragArea: 0.42, rolling: 160, maxLean: 0, leanRate: 0, topSpeed: 46, handbrakeGripScale: 0.42, yawAssist: 1.2,
   },
   taxi: {
     kind: 'taxi', twoWheel: false, mass: 1350, half: [0.87, 0.6, 2.3], comY: -0.35, wheelbase: 2.7, track: 1.52, wheelRadius: 0.32,
     suspRest: 0.33, suspStiff: 28, suspComp: 3.6, suspRelax: 4.0, suspTravel: 0.24,
-    maxForce: 6500, power: 66000, reverseForce: 3800, brakeForce: 140, maxSteer: 0.6, steerAtSpeed: 0.11, steerRate: 3.5,
+    maxForce: 5000, power: 58000, reverseForce: 3800, brakeForce: 140, maxSteer: 0.6, steerAtSpeed: 0.11, steerRate: 3.5,
     frictionSlip: 2.3, sideStiffness: 1.3, dragArea: 0.44, rolling: 170, maxLean: 0, leanRate: 0, topSpeed: 44, handbrakeGripScale: 0.42, yawAssist: 1.2,
   },
   police: {

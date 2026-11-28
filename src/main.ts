@@ -1,6 +1,7 @@
 // Entry: parse URL params, load fonts (no network beyond our own origin), boot the Game, expose window.__game.
 import { Game, type GameOptions } from './Game';
 import { installDebugApi } from './debug/api';
+import { runBench, showBenchReport } from './debug/bench';
 import type { WeatherKind } from './sim/clock/Clock';
 
 const VERSION = '0.1.0-m0';
@@ -48,6 +49,12 @@ installDebugApi(game, VERSION);
     await game.start();
     loading.classList.add('done');
     setTimeout(() => loading.remove(), 600);
+    if (q.get('bench') === '1') {
+      const report = await runBench(game, 90);
+      (window as unknown as { __game: { benchReport: unknown } }).__game.benchReport = report;
+      showBenchReport(report);
+      console.log('BENCH', JSON.stringify(report));
+    }
   } catch (e) {
     game.errors.push(String(e));
     setProgress(`載入失敗：${String(e)}`, 1);

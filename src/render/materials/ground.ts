@@ -2,7 +2,7 @@
 import * as THREE from 'three/webgpu';
 import T from '../tsl';
 import { pixelWorld } from './aa';
-const { Fn, attribute, uniform, vec2, vec3, float, mix, step, smoothstep, fract, floor, max, abs, mx_noise_float, mx_worley_noise_float, fwidth, clamp, texture, positionWorld, If, struct, sin } = T;
+const { Fn, attribute, uniform, vec2, vec3, float, mix, step, smoothstep, fract, floor, max, abs, mx_noise_float, mx_worley_noise_float, clamp, texture, positionWorld, If, struct } = T;
 import { GroundMat } from '../../sim/world/types';
 
 const GOut = struct({ col: 'vec3', rough: 'float', emis: 'vec3', metal: 'float' });

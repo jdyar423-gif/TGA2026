@@ -5,6 +5,7 @@ import type { VehicleKind } from '../sim/vehicles/tuning';
 import type { WeatherKind } from '../sim/clock/Clock';
 import { BOOKMARKS } from '../render/bookmarks';
 import * as THREE from 'three/webgpu';
+import { runBench } from './bench';
 
 export function installDebugApi(game: Game, version: string): Record<string, unknown> {
   const api = {
@@ -80,6 +81,8 @@ export function installDebugApi(game: Game, version: string): Record<string, unk
       };
     },
     errors: () => game.errors.slice(),
+    benchReport: null as Record<string, unknown> | null,
+    benchRun: async (framesPerPoint = 45) => { const r = await runBench(game, framesPerPoint); api.benchReport = r; return r; },
     get sim() { return game.sim; },
     get gfx() { return game.gfx; },
   };

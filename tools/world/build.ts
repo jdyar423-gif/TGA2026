@@ -14,7 +14,7 @@ import { chunkId } from '../../src/sim/world/types';
 
 const ROOT = resolve(import.meta.dirname, '../..');
 const RAW = join(ROOT, 'data/raw');
-const OUT = join(ROOT, 'public/world');
+const OUT = process.env.WORLD_OUT ? resolve(process.env.WORLD_OUT) : join(ROOT, 'public/world');
 const CHUNK = 200;
 
 function log(msg: string): void { console.log(`[world] ${msg}`); }
@@ -102,7 +102,7 @@ async function main(): Promise<void> {
   const places = buildPlaces(net, buildings, zones, pois);
   const stats: Record<string, number> = { ...prefix('road', roadReport), ...prefix('bld', bReport), zones: zones.length, pois: pois.length, props: props.length, signs: signs.length, chunks: manifestChunks.length };
   const manifest: WorldManifest = {
-    version: 1, builtAt: new Date().toISOString(), inputHash, origin: ORIGIN,
+    version: 1, builtAt: process.env.WORLD_OUT ? 'deterministic' : new Date().toISOString(), inputHash, origin: ORIGIN,
     bounds: { minX: r2(bounds.minX), minZ: r2(bounds.minZ), maxX: r2(bounds.maxX), maxZ: r2(bounds.maxZ) },
     chunkSize: CHUNK, chunks: manifestChunks,
     sources: [

@@ -5,13 +5,14 @@ import type { WeatherKind } from '../sim/clock/Clock';
 
 export interface BookmarkDef {
   name: string; place: string; back: number; side: number; height: number; ahead: number; lookY: number; turn: number;
-  fov: number; hours: number; weather: WeatherKind; note: string; spawnScooter?: boolean;
+  fov: number; hours: number; weather: WeatherKind; note: string; spawnScooter?: boolean; arcade?: boolean;
 }
 
 export const BOOKMARKS: BookmarkDef[] = [
   { name: 'ximending_rain_2100', place: 'ximending', back: 14, side: 1.5, height: 2.6, ahead: 40, lookY: 4.5, turn: 0, fov: 58, hours: 21, weather: 'afterRain', note: '西門町徒步區 雨後 21:00' },
   { name: 'ximending_crowd_2000', place: 'wuchang', back: 8, side: -2, height: 1.7, ahead: 30, lookY: 3.2, turn: 0, fov: 62, hours: 20, weather: 'afterRain', note: '武昌街二段 人潮 20:00' },
-  { name: 'arcade_xining_2100', place: 'arcade_xining', back: 10, side: 7.5, height: 1.8, ahead: 35, lookY: 2.8, turn: 0, fov: 60, hours: 21, weather: 'afterRain', note: '西寧南路騎樓 雨後 21:00' },
+  { name: 'arcade_xining_2100', place: 'arcade_xining', back: 0, side: 0, height: 1.65, ahead: 26, lookY: 1.9, turn: 0, fov: 64, hours: 21, weather: 'afterRain', note: '西寧南路騎樓 雨後 21:00', arcade: true },
+  { name: 'arcade_kangding_2100', place: 'arcade_kangding', back: 0, side: 0, height: 1.65, ahead: 26, lookY: 1.9, turn: 0, fov: 64, hours: 21, weather: 'afterRain', note: '康定路騎樓 21:00', arcade: true },
   { name: 'arcade_rush_0800', place: 'arcade_kangding', back: 16, side: 0, height: 4.5, ahead: 40, lookY: 1.5, turn: 0, fov: 60, hours: 8, weather: 'cloudy', note: '康定路 尖峰 08:00' },
   { name: 'longfu_1900', place: 'longfu', back: 6, side: 0, height: 2.2, ahead: 60, lookY: 6, turn: 0, fov: 60, hours: 19, weather: 'clear', note: '艋舺龍福寺 19:00' },
   { name: 'zhonghua_overview_2100', place: 'zhonghua', back: 30, side: 6, height: 22, ahead: 120, lookY: 3, turn: 0, fov: 55, hours: 21.2, weather: 'afterRain', note: '中華路俯瞰 21:00' },
@@ -19,6 +20,29 @@ export const BOOKMARKS: BookmarkDef[] = [
   { name: 'nightmarket_2030', place: 'nightmarket', back: 12, side: 0, height: 2.4, ahead: 30, lookY: 2.5, turn: 0, fov: 60, hours: 20.5, weather: 'clear', note: '廣華夜市 20:30' },
   { name: 'day_ximending_1400', place: 'ximending', back: 14, side: 1.5, height: 2.6, ahead: 40, lookY: 4.5, turn: 0, fov: 58, hours: 14, weather: 'clear', note: '西門町 白天 14:00' },
 ];
+
+import type { Building } from '../sim/world/types';
+import { ARCADE_DEPTH } from '../sim/world/buildingGeom';
+
+/** Camera inside the nearest 騎樓: half-way into the arcade depth, looking along the colonnade. */
+export function resolveArcade(b: BookmarkDef, places: Place[], near: (x: number, z: number, r: number) => Building[]): { pos: [number, number, number]; target: [number, number, number] } | null {
+  const p = places.find((q) => q.id === b.place);
+  if (!p) return null;
+  let best: { d: number; pos: [number, number, number]; target: [number, number, number] } | null = null;
+  for (const bd of near(p.x, p.z, 120)) {
+    for (const e of bd.arcade) {
+      const a = bd.poly[e], c = bd.poly[(e + 1) % bd.poly.length];
+      const len = Math.hypot(c[0] - a[0], c[1] - a[1]);
+      if (len < 7) continue;
+      const tx = (c[0] - a[0]) / len, tz = (c[1] - a[1]) / len, nx = tz, nz = -tx;
+      const d = Math.hypot((a[0] + c[0]) / 2 - p.x, (a[1] + c[1]) / 2 - p.z);
+      if (best && d >= best.d) continue;
+      const inX = -nx * ARCADE_DEPTH * 0.45, inZ = -nz * ARCADE_DEPTH * 0.45;
+      best = { d, pos: [a[0] + tx * 0.8 + inX, b.height, a[1] + tz * 0.8 + inZ], target: [a[0] + tx * b.ahead + inX * 0.6, b.lookY, a[1] + tz * b.ahead + inZ * 0.6] };
+    }
+  }
+  return best ? { pos: best.pos, target: best.target } : null;
+}
 
 export function resolveBookmark(b: BookmarkDef, places: Place[]): { pos: [number, number, number]; target: [number, number, number] } | null {
   const p = places.find((q) => q.id === b.place);

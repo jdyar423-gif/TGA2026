@@ -2,7 +2,7 @@
 // per-instance phase/pose attribute. Falls are a comedic tumble (rotated body), never injury.
 import * as THREE from 'three/webgpu';
 import T from './tsl';
-const { attribute, vertexColor, uniform, float, vec3, vec2, diffuseColor, sin, cos, select, positionLocal, positionWorld, texture, Fn, step, abs, mix, instancedBufferAttribute } = T;
+const { attribute, vertexColor, float, vec3, vec2, diffuseColor, sin, cos, select, positionLocal, positionWorld, texture, step, abs, mix, instancedBufferAttribute } = T;
 import type { Sim } from '../sim/Sim';
 import { personGeometry, umbrellaGeometry } from './models';
 
@@ -35,7 +35,7 @@ export class CrowdRenderer {
     const isWhite = step(0.9, vc.r).mul(step(0.9, vc.g)).mul(step(0.9, vc.b));
     const legs = step(0.5, limb).mul(step(limb, 2.5));
     // torso (white vertex colour) takes the instance shirt colour; legs/hips take pants colour
-    mat.colorNode = mix(mix(vc, pantsC, legs.max(step(abs(vc.r.sub(0.0578)), 0.01))), vc.mul(instanceShirt(this)), isWhite);
+    mat.colorNode = mix(mix(vc, pantsC, legs.max(step(vc.r, 0.006)).mul(step(vc.r, 0.006))), vc.mul(instanceShirt(this)), isWhite);
     {
       const pos = positionLocal;
       const phase = a.x, swing = a.y, pose = a.z;

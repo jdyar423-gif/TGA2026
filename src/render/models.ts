@@ -111,17 +111,30 @@ export function garbageTruckGeometry(): THREE.BufferGeometry {
   return merge(p);
 }
 
-/** Pedestrian (1.0 = 1.65 m), feet at y=0, +z forward. limb ids drive the walk cycle shader. */
+/** Pedestrian (~1.65 m), feet at y=0, +z forward. limb ids drive the walk cycle shader. Capsules for soft silhouettes. */
+function capsule(r: number, len: number, x: number, y: number, z: number, o: PartOpts, sx = 1, sz = 1): THREE.BufferGeometry {
+  const g = new THREE.CapsuleGeometry(r, len, 2, 7);
+  g.scale(sx, 1, sz); g.translate(x, y, z);
+  return finish(g, o);
+}
+function sphere(r: number, x: number, y: number, z: number, o: PartOpts, sy = 1, phiLen = Math.PI): THREE.BufferGeometry {
+  const g = new THREE.SphereGeometry(r, 9, 7, 0, Math.PI * 2, 0, phiLen);
+  g.scale(1, sy, 1); g.translate(x, y, z);
+  return finish(g, o);
+}
 export function personGeometry(): THREE.BufferGeometry {
+  const SKIN = 0xd9ae8c, HAIR = 0x1b1512, SHOE = 0x2a2a2c;
   return merge([
-    box(0.34, 0.5, 0.2, 0, 1.17, 0, { color: 0xffffff, limb: 0 }),          // torso (instance shirt colour)
-    box(0.3, 0.12, 0.2, 0, 0.88, 0, { color: 0x444448, limb: 0 }),          // hips
-    box(0.2, 0.22, 0.2, 0, 1.53, 0, { color: 0xe0b896, limb: 0 }),          // head
-    box(0.21, 0.08, 0.21, 0, 1.66, -0.01, { color: 0x1a1412, limb: 0 }),    // hair
-    box(0.13, 0.82, 0.14, -0.09, 0.41, 0, { color: 0x34363c, limb: 1 }),
-    box(0.13, 0.82, 0.14, 0.09, 0.41, 0, { color: 0x34363c, limb: 2 }),
-    box(0.09, 0.56, 0.1, -0.23, 1.12, 0, { color: 0xe0b896, limb: 3 }),
-    box(0.09, 0.56, 0.1, 0.23, 1.12, 0, { color: 0xe0b896, limb: 4 }),
+    capsule(0.165, 0.34, 0, 1.2, 0, { color: 0xffffff, limb: 0 }, 1.08, 0.66),     // torso (instance shirt colour)
+    capsule(0.15, 0.06, 0, 0.92, 0, { color: 0x0f0f0f, limb: 0 }, 1.0, 0.7),      // hips (pants colour via shader)
+    cyl(0.05, 0.1, 0, 1.45, 0, 'y', { color: SKIN, limb: 0 }, 6),                    // neck
+    sphere(0.112, 0, 1.585, 0.01, { color: SKIN, limb: 0 }, 1.12),                  // head
+    sphere(0.12, 0, 1.6, -0.005, { color: HAIR, limb: 0 }, 1.05, Math.PI * 0.55),  // hair cap
+    capsule(0.068, 0.66, -0.088, 0.47, 0, { color: 0x0f0f0f, limb: 1 }),             // legs (pants colour)
+    capsule(0.068, 0.66, 0.088, 0.47, 0, { color: 0x0f0f0f, limb: 2 }),
+    box(0.1, 0.07, 0.22, -0.088, 0.035, 0.04, { color: SHOE, limb: 1 }), box(0.1, 0.07, 0.22, 0.088, 0.035, 0.04, { color: SHOE, limb: 2 }),
+    capsule(0.048, 0.46, -0.225, 1.13, 0, { color: SKIN, limb: 3 }),                // arms
+    capsule(0.048, 0.46, 0.225, 1.13, 0, { color: SKIN, limb: 4 }),
   ]);
 }
 

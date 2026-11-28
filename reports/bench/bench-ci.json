@@ -1,0 +1,77 @@
+{
+ "budget": {
+  "drawCalls": 2000,
+  "triangles": 4000000,
+  "chunkBuildMs": 50,
+  "heapMB": 600
+ },
+ "report": {
+  "renderer": "webgl",
+  "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.36 Safari/537.36",
+  "at": "2026-11-28T07:05:10.790Z",
+  "frames": 90,
+  "fpsAvg": 1.3022472446618574,
+  "frameMsP50": 782.5,
+  "frameMsP95": 944.2999999998137,
+  "frameMsP99": 1008.5999999996275,
+  "maxDrawCalls": 1419,
+  "maxTriangles": 1368750,
+  "maxCpuMs": 147,
+  "maxChunkBuildMs": 16.200000000186265,
+  "heapMB": 232,
+  "worst": [
+   {
+    "label": "diag4",
+    "frameMs": 710.2999999998137,
+    "cpuMs": 13,
+    "drawCalls": 654,
+    "triangles": 1368750,
+    "buildMs": 6.400000000372529
+   },
+   {
+    "label": "diag4",
+    "frameMs": 708.6000000005588,
+    "cpuMs": 15.100000000558794,
+    "drawCalls": 639,
+    "triangles": 1367456,
+    "buildMs": 5
+   },
+   {
+    "label": "diag4",
+    "frameMs": 872.5999999996275,
+    "cpuMs": 65.5,
+    "drawCalls": 624,
+    "triangles": 1361100,
+    "buildMs": 12.100000000558794
+   }
+  ]
+ },
+ "checks": [
+  [
+   "drawCalls",
+   true,
+   "1419 ≤ 2000"
+  ],
+  [
+   "triangles",
+   true,
+   "1368750 ≤ 4000000"
+  ],
+  [
+   "chunkBuildMs",
+   true,
+   "16.2 ≤ 50"
+  ],
+  [
+   "heapMB",
+   true,
+   "232 ≤ 600"
+  ],
+  [
+   "errors",
+   true,
+   "0 page errors"
+  ]
+ ],
+ "errors": []
+}

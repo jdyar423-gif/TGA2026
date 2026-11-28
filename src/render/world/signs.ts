@@ -1,7 +1,7 @@
 // Signage: canvas-drawn monochrome text atlases (Noto Sans TC subset) + instanced sign boxes coloured in TSL.
 import * as THREE from 'three/webgpu';
 import T from '../tsl';
-const { Fn, uv, uniform, vec2, vec3, float, mix, step, texture, normalLocal, abs, max, instancedBufferAttribute, struct, smoothstep, sin, positionLocal, If } = T;
+const { Fn, uv, vec2, vec3, float, mix, step, texture, normalLocal, abs, max, instancedBufferAttribute, struct, smoothstep, sin } = T;
 import type { SignSpec } from '../../sim/world/types';
 
 export const SIGN_PALETTES: [number, number][] = [

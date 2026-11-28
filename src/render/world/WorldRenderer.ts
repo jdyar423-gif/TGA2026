@@ -2,7 +2,7 @@
 // ground text decals and wet-road reflection streaks.
 import * as THREE from 'three/webgpu';
 import T from '../tsl';
-const { uniform, attribute, vertexColor, float, Fn, vec3, uv, texture, step, mix, smoothstep, positionLocal, abs, vec2, mx_noise_float, positionWorld } = T;
+const { uniform, attribute, vertexColor, float, Fn, vec3, uv, texture, step, mix, smoothstep, positionLocal, abs, vec2, mx_noise_float, positionWorld, diffuseColor } = T;
 import type { ChunkData, WorldData, Prop, PropKind } from '../../sim/world/types';
 import { buildChunkBuildings } from './buildingMesh';
 import { SignAtlas, buildSignMeshes, SIGN_PALETTES, FONT_STACK } from './signs';
@@ -33,7 +33,8 @@ export class WorldRenderer {
   private streaks: THREE.InstancedMesh;
   private streakSrc: { x: number; y: number; z: number; w: number; col: THREE.Color; a: number }[] = [];
   readonly modelMat: THREE.MeshStandardNodeMaterial;
-  stats = { chunksDetail: 0, chunksVisible: 0, props: 0 };
+  readonly propMatDark: THREE.MeshStandardNodeMaterial;
+  stats = { chunksDetail: 0, chunksVisible: 0, props: 0, lastBuildMs: 0 };
 
   constructor(private world: WorldData, lightmap: THREE.Texture, lmRect: THREE.Vector4, private quality: 'low' | 'medium' | 'high') {
     this.facade = createFacadeMaterial(lightmap);
@@ -43,7 +44,12 @@ export class WorldRenderer {
     this.facade.material.side = THREE.FrontSide;
     // shared material for instanced props/vehicles: vertex colours * instance colour, lamp emissive
     this.modelMat = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.1 });
-    this.modelMat.emissiveNode = vertexColor().mul(attribute('emis', 'float')).mul(this.uLamp).mul(2.2);
+    const lmUV = vec2(positionWorld.x.sub(lmRect.x).div(lmRect.z), positionWorld.z.sub(lmRect.y).div(lmRect.w));
+    const lmPick = diffuseColor.rgb.mul(texture(lightmap, lmUV).rgb.mul(1.3)).mul(this.uNight).mul(smoothstep(4.0, 0.5, positionWorld.y));
+    this.modelMat.emissiveNode = vertexColor().mul(attribute('emis', 'float')).mul(this.uLamp).mul(2.2).add(lmPick);
+    // parked / static props: lamps off, still pick up street light
+    this.propMatDark = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.15 });
+    this.propMatDark.emissiveNode = lmPick;
     // ground decals (painted text)
     const dc = document.createElement('canvas'); dc.width = 1024; dc.height = 256;
     this.decalTex = new THREE.CanvasTexture(dc);
@@ -157,7 +163,7 @@ export class WorldRenderer {
       ['street_sign', M.streetSignGeometry(), 1200], ['lantern_string', M.lanternGeometry(), 40],
     ];
     for (const [k, geo, cap] of kinds) {
-      const mesh = new THREE.InstancedMesh(geo, this.modelMat, cap);
+      const mesh = new THREE.InstancedMesh(geo, k === 'scooter_parked' ? this.propMatDark : this.modelMat, cap);
       mesh.count = 0; mesh.frustumCulled = false; mesh.castShadow = k === 'tree' || k === 'lamp'; mesh.receiveShadow = true;
       mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3).fill(1), 3);
       this.root.add(mesh);
@@ -254,14 +260,21 @@ export class WorldRenderer {
     this.ground.uniforms.night.value = night; this.ground.uniforms.wet.value = wet;
     const detailR = this.quality === 'low' ? 220 : this.quality === 'medium' ? 320 : 420;
     let nd = 0, nv = 0;
+    // stream in at most one detail chunk per frame (nearest first) to avoid hitches
+    let pending: ChunkView | null = null, pendD = Infinity;
+    for (const v of this.chunks) {
+      const d = Math.hypot(v.center.x - focus.x, v.center.z - focus.z);
+      if (d < detailR && !v.detail && d < pendD) { pendD = d; pending = v; }
+    }
+    if (pending) { const t0 = performance.now(); pending.detail = this.makeDetail(pending); pending.group.add(pending.detail); const shell = pending.group.getObjectByName('shell'); if (shell) shell.visible = false; this.stats.lastBuildMs = performance.now() - t0; }
     for (const v of this.chunks) {
       const d = Math.hypot(v.center.x - focus.x, v.center.z - focus.z);
       const wantDetail = d < detailR;
-      if (wantDetail && !v.detail) { v.detail = this.makeDetail(v); v.group.add(v.detail); const shell = v.group.getObjectByName('shell'); if (shell) shell.visible = false; }
-      else if (!wantDetail && v.detail && d > detailR + 60) {
+      if (!wantDetail && v.detail && d > detailR + 60) {
         v.group.remove(v.detail); v.detail.traverse((o) => { if ((o as THREE.Mesh).geometry && o !== v.detail) (o as THREE.Mesh).geometry.dispose(); }); v.detail = null;
         const shell = v.group.getObjectByName('shell'); if (shell) shell.visible = true;
       }
+      void wantDetail;
       if (v.detail) nd++;
       v.group.visible = d < 1400;
       if (v.group.visible) nv++;

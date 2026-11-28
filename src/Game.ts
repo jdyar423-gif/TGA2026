@@ -5,7 +5,7 @@ import { Sim } from './sim/Sim';
 import type { WeatherKind } from './sim/clock/Clock';
 import { GameRenderer, type Quality } from './render/Renderer';
 import { InputManager } from './input/Input';
-import { BOOKMARKS, resolveBookmark } from './render/bookmarks';
+import { BOOKMARKS, resolveBookmark, resolveArcade } from './render/bookmarks';
 import { DT } from './core/math';
 import * as THREE from 'three/webgpu';
 
@@ -106,12 +106,12 @@ export class Game {
       if (this.gfx) { this.gfx.rig.mode = 'follow'; this.gfx.rig.snapBehind(pl.heading); }
       return true;
     }
-    const r = resolveBookmark(b, this.world.manifest.places);
+    const r = b.arcade ? resolveArcade(b, this.world.manifest.places, (x, z, rr) => this.sim.query.buildingsNear(x, z, rr)) : resolveBookmark(b, this.world.manifest.places);
     if (!r) return false;
     const pl = this.world.manifest.places.find((p) => p.id === b.place)!;
     // put the player near the bookmark so peds/props stream around it
     if (this.sim.player.mode === 'vehicle') this.sim.player.dismount();
-    this.sim.player.teleport(pl.x, 1, pl.z, pl.heading);
+    this.sim.player.teleport(r.pos[0], 1, r.pos[2], pl.heading);
     if (this.gfx) this.gfx.rig.setFixed(new THREE.Vector3(...r.pos), new THREE.Vector3(...r.target), b.fov);
     this.sim.peds.peds.length = 0;
     this.sim.peds.prewarm();

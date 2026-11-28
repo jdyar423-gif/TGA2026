@@ -194,7 +194,6 @@ export function buildRoads(osm: OsmData, bounds: { minX: number; minZ: number; m
     const phases = [{ groups: [0], green: gA, yellow: 3, allRed: 2 }, { groups: [1], green: gB, yellow: 3, allRed: 2 }];
     const cycle = phases.reduce((a, p) => a + p.green + p.yellow + p.allRed, 0);
     // green wave: offset from projection onto the 中華路 axis (~N-S); progression 11 m/s
-    const cx = members.reduce((a, id) => a + nodes[id].x, 0) / members.length;
     const cz = members.reduce((a, id) => a + nodes[id].z, 0) / members.length;
     const offset = round((((-cz / 11) % cycle) + cycle) % cycle);
     const sid = signals.length;

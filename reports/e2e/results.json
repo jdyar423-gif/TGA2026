@@ -1,0 +1,87 @@
+{
+ "at": "2026-11-28T07:03:12.777Z",
+ "results": [
+  {
+   "name": "boot",
+   "ok": true,
+   "ms": 19008,
+   "detail": "draws=85 tris=1460021 peds=459",
+   "evidence": [
+    "renderer is webgl (got webgl)",
+    "frame not blank (mean 104.8, distinct 1104)",
+    "reports/e2e/boot-first-frame.png",
+    "player above ground (y=0.85)",
+    "no console errors ()"
+   ]
+  },
+  {
+   "name": "build_size",
+   "ok": true,
+   "ms": 707,
+   "detail": "raw 22.5 MB, gzip 5.8 MB",
+   "evidence": [
+    "dist raw 22.5 MB ≤ 25 MB"
+   ]
+  },
+  {
+   "name": "camera_modes",
+   "ok": true,
+   "ms": 31596,
+   "detail": "ok",
+   "evidence": [
+    "free camera moves",
+    "follow camera stays outside buildings (0 samples inside)",
+    "no console errors"
+   ]
+  },
+  {
+   "name": "debug_api",
+   "ok": true,
+   "ms": 12170,
+   "detail": "missing(all, M1 scope): save,load,missions.list,missions.start,missions.state,wanted.get,wanted.set,wanted.clear",
+   "evidence": [
+    "M0 core methods present (missing: none)",
+    "setTime works (time=8.5)",
+    "setWeather works (rain)",
+    "teleportTo moves the player",
+    "telemetry fields complete",
+    "telemetry types",
+    "no console errors ()"
+   ]
+  },
+  {
+   "name": "m0_ride",
+   "ok": true,
+   "ms": 53302,
+   "detail": "vmax=58.82",
+   "evidence": [
+    "mounted scooter",
+    "throttle accelerates (max 58.82 km/h)",
+    "never below ground while accelerating",
+    "travelled > 40 m",
+    "steering turns (dh=-0.48)",
+    "scooter leans into the turn",
+    "brakes to a stop (0 km/h)",
+    "reports/e2e/m0_ride-ride.png",
+    "no console errors ()"
+   ]
+  },
+  {
+   "name": "shots",
+   "ok": true,
+   "ms": 63336,
+   "detail": "ximending_rain_2100:132 arcade_xining_2100:120 longfu_1900:14",
+   "evidence": [
+    "ximending_rain_2100 renders (mean 131.7 distinct 1651)",
+    "reports/e2e/shots-ximending_rain_2100.png",
+    "ximending_rain_2100 no console errors",
+    "arcade_xining_2100 renders (mean 120.2 distinct 713)",
+    "reports/e2e/shots-arcade_xining_2100.png",
+    "arcade_xining_2100 no console errors",
+    "longfu_1900 renders (mean 14.0 distinct 84)",
+    "reports/e2e/shots-longfu_1900.png",
+    "longfu_1900 no console errors"
+   ]
+  }
+ ]
+}
