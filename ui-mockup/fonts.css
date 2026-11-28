@@ -1,0 +1,11 @@
+/* Mockup-only font loading. Do NOT import into the game: the game serves a
+   subset woff2 built by `npm run fonts:build` (ADR-007) under the same family name.
+   Noto Sans TC — SIL Open Font License 1.1 (data/raw/fonts/OFL-NotoSansTC.txt).
+   One variable file covers weights 500 / 700 / 900 through the wght axis. */
+@font-face {
+  font-family: "Noto Sans TC";
+  src: url("../data/raw/fonts/NotoSansTC-VF.ttf") format("truetype");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: block;
+}

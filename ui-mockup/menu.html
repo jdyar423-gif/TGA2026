@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920">
+<title>選單與設定 — 台北狂飆 UI mockup (M1-UI-010)</title>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="menu.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-allday" viewBox="0 0 48 48"><circle cx="24" cy="24" r="9.5"/><path d="M24 3v7M24 38v7M3 24h7M38 24h7M9.2 9.2l5 5M33.8 33.8l5 5M38.8 9.2l-5 5M14.2 33.8l-5 5" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></symbol>
+</svg>
+
+<!-- ======================================================================
+     FRAME 1 — 標題畫面 Title screen  (state: boot → title, save found)
+     ====================================================================== -->
+<main class="frame" id="title" aria-label="標題畫面 Title screen 1920×1080">
+  <div class="street" aria-hidden="true">
+    <div class="st-sky"></div><div class="st-far-glow"></div><div class="st-far"></div>
+    <div class="st-wall st-wall-l"></div><div class="st-wall st-wall-r"></div>
+    <div class="st-win st-win-l"></div><div class="st-win st-win-r"></div>
+    <div class="st-arcade st-arcade-l"></div><div class="st-arcade st-arcade-r"></div>
+    <div class="st-walk-l"></div><div class="st-walk-r"></div><div class="st-road"></div>
+    <div class="refl" style="left:880px;top:650px;width:160px;height:330px;background:linear-gradient(180deg,rgb(255 160 90 / .9),transparent)"></div>
+    <div class="refl" style="left:1398px;top:720px;width:44px;height:300px;background:linear-gradient(180deg,rgb(255 214 60 / .9),transparent)"></div>
+    <div class="refl" style="left:1272px;top:700px;width:28px;height:220px;background:linear-gradient(180deg,rgb(40 200 140 / .8),transparent)"></div>
+    <div class="st-lane"></div><div class="st-stopline"></div><div class="st-box"></div>
+    <div class="sign glow-w" style="left:1580px;top:320px;width:56px;height:220px;background:#f2efe6;color:#c8102e;font-size:40px">冰菓室</div>
+    <div class="sign glow-y" style="left:1410px;top:390px;width:40px;height:150px;background:#ffd21f;color:#1a1a1a;font-size:28px">機車行</div>
+    <div class="sign glow-b" style="left:1282px;top:440px;width:28px;height:100px;background:#11845b;color:#fff;font-size:19px">藥局</div>
+    <div class="sign" style="left:1772px;top:200px;width:80px;height:330px;background:#2a1416;color:#ff5a72;font-size:50px;text-shadow:0 0 12px #ff3355;box-shadow:0 0 0 4px #ff5a72,0 0 50px 12px rgb(255 60 90 / .45)">歡唱KTV</div>
+  </div>
+  <div class="shade" style="background:linear-gradient(90deg, rgb(12 13 16 / .55), rgb(12 13 16 / .15) 60%, rgb(12 13 16 / .35))"></div>
+
+  <div class="t-panel"></div>
+
+  <div class="lockup">
+    <div class="badges">
+      <div class="mini-badge bg-bl"><div class="b">BL</div><div class="f">凱</div></div>
+      <div class="mini-badge bg-g"><div class="b">G</div><div class="f">芸</div></div>
+      <div class="tag">兩條線，在西門交會<span class="en">Two lines. One night in Ximen.</span></div>
+    </div>
+    <h1>台北狂飆</h1>
+    <span class="rush">TAIPEI RUSH</span>
+    <div class="rule6"></div>
+    <div class="loc">西門町 · 萬華<span class="en">XIMENDING · WANHUA</span></div>
+  </div>
+
+  <ol class="stations t-menu" aria-label="主選單 Main menu">
+    <li class="on"><span class="stn"></span><span class="lbl"><span class="zh">繼續遊戲</span><span class="en caps">Continue</span></span><span class="meta">存檔 01 · 第 3 天</span></li>
+    <li><span class="stn"></span><span class="lbl"><span class="zh">新遊戲</span><span class="en caps">New game</span></span></li>
+    <li><span class="stn"></span><span class="lbl"><span class="zh">設定</span><span class="en caps">Settings</span></span></li>
+    <li><span class="stn"></span><span class="lbl"><span class="zh">製作名單</span><span class="en caps">Credits</span></span></li>
+    <li><span class="stn"></span><span class="lbl"><span class="zh">離開</span><span class="en caps">Quit</span></span></li>
+  </ol>
+
+  <div class="hints t-hints">
+    <span><span class="key sm">↑</span><span class="key sm">↓</span>選擇 <span class="en">Move</span></span>
+    <span><span class="key sm wide">Enter</span>確認 <span class="en">Select</span></span>
+    <span><span class="key sm wide">Esc</span>返回 <span class="en">Back</span></span>
+  </div>
+
+  <section class="receipt slip" aria-label="存檔明細 Save slip">
+    <div class="h"><span class="logo"><svg class="ic"><use href="#i-allday"/></svg></span><span><span class="zh">存檔明細</span><span class="en caps">Save slip · 全日便利 ALLDAY</span></span></div>
+    <div class="rule"></div>
+    <div class="row big"><span style="color:inherit">存檔 01</span><span class="num">自動存檔</span></div>
+    <div class="rule"></div>
+    <div class="row"><span>角色 Character</span><span class="num">阿凱 Kai</span></div>
+    <div class="row"><span>地點 Location</span><span class="num">萬華 康定路</span></div>
+    <div class="row"><span>遊戲時間 In-game</span><span class="num">第 3 天 21:04 雨後</span></div>
+    <div class="row"><span>現金 Cash</span><span class="num">NT$ 3,560</span></div>
+    <div class="row debt"><span>債務 Debt</span><span class="num">NT$ 1,280,000</span></div>
+    <div class="row"><span>遊玩時間 Played</span><span class="num">02:14:37</span></div>
+    <div class="rule"></div>
+    <div class="row"><span>主線進度 Story</span><span class="num">23%</span></div>
+    <div class="prog"><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="barcode"></div>
+    <div class="foot"><span class="num">SAVE-01-1128-2104</span><span>謝謝光臨</span></div>
+  </section>
+
+  <div class="ver"><b>v0.1.0 · M1 垂直切片</b><br>地圖資料 © OpenStreetMap contributors</div>
+</main>
+
+<!-- ======================================================================
+     FRAME 2 — 暫停＋設定 Pause + settings  (state: in-game, Esc pressed)
+     All setting groups are shown at once for review; in game only the
+     focused tab's group is visible and the others are one tab away.
+     ====================================================================== -->
+<main class="frame" id="pause" aria-label="暫停與設定 Pause and settings 1920×1080">
+  <div class="street" aria-hidden="true">
+    <div class="st-sky"></div><div class="st-far-glow"></div><div class="st-far"></div>
+    <div class="st-wall st-wall-l"></div><div class="st-wall st-wall-r"></div>
+    <div class="st-arcade st-arcade-l"></div><div class="st-arcade st-arcade-r"></div>
+    <div class="st-walk-l"></div><div class="st-walk-r"></div><div class="st-road"></div>
+    <div class="sign glow-y" style="left:1410px;top:390px;width:40px;height:150px;background:#ffd21f;color:#1a1a1a;font-size:28px">機車行</div>
+  </div>
+  <div class="shade" style="background:rgb(12 13 16 / .8)"></div>
+
+  <div class="p-left">
+    <div class="p-sign"><span class="zh">暫停</span><span class="en caps">Paused · 世界已暫停</span><div class="st">21:04 雨後 · 萬華 康定路</div></div>
+    <ol class="stations sm p-menu" aria-label="暫停選單 Pause menu">
+      <li><span class="stn"></span><span class="lbl"><span class="zh">繼續</span><span class="en caps">Resume</span></span></li>
+      <li class="on"><span class="stn"></span><span class="lbl"><span class="zh">設定</span><span class="en caps">Settings</span></span></li>
+      <li><span class="stn"></span><span class="lbl"><span class="zh">存檔</span><span class="en caps">Save</span></span></li>
+      <li><span class="stn"></span><span class="lbl"><span class="zh">讀檔</span><span class="en caps">Load</span></span></li>
+      <li><span class="stn"></span><span class="lbl"><span class="zh">回到標題</span><span class="en caps">Title</span></span></li>
+    </ol>
+  </div>
+
+  <section class="receipt credits" aria-label="製作名單 Credits">
+    <h3>製作名單 · 授權明細<span class="en caps">Credits · Licences</span></h3>
+    <div class="rule"></div>
+    <p class="c"><b>© OpenStreetMap contributors</b><span>地圖資料 Map data · ODbL 1.0</span></p>
+    <p class="c"><b>臺北市建築管理工程處</b><span>建物資料 · 政府資料開放授權條款第1版</span></p>
+    <p class="c"><b>Noto Sans TC</b><span>字型 Font · SIL OFL 1.1</span></p>
+    <p class="c"><b>three.js</b><span>繪圖引擎 Rendering · MIT</span></p>
+    <p class="c"><b>Rapier</b><span>物理引擎 Physics · Apache-2.0</span></p>
+    <div class="rule"></div>
+    <p class="c"><span>音效皆為程式合成或公有領域</span></p>
+    <div class="barcode"></div>
+  </section>
+
+  <section class="panel" aria-label="設定 Settings">
+    <div class="tabs">
+      <span><i class="bg-bl"></i>畫面 <span class="en caps">Graphics</span></span>
+      <span><i class="bg-o"></i>操作 <span class="en caps">Controls</span></span>
+      <span><i class="bg-g"></i>字幕 <span class="en caps">Subtitles</span></span>
+      <span class="on"><i class="bg-y"></i>防暈 <span class="en caps">Comfort</span></span>
+      <span><i class="bg-br"></i>語言 <span class="en caps">Language</span></span>
+      <span class="ql"><span class="key sm">Q</span><span class="key sm">E</span>切換分頁</span>
+    </div>
+    <div class="cols">
+
+      <!-- column A: graphics + language -->
+      <div class="col">
+        <div>
+          <h3 class="sec-h"><i class="bg-bl"></i>畫面 <span class="en caps">Graphics</span></h3>
+          <div class="set stack">
+            <span class="l"><span class="zh">畫質預設</span><span class="en caps">Quality preset</span></span>
+            <div class="seg"><span>低<span class="en caps">Low</span></span><span class="on">中<span class="en caps">Medium</span></span><span>高<span class="en caps">High</span></span></div>
+            <div class="help">中：中階獨顯 1080p 目標 60 fps · 內顯請選低</div>
+          </div>
+          <div class="set"><span class="l"><span class="zh">解析度縮放</span><span class="en caps">Render scale</span></span><span class="val"><span class="num">100%</span></span></div>
+          <div class="set"><span class="l"><span class="zh">陰影</span><span class="en caps">Shadows</span></span><span class="val">中 Medium</span></div>
+          <div class="set"><span class="l"><span class="zh">濕路面反射</span><span class="en caps">Wet reflections</span></span><span class="val">光條 Streaks</span></div>
+          <div class="set"><span class="l"><span class="zh">人潮密度</span><span class="en caps">Crowd density</span></span><span class="val">中 Medium</span></div>
+          <div class="set"><span class="l"><span class="zh">霓虹光暈</span><span class="en caps">Bloom</span></span><div class="seg"><span>關<span class="en caps">Off</span></span><span class="on">開<span class="en caps">On</span></span></div></div>
+        </div>
+        <div>
+          <h3 class="sec-h"><i class="bg-br"></i>語言 <span class="en caps">Language</span></h3>
+          <div class="set"><span class="l"><span class="zh">介面</span><span class="en caps">Interface</span></span><div class="seg"><span class="on">繁體中文</span><span>English</span></div></div>
+          <div class="set"><span class="l"><span class="zh">字幕語言</span><span class="en caps">Subtitles</span></span><div class="seg"><span class="on">繁體中文</span><span>English</span></div></div>
+        </div>
+      </div>
+
+      <!-- column B: key rebinding -->
+      <div class="col">
+        <div>
+          <h3 class="sec-h"><i class="bg-o"></i>操作 <span class="en caps">Controls · 按鍵設定</span></h3>
+          <table class="ktab">
+            <thead><tr><th><span class="zh">動作</span>Action</th><th><span class="zh">鍵盤</span>Keyboard</th><th><span class="zh">手把</span>Gamepad</th></tr></thead>
+            <tbody>
+              <tr><td>油門／前進<span class="en caps" style="display:block">Throttle</span></td><td><span class="key paper">W</span></td><td><span class="pad">RT</span></td></tr>
+              <tr><td>煞車／後退<span class="en caps" style="display:block">Brake</span></td><td><span class="key paper">S</span></td><td><span class="pad">LT</span></td></tr>
+              <tr><td>轉向<span class="en caps" style="display:block">Steer</span></td><td><span class="key paper">A</span><span class="key paper">D</span></td><td><span class="pad">左搖桿</span></td></tr>
+              <tr><td>手煞車<span class="en caps" style="display:block">Handbrake</span></td><td><span class="key paper wide">Space</span></td><td><span class="pad r">X</span></td></tr>
+              <tr><td>上下車／互動<span class="en caps" style="display:block">Ride · Interact</span></td><td><span class="key paper">F</span></td><td><span class="pad r">Y</span></td></tr>
+              <tr class="rebind"><td>喇叭<span class="en caps" style="display:block">Horn</span></td><td><span class="wait"><i></i>按下新按鍵…</span></td><td><span class="pad">L3</span></td></tr>
+              <tr><td>衝刺<span class="en caps" style="display:block">Sprint</span></td><td><span class="key paper wide">Shift</span></td><td><span class="pad r">A</span></td></tr>
+              <tr><td>切換角色<span class="en caps" style="display:block">Switch character</span></td><td><span class="key paper wide">Tab</span></td><td><span class="pad">十字↓</span></td></tr>
+              <tr><td>手機<span class="en caps" style="display:block">Phone</span></td><td><span class="key paper">P</span></td><td><span class="pad">十字↑</span></td></tr>
+              <tr><td>地圖<span class="en caps" style="display:block">Map</span></td><td><span class="key paper">M</span></td><td><span class="pad">View</span></td></tr>
+              <tr><td>暫停<span class="en caps" style="display:block">Pause</span></td><td><span class="key paper wide">Esc</span></td><td><span class="pad">Menu</span></td></tr>
+            </tbody>
+          </table>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px">
+            <span class="help" style="margin:0">Esc 取消 · Delete 清除</span>
+            <span class="btn">還原預設 <span class="en caps" style="display:inline;color:var(--tr-ink-3)">Reset</span></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- column C: subtitles + motion comfort -->
+      <div class="col">
+        <div>
+          <h3 class="sec-h"><i class="bg-g"></i>字幕 <span class="en caps">Subtitles</span></h3>
+          <div class="set"><span class="l"><span class="zh">顯示字幕</span><span class="en caps">Subtitles</span></span><div class="seg"><span>關<span class="en caps">Off</span></span><span class="on">開<span class="en caps">On</span></span></div></div>
+          <div class="set"><span class="l"><span class="zh">字幕大小</span><span class="en caps">Size</span></span><div class="seg"><span>小</span><span class="on">中</span><span>大</span><span>特大</span></div></div>
+          <div class="set"><span class="l"><span class="zh">底板不透明度</span><span class="en caps">Backing</span></span><div class="seg"><span>0</span><span>50</span><span>75</span><span class="on">實心</span></div></div>
+          <div class="subprev"><span class="spk bg-r">彪哥</span><p>「阿凱，錢咧？」</p></div>
+        </div>
+        <div>
+          <h3 class="sec-h"><i class="bg-y"></i>防暈 <span class="en caps">Motion comfort</span></h3>
+          <div class="set stack focus" style="padding:8px 10px 6px;border-radius:6px">
+            <span class="l" style="display:flex;justify-content:space-between;align-items:baseline"><span><span class="zh">視野 FOV</span><span class="en caps">Field of view</span></span><span class="fovval num">90°</span></span>
+            <div class="slider">
+              <div class="track"></div><div class="fill" style="width:60%"></div>
+              <span class="tick p" style="left:0%"><b>60</b></span><span class="tick p" style="left:20%"><b>70</b></span><span class="tick p" style="left:40%"><b>80</b></span><span class="tick" style="left:60%"><b>90</b></span><span class="tick" style="left:80%"><b>100</b></span><span class="tick" style="left:100%"><b>110</b></span>
+              <span class="knob" style="left:60%"></span>
+            </div>
+          </div>
+          <div class="set"><span class="l"><span class="zh">鏡頭晃動</span><span class="en caps">Camera shake</span></span><div class="seg"><span class="on">關<span class="en caps">Off</span></span><span>開<span class="en caps">On</span></span></div></div>
+          <div class="set"><span class="l"><span class="zh">動態模糊</span><span class="en caps">Motion blur</span></span><div class="seg"><span class="on">關<span class="en caps">Off</span></span><span>開<span class="en caps">On</span></span></div></div>
+          <div class="set"><span class="l"><span class="zh">畫面中心點</span><span class="en caps">Centre dot</span></span><div class="seg"><span>關<span class="en caps">Off</span></span><span class="on">開<span class="en caps">On</span></span></div></div>
+          <div class="help">容易暈車：FOV 調大、關閉晃動與模糊、開啟中心點。</div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <div class="hints p-hints">
+    <span><span class="key sm">←</span><span class="key sm">→</span>調整 <span class="en">Adjust</span></span>
+    <span><span class="key sm wide">Enter</span>確認 <span class="en">Select</span></span>
+    <span><span class="key sm wide">Esc</span>返回遊戲 <span class="en">Back</span></span>
+    <span><span class="key sm">R</span>還原預設 <span class="en">Reset</span></span>
+  </div>
+</main>
+</body>
+</html>

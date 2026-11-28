@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UI mockup 索引 — 台北狂飆 TAIPEI RUSH</title>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="base.css">
+<style>
+  body { min-height: 100vh; background: var(--tr-plate); padding: 56px 16px 64px; }
+  .wrap { max-width: 1480px; margin: 0 auto; }
+  header { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px 28px; }
+  header h1 { margin: 0; font-weight: 900; font-size: clamp(40px, 6vw, 72px); line-height: 1; }
+  header h1 .en { display: block; margin-top: 10px; font-size: var(--tr-fs-body); letter-spacing: .2em; color: var(--tr-ink-2); }
+  header p { margin: 0; max-width: 640px; font-size: var(--tr-fs-body-s); color: var(--tr-ink-2); line-height: 1.6; }
+  .stripe { height: 12px; margin: 28px 0 40px; border-radius: 6px; background: linear-gradient(90deg, var(--tr-line-bl) 0 16.66%, var(--tr-line-r) 0 33.33%, var(--tr-line-g) 0 50%, var(--tr-line-o) 0 66.66%, var(--tr-line-br) 0 83.33%, var(--tr-line-y) 0); }
+  .line { position: relative; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 32px; }
+  .stop { position: relative; display: block; color: inherit; text-decoration: none; }
+  .stop .no { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .stop .dot { width: 40px; height: 40px; border-radius: 50%; background: var(--tr-ink); box-shadow: inset 0 0 0 9px var(--tr-plate); border: 4px solid var(--tr-ink); flex: none; }
+  .stop .zh { display: block; font-size: var(--tr-fs-h2); line-height: 1.1; }
+  .stop .id { margin-left: auto; }
+  .stop img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--tr-r-m); background: var(--tr-plate-2); box-shadow: 0 0 0 2px var(--tr-plate-line); }
+  .stop:hover img, .stop:focus-visible img { box-shadow: 0 0 0 4px var(--tr-line-y); }
+  .stop:focus-visible { outline: none; }
+  .stop p { margin: 12px 0 0; font-size: var(--tr-fs-body-s); color: var(--tr-ink-2); line-height: 1.55; }
+  .docs { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 48px; }
+  .docs a { display: inline-flex; align-items: center; gap: 10px; height: 52px; padding: 0 18px; border-radius: var(--tr-r-s); background: var(--tr-plate-2); color: var(--tr-ink); text-decoration: none; font-weight: 900; font-size: var(--tr-fs-body); box-shadow: inset 0 0 0 2px var(--tr-plate-line); }
+  .docs a:hover, .docs a:focus-visible { box-shadow: inset 0 0 0 3px var(--tr-line-y); outline: none; }
+  .docs a .en { display: inline; }
+  footer { margin-top: 40px; font-size: var(--tr-fs-sub); font-weight: 700; color: var(--tr-ink-3); line-height: 1.6; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>台北狂飆 UI mockup<span class="en">TAIPEI RUSH · INTERFACE MOCKUPS</span></h1>
+    <p>方向：台北捷運指標系統 × 便利商店收據。每頁都是 1920×1080 的靜態畫面（請用 100% 縮放的 Chromium 開啟），給美術總監審查後再接進遊戲。</p>
+  </header>
+  <div class="stripe"></div>
+
+  <nav class="line" aria-label="Mockup 頁面">
+    <a class="stop" href="hud.html">
+      <span class="no"><span class="dot"></span><span><span class="zh">抬頭顯示</span><span class="en caps">HUD</span></span><span class="chip bg-bl id">M0-UI-001</span></span>
+      <img src="../reports/shots/mockup-hud.png" alt="HUD mockup 截圖">
+      <p>小地圖（真實街名）、時速徽章、通緝、收據式任務、現金債務、字幕、互動提示、角色切換、時間天氣。</p>
+    </a>
+    <a class="stop" href="phone.html">
+      <span class="no"><span class="dot"></span><span><span class="zh">芭樂機</span><span class="en caps">Guava Phone</span></span><span class="chip bg-g id">M0-UI-002</span></span>
+      <img src="../reports/shots/mockup-phone.png" alt="手機 mockup 截圖">
+      <p>四個 app：地圖、訊息（彪哥、小芸）、鄉民夜市 BBS、飽嗝外送 BURP 訂單卡。</p>
+    </a>
+    <a class="stop" href="menu.html">
+      <span class="no"><span class="dot"></span><span><span class="zh">選單與設定</span><span class="en caps">Menus · Settings</span></span><span class="chip bg-o id">M1-UI-010</span></span>
+      <img src="../reports/shots/mockup-menu.png" alt="選單與設定 mockup 截圖">
+      <p>標題畫面（路線圖式選單、存檔明細）＋暫停與設定：畫質、按鍵、字幕、防暈、語言、製作名單。</p>
+    </a>
+  </nav>
+
+  <div class="docs">
+    <a href="README.md">設計系統說明 <span class="en caps">README</span></a>
+    <a href="tokens.css">設計 token <span class="en caps">tokens.css</span></a>
+    <a href="menu.html#title">標題畫面 <span class="en caps">Title frame</span></a>
+    <a href="menu.html#pause">暫停設定 <span class="en caps">Pause frame</span></a>
+  </div>
+
+  <footer>地圖資料 © OpenStreetMap contributors（ODbL 1.0）· 字型 Noto Sans TC（SIL OFL 1.1）· 全部為原創諧仿品牌，不含真實店名或商標。</footer>
+</div>
+</body>
+</html>
