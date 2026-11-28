@@ -1,7 +1,7 @@
 // Builds one merged BufferGeometry per chunk for all buildings (facade material handles look).
 import * as THREE from 'three/webgpu';
 import type { Building } from '../../sim/world/types';
-import { groundRing, arcadeColumns, arcadeFloorY, ARCADE_DEPTH, GROUND_H, COLUMN_SIZE } from '../../sim/world/buildingGeom';
+import { groundRing, arcadeColumns, arcadeFloorY, ARCADE_DEPTH, GROUND_H, COLUMN_SIZE, COLUMN_SPACING } from '../../sim/world/buildingGeom';
 import { triangulate, insetPolygon, centroid, type P2 } from '../../core/geom';
 import { WallKind, StyleId } from '../materials/facade';
 
@@ -134,6 +134,7 @@ export function buildChunkBuildings(buildings: Building[], detail: boolean): THR
       if (detail) {
         g.kind(WallKind.column);
         for (const c of arcadeColumns(b)) g.box(c.x, c.z, c.rot, COLUMN_SIZE, COLUMN_SIZE, 0, GROUND_H);
+        if (b.style === 'redbrick') { g.kind(WallKind.redbrick); archSpandrels(g, b); }
       }
     }
     // roof
@@ -161,6 +162,40 @@ export function buildChunkBuildings(buildings: Building[], detail: boolean): THR
     }
   }
   return g.build();
+}
+
+/** 剝皮寮 / 紅磚 arcades: a round brick arch over every bay between the columns (the spandrels fill the corners up to
+ *  the beam), drawn on both faces so it reads from the street and from under the arcade. */
+function archSpandrels(g: GeoBuilder, b: Building): void {
+  const SEG = 8, top = GROUND_H;
+  for (const e of b.arcade) {
+    const p = b.poly[e], q = b.poly[(e + 1) % b.poly.length];
+    const len = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    const n = Math.max(1, Math.round(len / COLUMN_SPACING));
+    const tx = (q[0] - p[0]) / len, tz = (q[1] - p[1]) / len, nx = tz, nz = -tx;
+    const bay = len / n, span = bay - COLUMN_SIZE, r = Math.min(span / 2, top - 1.9), crown = top - 0.22, spring = crown - r;
+    if (span < 1.2) continue;
+    for (let i = 0; i < n; i++) {
+      const c0 = i * bay + bay / 2;                                  // bay centre along the edge
+      for (const [off, sgn] of [[0.02, 1], [-0.28, -1]] as const) {    // street face, then the face under the arcade
+        const P = (a: number, y: number) => [p[0] + tx * a + nx * off, y, p[1] + tz * a + nz * off];
+        const inside = [p[0] + tx * c0 - nx * sgn * 3, top / 2, p[1] + tz * c0 - nz * sgn * 3];
+        // jambs from the column faces up to the springing line are open; the arch rises from there to the crown
+        for (let k = 0; k < SEG; k++) {
+          const a0 = Math.PI - (k / SEG) * Math.PI, a1 = Math.PI - ((k + 1) / SEG) * Math.PI;
+          const x0 = c0 + Math.cos(a0) * r, y0 = spring + Math.sin(a0) * r, x1 = c0 + Math.cos(a1) * r, y1 = spring + Math.sin(a1) * r;
+          const A = P(x0, y0), B = P(x1, y1), C = P(x1, top), D = P(x0, top);
+          g.tri3(A, B, C, [[x0, y0], [x1, y1], [x1, top]], inside); g.tri3(A, C, D, [[x0, y0], [x1, top], [x0, top]], inside);
+        }
+        // the corners between the column faces and the springing line, up to the beam
+        for (const [xa, xb] of [[c0 - span / 2, c0 - r], [c0 + r, c0 + span / 2]]) {
+          if (xb - xa < 0.02) continue;
+          const A = P(xa, spring), B = P(xb, spring), C = P(xb, top), D = P(xa, top);
+          g.tri3(A, B, C, [[xa, spring], [xb, spring], [xb, top]], inside); g.tri3(A, C, D, [[xa, spring], [xb, top], [xa, top]], inside);
+        }
+      }
+    }
+  }
 }
 
 function buildPitched(g: GeoBuilder, b: Building): void {

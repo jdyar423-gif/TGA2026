@@ -289,7 +289,9 @@ export function buildProps(net: RoadNetwork, buildings: Building[], zones: Zone[
     else if (t.railway === 'subway_entrance') props.push({ kind: 'mrt_entrance', x: r2(nd.x), z: r2(nd.z), rot: 0, s: /龍山寺/.test(t.name ?? '') ? 'BL' : 'BLG' });
   }
   // night market stalls: two rows along market street centrelines (kept off the big temples' frontage)
-  const bigTemples = buildings.filter((b) => b.style === 'temple' && (!!b.landmark || Math.abs(signedArea(b.poly)) > 300));
+  // the big temples and every hall / gate pavilion of a landmark temple's compound
+  const landmarkT = buildings.filter((b) => b.style === 'temple' && !!b.landmark).map((b) => centroid(b.poly));
+  const bigTemples = buildings.filter((b) => b.style === 'temple' && (Math.abs(signedArea(b.poly)) > 300 || landmarkT.some((c) => { const cc = centroid(b.poly); return Math.hypot(cc[0] - c[0], cc[1] - c[1]) < 80; })));
   for (const z of nmZones) {
     const segs = net.segments.filter((s) => { const m = samplePolyline(s.pts, s.len / 2); return pointInPolygon(m.x, m.z, z.poly); });
     for (const s of segs) for (const side of [-1, 1]) {
@@ -299,7 +301,7 @@ export function buildProps(net: RoadNetwork, buildings: Building[], zones: Zone[
         const p = samplePolyline(line, d);
         // the temple forecourt (廟埕) and the street in front of the gate stay open: no stalls within 25 m of the grounds
         if (templeZones.some((tz) => pointInPolygon(p.x, p.z, tz.poly) || distPointPolyline(p.x, p.z, [...tz.poly, tz.poly[0]]).d < 25)) continue;
-        if (bigTemples.some((tb) => distPointPolyline(p.x, p.z, [...tb.poly, tb.poly[0]]).d < 32)) continue;
+        if (bigTemples.some((tb) => distPointPolyline(p.x, p.z, [...tb.poly, tb.poly[0]]).d < 36)) continue;
         props.push({ kind: 'stall', x: r2(p.x), z: r2(p.z), rot: r2(Math.atan2(p.tx, p.tz) - side * Math.PI / 2), v: rng.int(0, 11) });
       }
     }
@@ -377,11 +379,12 @@ export function buildSigns(buildings: Building[], pois: Poi[], zones: Zone[], se
         const hw = Math.min(el - 0.6, rng.range(3.2, 7.5));
         const y = GROUND_H - 0.55;
         const out = arcade ? 0.05 : 0.18;
-        signs.push({ kind: conv ? 'storefront' : 'horizontal', x: r2((p[0] + q[0]) / 2 + nx * out), y: r2(y), z: r2((p[1] + q[1]) / 2 + nz * out), rot: r2(facing), w: r2(hw), h: 0.95, d: 0.25, text: nm.zh, sub: conv ? conv.en : rng.chance(0.35) ? phoneNumber(rng) : undefined, palette: conv ? conv.palette : rng.int(0, 11), lit: zone === 'ximen' ? 1 : rng.range(0.5, 1), building: b.id });
+        const old = b.style === 'redbrick' && !conv;   // 木匾 / 白底黑字 old shop boards, not lightboxes
+        signs.push({ kind: conv ? 'storefront' : 'horizontal', x: r2((p[0] + q[0]) / 2 + nx * out), y: r2(y), z: r2((p[1] + q[1]) / 2 + nz * out), rot: r2(facing), w: r2(old ? Math.min(hw, 3.4) : hw), h: 0.95, d: 0.25, text: nm.zh, sub: conv ? conv.en : !old && rng.chance(0.35) ? phoneNumber(rng) : undefined, palette: conv ? conv.palette : old ? (rng.chance(0.5) ? 9 : 10) : rng.int(0, 11), lit: old ? 0.12 : zone === 'ximen' ? 1 : rng.range(0.5, 1), building: b.id });
       }
       // vertical signs protruding over the street
       let pairedV = false;
-      if (b.floors >= 3) {
+      if (b.floors >= 3 && b.style !== 'redbrick') {   // the 剝皮寮 old street keeps to plaques: no neon, no upstairs 網咖 / KTV
         // 西門町 facades are dense with protruding signs; elsewhere sparser
         const n = Math.max(1, Math.floor(el / (zone === 'ximen' ? rng.range(2.4, 3.6) : rng.range(3.5, 6))));
         for (let i = 0; i < n; i++) {

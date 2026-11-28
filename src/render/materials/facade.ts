@@ -341,12 +341,22 @@ export function createFacadeMaterial(lightmap: THREE.Texture): { material: THREE
       const bj = h21(vec2(floor(bu), row)).mul(0.18);
       const brick = vec3(0.55, 0.22, 0.14).mul(bj.add(0.9));
       col.assign(mix(brick, vec3(0.6, 0.58, 0.54), bgrout.mul(0.7)));
-      // arched windows on upper level, white band
-      const arch = step(0.25, fract(U.div(3.2))).mul(step(fract(U.div(3.2)), 0.75)).mul(step(4.6, V)).mul(step(V, 7.6));
+      // upper floor: round-arched windows (Japanese-era 洋樓) with a pale stone surround, timber shutters and a cross
+      // mullion; a white string course at the floor line
+      const wx = fract(U.div(3.2)).sub(0.5).mul(3.2);                 // metres from the window axis
+      const archR = float(0.72), springY = float(6.6);
+      const inWin = step(abs(wx), archR).mul(step(4.7, V)).mul(step(V, springY))
+        .add(step(vec2(wx, V.sub(springY)).length(), archR).mul(step(springY, V))).min(1);
+      const inFrame = step(abs(wx), archR.add(0.16)).mul(step(4.55, V)).mul(step(V, springY))
+        .add(step(vec2(wx, V.sub(springY)).length(), archR.add(0.16)).mul(step(springY, V))).min(1);
+      const keystone = step(abs(wx), 0.13).mul(step(abs(V.sub(springY.add(archR).add(0.08))), 0.13));
+      const mull = step(abs(wx), 0.035).add(step(abs(V.sub(6.0)), 0.035)).min(1).mul(inWin);
+      const shut = h21(vec2(floor(U.div(3.2)), seedI));
+      const winC = mix(vec3(0.27, 0.15, 0.08).mul(step(0.5, fract(V.mul(9.0))).mul(0.15).add(0.85)), vec3(0.06, 0.05, 0.05), step(0.45, shut));
       const bandW = step(abs(V.sub(4.1)), float(0.18));
-      col.assign(mix(col, vec3(0.82, 0.8, 0.74), bandW));
-      col.assign(mix(col, vec3(0.06, 0.05, 0.05), arch));
-      emis.assign(vec3(1.0, 0.75, 0.45).mul(arch).mul(uNight).mul(0.9));
+      col.assign(mix(col, vec3(0.82, 0.8, 0.74), bandW.max(inFrame.sub(inWin).max(keystone))));
+      col.assign(mix(col, mix(winC, vec3(0.75, 0.7, 0.6), mull), inWin.mul(float(1).sub(keystone))));
+      emis.assign(vec3(1.0, 0.72, 0.4).mul(inWin).mul(float(1).sub(mull)).mul(step(0.45, shut)).mul(uNight).mul(0.7));
       rough.assign(0.8);
     });
 
