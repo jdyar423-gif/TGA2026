@@ -1078,8 +1078,8 @@
    "被撞行人跌倒 2–5 s 後爬起並罵人（字幕）"
   ],
   "verify": "sim:ped_reactions",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/wanted.test.ts 'a fast scooter knocks a pedestrian down…'; reports/evidence/sim-20261128-0834.log: [ped010] fallDur=2.25 complained=true bystander=flee"
  },
  {
   "id": "M1-PED-011",
@@ -1090,8 +1090,8 @@
    "目擊事件的部分行人進入 film 狀態 5–15 s"
   ],
   "verify": "sim:ped_filming",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/wanted.test.ts 'crowded Ximending evening… filmed and reported'; reports/evidence/sim-20261128-0834.log: [ped011] filming=16 durations=5.9…14.9 reportAt=4.1"
  },
  {
   "id": "M1-PED-012",
@@ -1284,8 +1284,8 @@
    "撞人、撞車、偷車、推人、騎樓危險駕駛、闖紅燈、逆向皆產生 crime 事件與嚴重度"
   ],
   "verify": "sim:crimes",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/wanted.test.ts 'every crime kind…' + 'gameplay offences…' + 'red light / one-way…'; reports/evidence/sim-20261128-0834.log: [wnt001] kinds=hitPed:2,…,reckless:1; [wnt001b] crimes=shove,arcadeRide,steal; [wnt001c] crimes=redLight,wrongWay"
  },
  {
   "id": "M1-WNT-002",
@@ -1296,8 +1296,8 @@
    "只有與犯罪點有視線（建物不遮擋）且在範圍內的行人成為目擊者"
   ],
   "verify": "sim:witness",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/wanted.test.ts 'only pedestrians within 35 m with line of sight…'; reports/evidence/sim-20261128-0834.log: [wnt002] witnesses=1 open=true blocked=false far=false"
  },
  {
   "id": "M1-WNT-003",
@@ -1309,8 +1309,8 @@
    "目擊者在通報前被嚇跑或離開 60 m 則不通報"
   ],
   "verify": "sim:witness_report",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/wanted.test.ts 'witnesses report after 4–10 s' + 'leaves or is scared off'; reports/evidence/sim-20261128-0834.log: [wnt003] reportAt=8.23s; [wnt003b] heat=0 scared=true"
  },
  {
   "id": "M1-WNT-004",
@@ -1334,8 +1334,8 @@
    "無行人、無監視器、無警察的地點犯罪後熱度維持 0"
   ],
   "verify": "sim:unwitnessed",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/wanted.test.ts 'a crime nobody sees adds no heat'; reports/evidence/sim-20261128-0834.log: [wnt005] heat=0 unwitnessed=1"
  },
  {
   "id": "M1-WNT-006",
@@ -1346,8 +1346,8 @@
    "熱度門檻對應 1、2、3 級並產生 wantedLevel 事件"
   ],
   "verify": "sim:wanted_levels",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/wanted.test.ts 'heat thresholds map to levels 1–3'; reports/evidence/sim-20261128-0834.log: [wnt006] levels=1>2>3"
  },
  {
   "id": "M1-WNT-007",
@@ -1359,8 +1359,8 @@
    "在警方視線內不下降"
   ],
   "verify": "sim:wanted_decay",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/wanted.test.ts 'heat decays after 15 s out of sight…'; reports/evidence/sim-20261128-0834.log: [wnt007] h0=45 h14=45.0 end=0.0 evaded=true; [wnt007b] inView heat 45 -> 45.0"
  },
  {
   "id": "M1-WNT-008",
@@ -1371,8 +1371,8 @@
    "1 級：1 台巡邏車或警用機車；2 級：3 台；3 級：5 台並包夾"
   ],
   "verify": "sim:police_dispatch",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/wanted.test.ts 'dispatch scales 1 / 3 / 5 units…'; reports/evidence/sim-20261128-0834.log: [wnt008] units=1/3/5 spreadDeg=173"
  },
  {
   "id": "M1-WNT-009",
@@ -1384,8 +1384,8 @@
    "警用機車可進入巷弄"
   ],
   "verify": "sim:police_chase",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/wanted.test.ts 'police close in on a stationary player within 60 s; scooters can use alleys'; reports/evidence/sim-20261128-0834.log: [wnt009] d0=232 dMin=0.1; [wnt009b] alley 83 m: scooter 83 m, car 206 m"
  },
  {
   "id": "M1-WNT-010",
@@ -1396,8 +1396,8 @@
    "通緝中停止且警察 4 m 內 3 s → arrest 事件，扣錢並在派出所重生"
   ],
   "verify": "sim:arrest",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/wanted.test.ts 'stopping next to police for 3 s…'; reports/evidence/sim-20261128-0834.log: [wnt010] arrestAt=3.02s money 820->320 distToStation=0.0"
  },
  {
   "id": "M1-WNT-011",
@@ -1409,8 +1409,8 @@
    "再犯時基礎反應更快"
   ],
   "verify": "sim:police_memory",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/wanted.test.ts 'police remember vehicle/character…'; reports/evidence/sim-20261128-0834.log: [wnt011] decay8s same=25.6 switched=51.2 response first=6.02s repeat=2.42s"
  },
  {
   "id": "M1-WNT-012",
@@ -1421,8 +1421,8 @@
    "大雨時警車速度上限降低、警用機車減少"
   ],
   "verify": "sim:weather_effects",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/wanted.test.ts 'in heavy rain police drive slower…'; reports/evidence/sim-20261128-0834.log: [wnt012] dry vmax=20.9 | storm vmax=17.8 kinds=police"
  },
  {
   "id": "M1-WNT-013",
@@ -1433,8 +1433,8 @@
    "警察視線內犯罪不經延遲直接增加熱度"
   ],
   "verify": "sim:witness",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/wanted.test.ts 'a police officer who sees a crime raises heat immediately'; reports/evidence/sim-20261128-0834.log: [wnt013] report=police heat=32"
  },
  {
   "id": "M1-WNT-014",
