@@ -38,13 +38,13 @@ export class SignalSystem implements SimSystem {
     return { state: RED, remain: 0, phase: 0 };
   }
 
-  private compute(sim: Sim, emit: boolean): void {
+  private compute(sim: Sim | null, emit: boolean): void {
     for (let i = 0; i < this.specs.length; i++) {
       const s = this.specs[i];
       for (let g = 0; g < 2; g++) {
         const r = SignalSystem.stateAt(s, g, this.time);
         this.state[i * 2 + g] = r.state; this.remain[i * 2 + g] = r.remain;
-        if (g === 0 && r.phase !== this.phaseIdx[i]) { if (emit && this.phaseIdx[i] >= 0) sim.emit({ type: 'signalChange', signal: i, phase: r.phase }); this.phaseIdx[i] = r.phase; }
+        if (g === 0 && r.phase !== this.phaseIdx[i]) { if (emit && sim && this.phaseIdx[i] >= 0) sim.emit({ type: 'signalChange', signal: i, phase: r.phase }); this.phaseIdx[i] = r.phase; }
       }
     }
   }
@@ -56,5 +56,10 @@ export class SignalSystem implements SimSystem {
   /** Pedestrians may start crossing when their group is green with > 4 s left. */
   pedGreen(signal: number, group: number): boolean { return signal < 0 || group < 0 || (this.get(signal, group) === GREEN && this.remaining(signal, group) > 4); }
   serialize(): unknown { return { time: this.time }; }
-  load(d: unknown): void { this.time = (d as { time: number }).time; }
+  /** Restore the cycle clock and the light states it implies (so readers see the right lights before the next step). */
+  load(d: unknown): void {
+    const t = d && typeof d === 'object' ? (d as { time?: unknown }).time : undefined;
+    if (typeof t === 'number' && Number.isFinite(t)) this.time = t;
+    this.compute(null, false);
+  }
 }

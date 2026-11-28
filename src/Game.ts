@@ -10,7 +10,9 @@ import { DT } from './core/math';
 import * as THREE from 'three/webgpu';
 import { AudioBridge } from './AudioBridge';
 import { RACE_TRACKS } from './sim/activities/Race';
-import type { Settings } from './ui/types';
+import type { SaveSummaryView, Settings } from './ui/types';
+import { Autosaver, SaveSlot, SAVE_EPOCH, browserStorage, loadSim, migrate, serializeSim, summarizeSave, type SaveData } from './sim/save/Save';
+import { distPointPolyline } from './core/geom';
 
 export interface GameOptions {
   seed: number; renderer: 'auto' | 'webgl'; quality: Quality; time: number; weather: WeatherKind; norender: boolean; bookmark: string | null;
@@ -37,6 +39,12 @@ export class Game {
   waypoint: [number, number] | null = null;
   /** Last settings applied by the UI (render/audio systems may read comfort options such as motionBlur). */
   settings: Settings | null = null;
+  /** The save slot (localStorage; nothing is stored where storage is unavailable) and the autosave writing to it. */
+  readonly saveSlot = new SaveSlot(browserStorage());
+  readonly autosave = new Autosaver(this.saveSlot);
+  /** New-game snapshot taken right after the sim is created: New Game loads it, and loads take the state of systems
+   *  an older save does not know from it. */
+  private fresh: SaveData | null = null;
 
   /** Progress messages are i18n keys (+ vars); main.ts translates them for the loading screen. */
   constructor(readonly opts: GameOptions, private canvas: HTMLCanvasElement, private onProgress: (key: string, frac: number, vars?: Record<string, string | number>) => void) {}
@@ -48,11 +56,70 @@ export class Game {
   }
   clawInput(cmd: 'left' | 'right' | 'up' | 'down' | 'drop'): void { this.sim.claw.input(cmd); }
 
-  // Save/load hooks used by the UI (src/ui/actions.ts); no-ops until the save system replaces them.
-  newGame(): void {}
-  saveGame(): boolean { return false; }
-  loadGame(): boolean { return false; }
-  hasSave(): boolean { return false; }
+  // ------------------------------------------------------------------ save/load hooks (src/ui/actions.ts GameUIHooks, debug API)
+  newGame(): void {
+    if (!this.fresh) return;
+    loadSim(this.sim, this.fresh);
+    this.afterLoad();
+  }
+
+  saveGame(): boolean {
+    if (!this.sim) return false;
+    try { return this.saveSlot.write(serializeSim(this.sim)); } catch (e) { this.errors.push(`save failed: ${String(e)}`); return false; }
+  }
+
+  /** Load the slot (title screen: 繼續), or the given save, into the running game. False when nothing loadable. */
+  loadGame(data?: unknown): boolean {
+    if (!this.sim) return false;
+    let save: SaveData;
+    try { save = migrate(data ?? this.saveSlot.read()); } catch { return false; } // nothing touched yet
+    try { loadSim(this.sim, save, { defaults: this.fresh }); }
+    catch (e) {
+      // a system refused its data half-way: never leave a mixed state behind, start over instead
+      this.errors.push(`load failed: ${String(e)}`);
+      try { if (this.fresh) loadSim(this.sim, this.fresh); } catch (e2) { this.errors.push(`new game failed: ${String(e2)}`); }
+      this.afterLoad();
+      return false;
+    }
+    this.afterLoad();
+    return true;
+  }
+
+  hasSave(): boolean { return this.saveSlot.has(); }
+
+  /** The title screen's save slip. */
+  saveSummary(): SaveSummaryView | null {
+    const d = this.saveSlot.read();
+    if (!d || !this.world) return null;
+    const s = summarizeSave(d);
+    const st = this.streetAt(s.x, s.z);
+    return { character: s.character, streetZh: st.zh, streetEn: st.en, day: s.day, hours: s.hours, weather: s.weather, money: s.money, debt: s.debt, playedS: s.playedS, progress: s.progress };
+  }
+
+  /** Street name at a point: segment of the nearest named lane, unless a named segment (pedestrian streets have no
+   *  lanes) is closer — the same rule as the HUD's street label. */
+  private streetAt(x: number, z: number): { zh: string; en: string } {
+    const segs = this.world.roads.segments;
+    const hit = this.sim.query.nearestLane(x, z, 40, (l) => !!segs[l.seg]?.name);
+    let seg = hit ? segs[hit.lane.seg] : null, best = hit ? hit.d : 40;
+    for (const sg of segs) {
+      if (!sg.name) continue;
+      const d = distPointPolyline(x, z, sg.pts).d + 2;
+      if (d < best) { best = d; seg = sg; }
+    }
+    return { zh: seg?.name ?? '', en: seg?.nameEn ?? '' };
+  }
+
+  /** The sim state was replaced: no catch-up ticks, no stale waypoint, camera behind the (re)mounted player. */
+  private afterLoad(): void {
+    this.acc = 0;
+    this.waypoint = null;
+    if (this.gfx) {
+      const p = this.sim.player;
+      this.gfx.rig.mode = 'follow';
+      this.gfx.rig.snapBehind(p.mode === 'vehicle' && p.vehicle ? p.vehicle.heading() : p.heading);
+    }
+  }
 
   async start(): Promise<void> {
     this.onProgress('loading.world', 0.05);
@@ -60,6 +127,7 @@ export class Game {
       (d, t) => this.onProgress('loading.chunks', 0.05 + 0.55 * (d / t), { done: d, total: t }));
     this.onProgress('loading.physics', 0.62);
     this.sim = await Sim.create({ seed: this.opts.seed, world: this.world, startTime: this.opts.time, weather: this.opts.weather, character: this.opts.character });
+    this.fresh = serializeSim(this.sim, { savedAt: SAVE_EPOCH });
     this.input = new InputManager(this.canvas);
     if (!this.opts.norender) {
       this.onProgress('loading.signs', 0.75);
@@ -86,6 +154,8 @@ export class Game {
     const lookYaw = this.gfx ? this.gfx.rig.yaw : this.sim.player.heading;
     const inp = this.input.sample(DT, lookYaw);
     this.sim.step(inp);
+    // before the tick's events are consumed: a mission / delivery completion writes the slot (+ 'toast.autosaved')
+    if (!this.autosave.afterStep(this.sim) && this.autosave.lastError) { this.errors.push(`autosave failed: ${this.autosave.lastError}`); this.autosave.lastError = null; }
     for (const f of this.onTick) f(this);
     this.audio?.onEvents();
     for (const e of this.sim.events) if (e.type === 'crash' && this.gfx && this.sim.player.vehicle?.id === e.vehicleId) this.gfx.rig.addShake(e.force);

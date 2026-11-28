@@ -175,8 +175,18 @@ class Sim { world; query; phys; clock; rng; player; vehicles: Map<number, Vehicl
 - `src/sim/social/`（M1-PHN-004..006）：`SocialSystem` — `forum: ForumPost[]`、`threads`；讀同 tick 的 `pedFilm`／`crime`／`report`／`missionComplete` 事件產生貼文（引用街名、時間、天氣），推噓隨時間演進；`postMessage(thread, fromKey, key, vars)` 給任務用。
 - `src/sim/activities/`：`DeliverySystem`（飽嗝外送：訂單來自餐飲 POI → 住宅地址、取餐／送達、計時、碰撞降低完好度、收入）、`RaceSystem`、`ClawSystem`。
 - `src/sim/missions/`：`MissionSystem` — 資料驅動步驟（目標 key、標記、條件、檢查點、失敗原因），主線 3 條。
-- `src/sim/save/`：`SaveData { version, savedAt, tick, clock, player, vehicles, systems: Record<name, unknown> }`；
-  所有實作 `serialize/load` 的系統自動依 `name` 存讀；`migrate(data)` 處理舊版本。存放於 localStorage `taipeirush.save.v1`。
+- `src/sim/save/Save.ts`（M1-SAV-001..003，ADR-017）：`SaveData { version, savedAt, tick, nextId, rng, clock, player, vehicles, systems: Record<name, unknown> }`；
+  `serializeSim(sim)`、`loadSim(sim, data, { defaults?, repopulate? })`（新 Sim 或執行中的遊戲皆可）、`migrate(raw)`（版本鏈，v0 = M0 原型格式）、
+  `stateHash(save)`（鍵排序 canonical JSON 的 64-bit 雜湊，不含 `savedAt`）。存檔槽 `SaveSlot`：localStorage `taipeirush.save.v1`（canonical JSON）。
+  - 系統契約：同時實作 `serialize()` 與 `load(d)` 的系統自動依 `name` 存讀。`serialize()` 只回傳純 JSON 資料（不要 Map/Set/Infinity/undefined）；
+    `load(d)` 必須**完整覆寫**該系統的持久狀態（新遊戲與「讀進執行中的遊戲」都走這條路），並容忍缺欄位（舊存檔）；
+    舊存檔沒有的系統由新遊戲快照（`defaults`）補上。`load` 內用掉的 `sim.rng` 不影響結果（RNG 最後才還原）。
+  - 不存：環境交通、行人、警車（讀檔後在玩家周圍重新生成，如 GTA）、目擊者／待回報、載具速度。姿態只存地面姿態：x、z 取 1 cm、朝向取 1 mrad；
+    高度讀檔時由地面推得（停好的懸吊高度可能離四捨五入邊界不到 0.1 mm）。時鐘、熱度等 JS double 原值保存。
+  - 自動存檔（`Autosaver`，Game 每 tick 呼叫）：`missionComplete` 事件，或 `activity { kind: 'delivery', state: 'complete' }`（外送完成的正式狀態名；
+    `'completed'`／`'delivered'` 也接受）。成功時發 `toast.autosaved`。
+  - 標題畫面存檔明細：`summarizeSave()`；`progress` 讀 `systems.missions.progress`（0..1 主線進度，任務系統請在 serialize 中提供）。
+  - Game：`newGame()`（載入開機快照）、`saveGame()`、`loadGame(data?)`、`hasSave()`、`saveSummary()`；除錯 API `__game.save/load/hasSave/saveHash`。
 - UI 只透過 `src/ui/viewModel.ts` 的 `buildUIView(game)` 讀上述系統（`UIView.phone/objective/activity/wanted`），
   動作經 `src/ui/actions.ts` 的 `GameUIHooks` 回到 Game。
 

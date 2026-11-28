@@ -6,6 +6,7 @@ import type { WeatherKind } from '../sim/clock/Clock';
 import { BOOKMARKS } from '../render/bookmarks';
 import * as THREE from 'three/webgpu';
 import { runBench } from './bench';
+import { serializeSim, stateHash, type SaveData } from '../sim/save/Save';
 
 export function installDebugApi(game: Game, version: string): Record<string, unknown> {
   const api = {
@@ -94,6 +95,13 @@ export function installDebugApi(game: Game, version: string): Record<string, unk
       set: (lv: 0 | 1 | 2 | 3) => game.sim.wanted.setLevel(lv),
       clear: () => game.sim.wanted.clear(),
     },
+    /** Current persistent state; also written to the save slot (localStorage 'taipeirush.save.v1'). */
+    save: (): SaveData => { const d = serializeSim(game.sim); game.saveSlot.write(d); return d; },
+    /** Load the given save (any supported version) or the slot into the running game. */
+    load: (data?: SaveData | string): boolean => game.loadGame(data),
+    hasSave: (): boolean => game.hasSave(),
+    /** stateHash of the current persistent state (determinism checks). */
+    saveHash: (): string => stateHash(serializeSim(game.sim)),
     benchReport: null as Record<string, unknown> | null,
     benchRun: async (framesPerPoint = 45) => { const r = await runBench(game, framesPerPoint); api.benchReport = r; return r; },
     get sim() { return game.sim; },

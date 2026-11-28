@@ -4,7 +4,7 @@ import type { Sim } from '../sim/Sim';
 import type { Vehicle } from '../sim/vehicles/Vehicle';
 import * as M from './models';
 
-interface VView { group: THREE.Group; body: THREE.Mesh; rider: THREE.Mesh | null; headlight: THREE.SpotLight | null; color: THREE.Color }
+interface VView { v: Vehicle; group: THREE.Group; body: THREE.Mesh; rider: THREE.Mesh | null; headlight: THREE.SpotLight | null; color: THREE.Color }
 
 const PALETTE = [0xe8e6e0, 0x2d2f33, 0xb8bcc0, 0xc42a24, 0x2a5aa8, 0x5a6a7a, 0x8a1a1a, 0xf0f0f0];
 
@@ -42,7 +42,7 @@ export class VehicleRenderer {
       group.add(headlight); group.add(headlight.target);
     }
     this.root.add(group);
-    return { group, body, rider: null, headlight, color };
+    return { v, group, body, rider: null, headlight, color };
   }
 
   update(sim: Sim, alpha: number, night: number): void {
@@ -51,6 +51,8 @@ export class VehicleRenderer {
       seen.add(v.id);
       const isPlayer = sim.player.vehicle === v;
       let view = this.views.get(v.id);
+      // a loaded save / new game can hand an id to a different vehicle (other kind): rebuild its view
+      if (view && view.v !== v) { this.root.remove(view.group); view = undefined; }
       if (!view) { view = this.make(v, isPlayer || v.def.kind === 'scooter'); this.views.set(v.id, view); }
       const p = v.body.translation(), r = v.body.rotation(), pr = v.prev;
       const x = pr.x + (p.x - pr.x) * alpha, y = pr.y + (p.y - pr.y) * alpha, z = pr.z + (p.z - pr.z) * alpha;

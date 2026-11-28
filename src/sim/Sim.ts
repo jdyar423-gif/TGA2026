@@ -81,9 +81,13 @@ export class Sim {
   }
 
   newId(): number { return this.nextId++; }
+  /** Entity id counter (vehicles, crimes); save games restore it so restored ids never collide with new ones. */
+  get nextEntityId(): number { return this.nextId; }
+  set nextEntityId(n: number) { this.nextId = n; }
 
-  spawnVehicle(kind: VehicleKind, x: number, z: number, heading: number): Vehicle {
-    const v = new Vehicle(this.newId(), kind, this.phys, x, z, heading);
+  /** `id` is only passed when restoring a saved vehicle (src/sim/save). */
+  spawnVehicle(kind: VehicleKind, x: number, z: number, heading: number, id = this.newId()): Vehicle {
+    const v = new Vehicle(id, kind, this.phys, x, z, heading);
     this.vehicles.set(v.id, v);
     return v;
   }
@@ -130,7 +134,9 @@ export class Sim {
     const wet = this.clock.weather.wetness;
     for (const v of this.vehicles.values()) {
       if (v === p.vehicle) v.preStep({ throttle: input.throttle, brake: input.brake, steer: input.steer, handbrake: input.handbrake }, wet);
-      else if (v.driver !== 'ai') v.preStep({ throttle: 0, brake: 0.6, steer: 0, handbrake: true }, wet);
+      // parked: handbrake only (brake input at a standstill means "reverse" to Vehicle.preStep, which made parked cars
+      // back away on their own); with no pedal input preStep applies its hold-still brake
+      else if (v.driver !== 'ai') v.preStep({ throttle: 0, brake: 0, steer: 0, handbrake: true }, wet);
     }
     if (hornEdge && p.vehicle) { const vp = p.vehicle.position(); this.emit({ type: 'horn', source: 'player', x: vp.x, z: vp.z, vehicleId: p.vehicle.id }); }
     for (const s of this.systems) s.step(this, input);

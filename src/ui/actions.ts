@@ -1,7 +1,7 @@
-// UIActions wired to the Game. Systems that do not exist yet (save/load, delivery, activities) are optional hooks on
-// the Game object (GameUIHooks) so their owners can plug in without touching the UI.
+// UIActions wired to the Game. Save/load and systems that do not exist yet (delivery, activities) are optional hooks
+// on the Game object (GameUIHooks) so their owners can plug in without touching the UI (save/load: Game.ts).
 import type { Game } from '../Game';
-import type { MapData, UIActions } from './types';
+import type { MapData, SaveSummaryView, UIActions } from './types';
 import { DEFAULT_BINDINGS, type Action } from '../input/Input';
 import type { Quality } from '../render/Renderer';
 
@@ -10,6 +10,7 @@ export interface GameUIHooks {
   saveGame?(): boolean | void;
   loadGame?(): boolean | void;
   hasSave?(): boolean;
+  saveSummary?(): SaveSummaryView | null;
   acceptDelivery?(id: number): void;
   startActivity?(kind: 'race' | 'claw' | 'delivery'): void;
   clawInput?(cmd: 'left' | 'right' | 'up' | 'down' | 'drop'): void;
@@ -41,7 +42,7 @@ export function createUIActions(game: Game): UIActions {
     newGame: () => { hooks.newGame?.(); },
     continueGame: () => { hooks.loadGame?.(); },
     hasSave: () => hooks.hasSave?.() ?? false,
-    save: () => { hooks.saveGame?.(); },
+    save: () => hooks.saveGame?.() === true,
     pause: (p) => { game.paused = p; game.audio?.engine.setPaused?.(p); },
     applySettings: (s) => {
       if (game.gfx) {
@@ -74,6 +75,6 @@ export function createUIActions(game: Game): UIActions {
     mapData: () => (map ??= buildMapData(game)),
     bindings: () => Object.fromEntries(Object.entries(game.input.bindings).map(([a, c]) => [a, [...c]])),
     resetBindings: () => { game.input.bindings = structuredClone(DEFAULT_BINDINGS); },
-    saveSummary: () => null,
+    saveSummary: () => hooks.saveSummary?.() ?? null,
   };
 }

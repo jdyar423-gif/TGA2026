@@ -2,26 +2,26 @@
  {
   "name": "ximending_rain_2100",
   "file": "reports/shots/ximending_rain_2100.png",
-  "ms": 23147,
+  "ms": 33090,
   "errors": [],
   "telemetry": {
-   "tick": 43,
-   "fps": 0.4,
-   "frameMs": 50.3,
-   "simMs": 2.7,
-   "drawCalls": 104,
-   "triangles": 1889706,
-   "heapMB": 386,
+   "tick": 57,
+   "fps": 0.3,
+   "frameMs": 31.8,
+   "simMs": 2.8,
+   "drawCalls": 136,
+   "triangles": 2374282,
+   "heapMB": 304,
    "errors": 0,
-   "chunksLoaded": 5,
+   "chunksLoaded": 7,
    "renderer": "webgl",
-   "time": 21.01,
+   "time": 21.02,
    "weather": "afterRain",
    "player": {
-    "x": 371.46,
+    "x": 376.9,
     "y": 0.85,
-    "z": -429.59,
-    "heading": 1.4,
+    "z": -428.81,
+    "heading": 1.43,
     "speedKmh": 0,
     "mode": "foot",
     "vehicle": null,
@@ -34,8 +34,8 @@
     "level": 0
    },
    "counts": {
-    "vehicles": 71,
-    "peds": 640,
+    "vehicles": 77,
+    "peds": 593,
     "police": 0
    }
   }
@@ -43,15 +43,15 @@
  {
   "name": "ximending_crowd_2000",
   "file": "reports/shots/ximending_crowd_2000.png",
-  "ms": 22459,
+  "ms": 33304,
   "errors": [],
   "telemetry": {
-   "tick": 48,
-   "fps": 0.5,
-   "frameMs": 19.9,
-   "simMs": 3.4,
+   "tick": 52,
+   "fps": 0.4,
+   "frameMs": 17.5,
+   "simMs": 4.3,
    "drawCalls": 120,
-   "triangles": 1286909,
+   "triangles": 1419889,
    "heapMB": 304,
    "errors": 0,
    "chunksLoaded": 6,
@@ -59,10 +59,10 @@
    "time": 20.01,
    "weather": "afterRain",
    "player": {
-    "x": 83.78,
+    "x": 78.53,
     "y": 0.85,
-    "z": -629.7,
-    "heading": -1.82,
+    "z": -631.33,
+    "heading": -1.87,
     "speedKmh": 0,
     "mode": "foot",
     "vehicle": null,
@@ -75,8 +75,8 @@
     "level": 0
    },
    "counts": {
-    "vehicles": 44,
-    "peds": 412,
+    "vehicles": 40,
+    "peds": 296,
     "police": 0
    }
   }
@@ -84,189 +84,25 @@
  {
   "name": "arcade_xining_2100",
   "file": "reports/shots/arcade_xining_2100.png",
-  "ms": 24482,
+  "ms": 33026,
   "errors": [],
   "telemetry": {
-   "tick": 44,
-   "fps": 0.4,
-   "frameMs": 46,
-   "simMs": 3.2,
-   "drawCalls": 104,
-   "triangles": 1734076,
-   "heapMB": 304,
-   "errors": 0,
-   "chunksLoaded": 5,
-   "renderer": "webgl",
-   "time": 21.01,
-   "weather": "afterRain",
-   "player": {
-    "x": 301.93,
-    "y": 0.99,
-    "z": 88.01,
-    "heading": -3.04,
-    "speedKmh": 0,
-    "mode": "foot",
-    "vehicle": null,
-    "grounded": true,
-    "lean": 0,
-    "character": "kai"
-   },
-   "wanted": {
-    "heat": 0,
-    "level": 0
-   },
-   "counts": {
-    "vehicles": 89,
-    "peds": 125,
-    "police": 0
-   }
-  }
- },
- {
-  "name": "arcade_kangding_2100",
-  "file": "reports/shots/arcade_kangding_2100.png",
-  "ms": 22744,
-  "errors": [],
-  "telemetry": {
-   "tick": 48,
-   "fps": 0.4,
-   "frameMs": 66.5,
-   "simMs": 3.5,
-   "drawCalls": 120,
-   "triangles": 1315733,
-   "heapMB": 304,
-   "errors": 0,
-   "chunksLoaded": 6,
-   "renderer": "webgl",
-   "time": 21.01,
-   "weather": "afterRain",
-   "player": {
-    "x": -196.25,
-    "y": 0.99,
-    "z": -175.34,
-    "heading": 2.99,
-    "speedKmh": 0,
-    "mode": "foot",
-    "vehicle": null,
-    "grounded": true,
-    "lean": 0,
-    "character": "kai"
-   },
-   "wanted": {
-    "heat": 0,
-    "level": 0
-   },
-   "counts": {
-    "vehicles": 53,
-    "peds": 122,
-    "police": 0
-   }
-  }
- },
- {
-  "name": "arcade_rush_0800",
-  "file": "reports/shots/arcade_rush_0800.png",
-  "ms": 21586,
-  "errors": [],
-  "telemetry": {
-   "tick": 43,
-   "fps": 0.4,
-   "frameMs": 29.5,
-   "simMs": 2.2,
-   "drawCalls": 104,
-   "triangles": 1220607,
-   "heapMB": 322,
-   "errors": 0,
-   "chunksLoaded": 5,
-   "renderer": "webgl",
-   "time": 8.01,
-   "weather": "cloudy",
-   "player": {
-    "x": -185.89,
-    "y": 0.87,
-    "z": -162.68,
-    "heading": 2.99,
-    "speedKmh": 0,
-    "mode": "foot",
-    "vehicle": null,
-    "grounded": true,
-    "lean": 0,
-    "character": "kai"
-   },
-   "wanted": {
-    "heat": 0,
-    "level": 0
-   },
-   "counts": {
-    "vehicles": 109,
-    "peds": 81,
-    "police": 0
-   }
-  }
- },
- {
-  "name": "longfu_1900",
-  "file": "reports/shots/longfu_1900.png",
-  "ms": 25970,
-  "errors": [],
-  "telemetry": {
-   "tick": 44,
+   "tick": 52,
    "fps": 0.3,
-   "frameMs": 32.5,
-   "simMs": 3.2,
-   "drawCalls": 158,
-   "triangles": 1482033,
-   "heapMB": 386,
-   "errors": 0,
-   "chunksLoaded": 5,
-   "renderer": "webgl",
-   "time": 19.01,
-   "weather": "clear",
-   "player": {
-    "x": -415.66,
-    "y": 0.86,
-    "z": 338.88,
-    "heading": 3.14,
-    "speedKmh": 0,
-    "mode": "foot",
-    "vehicle": null,
-    "grounded": true,
-    "lean": 0,
-    "character": "kai"
-   },
-   "wanted": {
-    "heat": 0,
-    "level": 0
-   },
-   "counts": {
-    "vehicles": 106,
-    "peds": 270,
-    "police": 0
-   }
-  }
- },
- {
-  "name": "zhonghua_overview_2100",
-  "file": "reports/shots/zhonghua_overview_2100.png",
-  "ms": 22437,
-  "errors": [],
-  "telemetry": {
-   "tick": 48,
-   "fps": 0.4,
-   "frameMs": 29.8,
-   "simMs": 4.7,
+   "frameMs": 26.3,
+   "simMs": 2.6,
    "drawCalls": 120,
-   "triangles": 1921843,
+   "triangles": 1872040,
    "heapMB": 304,
    "errors": 0,
    "chunksLoaded": 6,
    "renderer": "webgl",
-   "time": 21.21,
+   "time": 21.01,
    "weather": "afterRain",
    "player": {
-    "x": 459.44,
-    "y": 0.85,
-    "z": -446.18,
+    "x": 301.32,
+    "y": 0.99,
+    "z": 92.3,
     "heading": -0.25,
     "speedKmh": 0,
     "mode": "foot",
@@ -280,8 +116,172 @@
     "level": 0
    },
    "counts": {
-    "vehicles": 63,
-    "peds": 448,
+    "vehicles": 90,
+    "peds": 126,
+    "police": 0
+   }
+  }
+ },
+ {
+  "name": "arcade_kangding_2100",
+  "file": "reports/shots/arcade_kangding_2100.png",
+  "ms": 31568,
+  "errors": [],
+  "telemetry": {
+   "tick": 52,
+   "fps": 0.4,
+   "frameMs": 45.2,
+   "simMs": 2.1,
+   "drawCalls": 120,
+   "triangles": 1422714,
+   "heapMB": 322,
+   "errors": 0,
+   "chunksLoaded": 6,
+   "renderer": "webgl",
+   "time": 21.01,
+   "weather": "afterRain",
+   "player": {
+    "x": -196.39,
+    "y": 0.99,
+    "z": -171.01,
+    "heading": -0.14,
+    "speedKmh": 0,
+    "mode": "foot",
+    "vehicle": null,
+    "grounded": true,
+    "lean": 0,
+    "character": "kai"
+   },
+   "wanted": {
+    "heat": 0,
+    "level": 0
+   },
+   "counts": {
+    "vehicles": 53,
+    "peds": 111,
+    "police": 0
+   }
+  }
+ },
+ {
+  "name": "arcade_rush_0800",
+  "file": "reports/shots/arcade_rush_0800.png",
+  "ms": 31078,
+  "errors": [],
+  "telemetry": {
+   "tick": 52,
+   "fps": 0.4,
+   "frameMs": 21.2,
+   "simMs": 6.7,
+   "drawCalls": 120,
+   "triangles": 1337915,
+   "heapMB": 304,
+   "errors": 0,
+   "chunksLoaded": 6,
+   "renderer": "webgl",
+   "time": 8.01,
+   "weather": "cloudy",
+   "player": {
+    "x": -185.07,
+    "y": 0.87,
+    "z": -168.12,
+    "heading": 2.99,
+    "speedKmh": 0,
+    "mode": "foot",
+    "vehicle": null,
+    "grounded": true,
+    "lean": 0,
+    "character": "kai"
+   },
+   "wanted": {
+    "heat": 0,
+    "level": 0
+   },
+   "counts": {
+    "vehicles": 112,
+    "peds": 77,
+    "police": 0
+   }
+  }
+ },
+ {
+  "name": "longfu_1900",
+  "file": "reports/shots/longfu_1900.png",
+  "ms": 38838,
+  "errors": [],
+  "telemetry": {
+   "tick": 52,
+   "fps": 0.3,
+   "frameMs": 71.4,
+   "simMs": 4,
+   "drawCalls": 228,
+   "triangles": 1735753,
+   "heapMB": 322,
+   "errors": 0,
+   "chunksLoaded": 6,
+   "renderer": "webgl",
+   "time": 19.01,
+   "weather": "clear",
+   "player": {
+    "x": -415.65,
+    "y": 0.85,
+    "z": 333.39,
+    "heading": 3.14,
+    "speedKmh": 0,
+    "mode": "foot",
+    "vehicle": null,
+    "grounded": true,
+    "lean": 0,
+    "character": "kai"
+   },
+   "wanted": {
+    "heat": 0,
+    "level": 0
+   },
+   "counts": {
+    "vehicles": 104,
+    "peds": 252,
+    "police": 0
+   }
+  }
+ },
+ {
+  "name": "zhonghua_overview_2100",
+  "file": "reports/shots/zhonghua_overview_2100.png",
+  "ms": 28840,
+  "errors": [],
+  "telemetry": {
+   "tick": 52,
+   "fps": 0.4,
+   "frameMs": 25.5,
+   "simMs": 2.2,
+   "drawCalls": 120,
+   "triangles": 2191867,
+   "heapMB": 286,
+   "errors": 0,
+   "chunksLoaded": 6,
+   "renderer": "webgl",
+   "time": 21.21,
+   "weather": "afterRain",
+   "player": {
+    "x": 458.3,
+    "y": 0.86,
+    "z": -440.81,
+    "heading": -0.21,
+    "speedKmh": 0,
+    "mode": "foot",
+    "vehicle": null,
+    "grounded": true,
+    "lean": 0,
+    "character": "kai"
+   },
+   "wanted": {
+    "heat": 0,
+    "level": 0
+   },
+   "counts": {
+    "vehicles": 62,
+    "peds": 391,
     "police": 0
    }
   }
@@ -289,24 +289,24 @@
  {
   "name": "scooter_ride_2100",
   "file": "reports/shots/scooter_ride_2100.png",
-  "ms": 22234,
+  "ms": 30841,
   "errors": [],
   "telemetry": {
-   "tick": 43,
+   "tick": 57,
    "fps": 0.4,
-   "frameMs": 58.3,
-   "simMs": 2.8,
-   "drawCalls": 104,
-   "triangles": 989054,
-   "heapMB": 254,
+   "frameMs": 30.2,
+   "simMs": 2.4,
+   "drawCalls": 136,
+   "triangles": 1077898,
+   "heapMB": 304,
    "errors": 0,
-   "chunksLoaded": 5,
+   "chunksLoaded": 7,
    "renderer": "webgl",
-   "time": 21.01,
+   "time": 21.02,
    "weather": "afterRain",
    "player": {
     "x": 385.51,
-    "y": 0.63,
+    "y": 0.62,
     "z": -428.69,
     "heading": 1.4,
     "speedKmh": 0,
@@ -321,8 +321,8 @@
     "level": 0
    },
    "counts": {
-    "vehicles": 4,
-    "peds": 24,
+    "vehicles": 8,
+    "peds": 45,
     "police": 0
    }
   }
@@ -330,25 +330,25 @@
  {
   "name": "nightmarket_2030",
   "file": "reports/shots/nightmarket_2030.png",
-  "ms": 21036,
+  "ms": 29050,
   "errors": [],
   "telemetry": {
-   "tick": 43,
+   "tick": 51,
    "fps": 0.4,
-   "frameMs": 54.2,
-   "simMs": 4.4,
-   "drawCalls": 104,
-   "triangles": 1642424,
-   "heapMB": 286,
+   "frameMs": 36,
+   "simMs": 1.9,
+   "drawCalls": 120,
+   "triangles": 1835448,
+   "heapMB": 364,
    "errors": 0,
-   "chunksLoaded": 5,
+   "chunksLoaded": 6,
    "renderer": "webgl",
    "time": 20.51,
    "weather": "clear",
    "player": {
     "x": -564.07,
     "y": 0.85,
-    "z": 112.35,
+    "z": 117.85,
     "heading": 0,
     "speedKmh": 0,
     "mode": "foot",
@@ -362,8 +362,8 @@
     "level": 0
    },
    "counts": {
-    "vehicles": 45,
-    "peds": 384,
+    "vehicles": 44,
+    "peds": 315,
     "police": 0
    }
   }
@@ -371,26 +371,26 @@
  {
   "name": "day_ximending_1400",
   "file": "reports/shots/day_ximending_1400.png",
-  "ms": 24789,
+  "ms": 33114,
   "errors": [],
   "telemetry": {
-   "tick": 44,
-   "fps": 0.4,
-   "frameMs": 45.9,
-   "simMs": 3.7,
-   "drawCalls": 104,
-   "triangles": 1340100,
-   "heapMB": 304,
+   "tick": 52,
+   "fps": 0.3,
+   "frameMs": 874.4,
+   "simMs": 2.4,
+   "drawCalls": 174,
+   "triangles": 1489176,
+   "heapMB": 322,
    "errors": 0,
-   "chunksLoaded": 5,
+   "chunksLoaded": 6,
    "renderer": "webgl",
    "time": 14.01,
    "weather": "clear",
    "player": {
-    "x": 371.46,
+    "x": 376.9,
     "y": 0.85,
-    "z": -429.59,
-    "heading": 1.4,
+    "z": -428.81,
+    "heading": 1.43,
     "speedKmh": 0,
     "mode": "foot",
     "vehicle": null,
@@ -403,8 +403,8 @@
     "level": 0
    },
    "counts": {
-    "vehicles": 71,
-    "peds": 238,
+    "vehicles": 78,
+    "peds": 199,
     "police": 0
    }
   }

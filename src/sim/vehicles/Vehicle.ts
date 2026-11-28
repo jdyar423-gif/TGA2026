@@ -3,9 +3,12 @@
 import { RAPIER, IG_VEHICLE, type Physics } from '../physics/Physics';
 import type { VehicleDef, VehicleKind } from './tuning';
 import { VEHICLES, wetGrip } from './tuning';
-import { clamp, damp, moveTowards, DT, headingFromQuat, quatFromHeading } from '../../core/math';
+import { clamp, damp, moveTowards, DT, headingFromQuat, quatFromHeading, roundCm, roundMrad } from '../../core/math';
 
 export interface DriveInput { throttle: number; brake: number; steer: number; handbrake: boolean }
+/** Saved vehicle (save games): ground pose (x, z to 1 cm, heading to 1 mrad; roll/pitch are locked, the height follows
+ *  from the ground and the suspension), paint, damage. Restored at rest (no velocities). */
+export interface VehicleSave { id: number; kind: VehicleKind; x: number; z: number; heading: number; color: number; damage: number }
 
 export class Vehicle {
   readonly def: VehicleDef;
@@ -198,6 +201,26 @@ export class Vehicle {
     this.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
     this.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
     this.lean = 0; this.steer = 0;
+  }
+
+  serialize(): VehicleSave {
+    const p = this.body.translation();
+    return { id: this.id, kind: this.kind, x: roundCm(p.x), z: roundCm(p.z), heading: roundMrad(this.heading()), color: this.color, damage: this.damage };
+  }
+
+  /** Restore a saved pose at rest, at ride height over whatever is below (road, curb, arcade floor); driving state
+   *  starts from zero. */
+  load(s: VehicleSave): void {
+    const d = this.def;
+    const y = this.phys.groundY(s.x, s.z) + d.suspRest + d.wheelRadius + d.half[1] * 0.45;
+    this.body.setTranslation({ x: s.x, y, z: s.z }, true);
+    this.body.setRotation(quatFromHeading(s.heading), true);
+    this.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+    this.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+    this.color = s.color; this.damage = s.damage;
+    this.steer = 0; this.lean = 0; this.pitchVis = 0; this.rollVis = 0; this.speed = 0; this.prevSpeed = 0; this.rpm01 = 0;
+    this.skid = 0; this.lastImpact = 0; this.impactLoss = 0; this.age = 0;
+    this.savePrevPose();
   }
 
   dispose(): void {

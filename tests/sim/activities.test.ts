@@ -39,7 +39,7 @@ describe('street races', () => {
     const run = sim.race.active!;
     expect(run.racers.length).toBe(3);
     const ap = new Autopilot(sim);
-    let lastCp = -1, rankSeen = new Set<number>();
+    let lastCp = -1; const rankSeen = new Set<number>();
     for (let i = 0; i < 400 * 60 && sim.race.active; i++) {
       const r = sim.race.active;
       if (r.next !== lastCp) {
@@ -56,7 +56,7 @@ describe('street races', () => {
     expect(res.rank).toBeGreaterThanOrEqual(1);
     expect(res.rank).toBeLessThanOrEqual(4);
     expect(res.time).toBeGreaterThan(20);
-    rankSeen = new Set();
+
   }, 300000);
 
   it('M1-ACT-005: AI racers finish 100% of the time without player interference', async () => {
