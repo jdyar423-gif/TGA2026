@@ -75,7 +75,7 @@ export class TrafficSystem implements SimSystem {
   base = 230;
   /** hard limit on simultaneous agents, whatever the density or settings scale */
   cap = 260;
-  spawnRadius = 240;   // the same head-count closer to the player: a rush hour you can see (art M1: empty 08:00 street)
+  spawnRadius = 330;
   densityScale = 1;
   private spawnAcc = 0;
   stats = { spawned: 0, despawned: 0, overlaps: 0, redRuns: 0 };
