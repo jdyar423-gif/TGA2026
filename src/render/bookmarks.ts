@@ -14,7 +14,7 @@ export const BOOKMARKS: BookmarkDef[] = [
   { name: 'arcade_xining_2100', place: 'arcade_xining', back: 0, side: 0, height: 1.65, ahead: 26, lookY: 1.9, turn: 0, fov: 64, hours: 21, weather: 'afterRain', note: '西寧南路騎樓 雨後 21:00', arcade: true },
   { name: 'arcade_kangding_2100', place: 'arcade_kangding', back: 0, side: 0, height: 1.65, ahead: 26, lookY: 1.9, turn: 0, fov: 64, hours: 21, weather: 'afterRain', note: '康定路騎樓 21:00', arcade: true },
   { name: 'arcade_rush_0800', place: 'arcade_kangding', back: 16, side: 0, height: 4.5, ahead: 40, lookY: 1.5, turn: 0, fov: 60, hours: 8, weather: 'cloudy', note: '康定路 尖峰 08:00' },
-  { name: 'longfu_1900', place: 'longfu', back: 6, side: 0, height: 2.2, ahead: 60, lookY: 6, turn: 0, fov: 60, hours: 19, weather: 'clear', note: '艋舺龍福寺 19:00' },
+  { name: 'longfu_1900', place: 'longfu', back: 6, side: 0, height: 2.4, ahead: 40, lookY: 6.5, turn: 0, fov: 62, hours: 19, weather: 'clear', note: '艋舺龍福寺 19:00' },
   { name: 'zhonghua_overview_2100', place: 'zhonghua', back: 30, side: 6, height: 22, ahead: 120, lookY: 3, turn: 0, fov: 55, hours: 21.2, weather: 'afterRain', note: '中華路俯瞰 21:00' },
   { name: 'scooter_ride_2100', place: 'ximending', back: 0, side: 0, height: 0, ahead: 0, lookY: 0, turn: 0, fov: 62, hours: 21, weather: 'afterRain', note: '騎乘鏡頭', spawnScooter: true },
   { name: 'nightmarket_2030', place: 'nightmarket', back: 12, side: 0, height: 2.4, ahead: 30, lookY: 2.5, turn: 0, fov: 60, hours: 20.5, weather: 'clear', note: '廣華夜市 20:30' },

@@ -1,27 +1,27 @@
 [
  {
-  "name": "arcade_xining_2100",
-  "file": "reports/shots/arcade_xining_2100.png",
-  "ms": 15855,
+  "name": "longfu_1900",
+  "file": "reports/shots/longfu_1900.png",
+  "ms": 19280,
   "errors": [],
   "telemetry": {
-   "tick": 49,
-   "fps": 0.6,
-   "frameMs": 9.2,
-   "simMs": 1.7,
-   "drawCalls": 116,
-   "triangles": 1350285,
-   "heapMB": 167,
+   "tick": 44,
+   "fps": 0.4,
+   "frameMs": 306.4,
+   "simMs": 2.1,
+   "drawCalls": 209,
+   "triangles": 1177362,
+   "heapMB": 157,
    "errors": 0,
-   "chunksLoaded": 9,
+   "chunksLoaded": 5,
    "renderer": "webgl",
-   "time": 21.01,
-   "weather": "afterRain",
+   "time": 19.01,
+   "weather": "clear",
    "player": {
-    "x": 299.78,
-    "y": 0.99,
-    "z": 98.83,
-    "heading": -3.04,
+    "x": -415.66,
+    "y": 0.86,
+    "z": 338.88,
+    "heading": 3.14,
     "speedKmh": 0,
     "mode": "foot",
     "vehicle": null,
@@ -35,48 +35,7 @@
    },
    "counts": {
     "vehicles": 0,
-    "peds": 89,
-    "police": 0
-   }
-  }
- },
- {
-  "name": "arcade_kangding_2100",
-  "file": "reports/shots/arcade_kangding_2100.png",
-  "ms": 14489,
-  "errors": [],
-  "telemetry": {
-   "tick": 54,
-   "fps": 0.8,
-   "frameMs": 8,
-   "simMs": 1.6,
-   "drawCalls": 131,
-   "triangles": 913368,
-   "heapMB": 167,
-   "errors": 0,
-   "chunksLoaded": 8,
-   "renderer": "webgl",
-   "time": 21.02,
-   "weather": "afterRain",
-   "player": {
-    "x": -174.03,
-    "y": 0.99,
-    "z": -177.3,
-    "heading": 2.99,
-    "speedKmh": 0,
-    "mode": "foot",
-    "vehicle": null,
-    "grounded": true,
-    "lean": 0,
-    "character": "kai"
-   },
-   "wanted": {
-    "heat": 0,
-    "level": 0
-   },
-   "counts": {
-    "vehicles": 0,
-    "peds": 83,
+    "peds": 181,
     "police": 0
    }
   }

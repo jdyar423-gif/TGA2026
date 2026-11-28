@@ -518,7 +518,14 @@ export function buildPlaces(net: RoadNetwork, buildings: Building[], zones: Zone
   const emei = mid(segByName(/^峨眉街$/)); if (emei) add('ximending', emei.x, emei.z, Math.atan2(emei.tx, emei.tz), '西門町徒步區', 'Ximending Pedestrian Zone');
   const wu = mid(segByName(/^武昌街二段$/)); if (wu) add('wuchang', wu.x, wu.z, Math.atan2(wu.tx, wu.tz), '武昌街二段', 'Wuchang St Sec 2');
   const oct = buildings.find((b) => b.landmark === 'octagon'); if (oct) { const c = centroid(oct.poly); add('octagon', c[0] + 18, c[1] + 10, -2.4, '八角紅樓', 'The Octagon Hall'); }
-  const lf = buildings.find((b) => b.landmark === 'longfu'); if (lf) { const c = centroid(lf.poly); add('longfu', c[0], c[1] - 55, 0, '艋舺龍福寺', 'Longfu Temple'); }
+  const lf = buildings.find((b) => b.landmark === 'longfu');
+  if (lf) {
+    const c = centroid(lf.poly);
+    // southern-most extent of the whole temple cluster (front hall, gate), then stand in the plaza across the street
+    let bb = -Infinity;
+    for (const b of buildings) if (b.style === 'temple') { const cc = centroid(b.poly); if (Math.hypot(cc[0] - c[0], cc[1] - c[1]) < 70) for (const p of b.poly) bb = Math.max(bb, p[1]); }
+    add('longfu', c[0], bb + 30, Math.PI, '艋舺龍福寺', 'Longfu Temple');
+  }
   const nm = zones.find((z) => z.kind === 'nightmarket' && /華西/.test(z.name)) ?? zones.find((z) => z.kind === 'nightmarket');
   if (nm) { const c = centroid(nm.poly); add('nightmarket', c[0], c[1], 0, '廣華夜市', 'Guanghua Night Market'); }
   const rb = zones.find((z) => z.kind === 'redbrick'); if (rb) { const c = centroid(rb.poly); add('redbrick', c[0], c[1], 0, '紅磚寮老街', 'Red Brick Row'); }

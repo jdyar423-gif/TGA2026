@@ -195,7 +195,9 @@ export class WorldRenderer {
         sc.set(s, s, s);
         if (kind === 'lantern_string') sc.set(Math.max(0.6, Math.min(2.5, (p.v ?? 8) / 9)), 1, 1);
         m4.compose(pos, q, sc); e.mesh.setMatrixAt(i, m4);
-        if (kind === 'scooter_parked') col.setHex(WorldRenderer.SCOOTER_COLORS[(p.v ?? 0) % 16]).convertSRGBToLinear(); else col.setRGB(1, 1, 1);
+        if (kind === 'scooter_parked') col.setHex(WorldRenderer.SCOOTER_COLORS[(p.v ?? 0) % 16]).convertSRGBToLinear();
+        else if (kind === 'stall') col.setHex([0xd8382c, 0xf2c230, 0x2f6fb8, 0xe8e2d4, 0x2f8a5a, 0xf08a2c][(p.v ?? 0) % 6]).convertSRGBToLinear();
+        else col.setRGB(1, 1, 1);
         e.mesh.setColorAt(i, col);
       });
       e.mesh.count = e.list.length;

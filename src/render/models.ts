@@ -163,8 +163,8 @@ export function stallGeometry(): THREE.BufferGeometry {
   return merge([
     box(2.2, 0.9, 1.1, 0, 0.45, 0, { color: 0xb8b8b2 }), box(2.3, 0.05, 1.3, 0, 2.3, 0.1, { color: 0xffffff }),
     cyl(0.03, 2.3, -1.05, 1.15, 0.6, 'y', { color: METAL }, 5), cyl(0.03, 2.3, 1.05, 1.15, 0.6, 'y', { color: METAL }, 5),
-    box(2.0, 0.42, 0.04, 0, 2.05, 0.72, { color: 0xffffff, emis: 0.85 }), box(0.5, 0.25, 0.4, -0.6, 1.02, 0, { color: 0x9a9a9a }),
-    box(1.6, 0.04, 0.8, 0, 2.2, 0.05, { color: 0xfff4d8, emis: 1 }),
+    box(2.0, 0.42, 0.04, 0, 2.05, 0.72, { color: 0xffffff, emis: 0.22 }), box(0.5, 0.25, 0.4, -0.6, 1.02, 0, { color: 0x9a9a9a }),
+    box(0.1, 0.1, 0.1, -0.6, 2.15, 0.3, { color: 0xffd9a0, emis: 0.9 }), box(0.1, 0.1, 0.1, 0.6, 2.15, 0.3, { color: 0xffd9a0, emis: 0.9 }),
   ]);
 }
 

@@ -7,7 +7,7 @@ import { buildRoads } from './roads';
 import { buildBuildings, makeRaster, rasterPoly, R_ROAD, R_OPEN, SegIndex } from './buildings';
 import { buildZones, buildPois, buildProps, buildSigns, buildGround, buildPlaces } from './dressing';
 import { wayRing } from './sources';
-import { offsetPolyline, centroid } from '../../src/core/geom';
+import { offsetPolyline, centroid, convexHull } from '../../src/core/geom';
 import type { P2 } from '../../src/core/geom';
 import type { ChunkData, WorldManifest } from '../../src/sim/world/types';
 import { chunkId } from '../../src/sim/world/types';
@@ -48,9 +48,16 @@ async function main(): Promise<void> {
     const t = w.tags;
     const open = t.leisure === 'park' || t.leisure === 'playground' || t.leisure === 'pitch' || t.landuse === 'grass' || t.landuse === 'construction' || t.landuse === 'railway'
       || t.amenity === 'parking' || t.amenity === 'school' || t.natural === 'water' || t.waterway === 'riverbank' || (t.highway === 'pedestrian' && t.area === 'yes') || t.place === 'square'
-      || t.amenity === 'place_of_worship' || t.landuse === 'religious';
+      || t.amenity === 'place_of_worship' || t.landuse === 'religious' || t.building === 'temple' || t.building === 'shrine';
     if (!open) continue;
-    const ring = wayRing(osm, w); if (ring) rasterPoly(raster, ring, R_OPEN);
+    const ring = wayRing(osm, w); if (!ring) continue;
+    rasterPoly(raster, ring, R_OPEN);
+    // temples get a forecourt (廟埕): keep infill well away so the facade faces an open square
+    if ((t.amenity === 'place_of_worship' || t.building === 'temple' || t.building === 'shrine') && !/christian/.test(t.religion ?? '')) {
+      const pts: P2[] = [];
+      for (const [x, z] of ring) for (let k = 0; k < 12; k++) { const a = (k / 12) * Math.PI * 2; pts.push([x + Math.cos(a) * 22, z + Math.sin(a) * 22]); }
+      rasterPoly(raster, convexHull(pts), R_OPEN);
+    }
   }
   // river side (west of 環河南路) stays open
   const segIndex = new SegIndex(net.segments);
