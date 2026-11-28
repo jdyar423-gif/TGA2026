@@ -62,7 +62,7 @@ export class Clock {
     const w = this.weather;
     // wetness follows rain; dries ~ 0.3 per 20 game minutes after rain stops
     if (w.rain > 0.05) w.wetness = Math.min(1, w.wetness + gameMinutes * 0.05 * (0.5 + w.rain));
-    else w.wetness = Math.max(0, w.wetness - gameMinutes * 0.035);
+    else w.wetness = Math.max(0, w.wetness - gameMinutes * 0.04);
     if (w.kind === 'afterRain' && w.wetness < 0.2) w.kind = 'cloudy';
     if (!this.weatherLocked) {
       w.nextChange -= gameMinutes;

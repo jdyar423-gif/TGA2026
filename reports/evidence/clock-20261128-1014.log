@@ -1,0 +1,29 @@
+
+ RUN  v5.1.1 /home/user
+
+stdout | tests/sim/clock.test.ts > clock > M1-CLK-001: default timeScale 60 — one game day is 24 real minutes
+[clk001] 1 real minute = 60.00 game minutes; game day = 24.0 real minutes
+
+stdout | tests/sim/clock.test.ts > weather > M1-CLK-004: weather moves between clear/cloudy/rain/storm, with afternoon thunderstorms more likely
+[clk004] kinds=afterRain,clear,cloudy,rain,storm storms/hour 14–17h=2.33 other=0.14
+
+stdout | tests/sim/clock.test.ts > weather > M1-CLK-006: heavy rain cuts grip below 0.8 and thins the crowds
+[clk006] wetGrip(1)=0.68 pedestrian density 20:00 dry=11.07 rain0.8=6.09 (police tactics: see [wnt012])
+
+stdout | tests/sim/clock.test.ts > weather > M1-CLK-007: storms flash lightning and emit thunder
+[clk007] 2 real minutes of storm: thunder events=13 max lightning=0.95
+
+stdout | tests/sim/clock.test.ts > weather > M1-CLK-008: after the rain stops the road dries below 0.3 within 20 game minutes
+[clk008] wetness 1.0 → <0.3 after 17.5 game minutes
+
+ ✓ tests/sim/clock.test.ts > clock > M1-CLK-001: default timeScale 60 — one game day is 24 real minutes 5ms
+ ✓ tests/sim/clock.test.ts > weather > M1-CLK-004: weather moves between clear/cloudy/rain/storm, with afternoon thunderstorms more likely 84ms
+ ✓ tests/sim/clock.test.ts > weather > M1-CLK-006: heavy rain cuts grip below 0.8 and thins the crowds 1ms
+ ✓ tests/sim/clock.test.ts > weather > M1-CLK-007: storms flash lightning and emit thunder 5ms
+ ✓ tests/sim/clock.test.ts > weather > M1-CLK-008: after the rain stops the road dries below 0.3 within 20 game minutes 1ms
+
+ Test Files  1 passed (1)
+      Tests  5 passed (5)
+   Start at  10:14:23
+   Duration  313ms (tests 52%, transform 37%, import 8%, worker 3%)
+

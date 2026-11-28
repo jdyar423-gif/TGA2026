@@ -1187,8 +1187,8 @@
    "setTimeScale 預設 60；24 真實分鐘一天"
   ],
   "verify": "sim:clock",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/clock.test.ts 'M1-CLK-001…' ✓; reports/evidence/clock-20261128-1014.log: [clk001] 1 real minute = 60.00 game minutes; game day = 24.0 real minutes"
  },
  {
   "id": "M1-CLK-002",
@@ -1224,8 +1224,8 @@
    "夏季 14:00–17:00 雷雨機率較高"
   ],
   "verify": "sim:weather",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/clock.test.ts 'M1-CLK-004…' ✓; reports/evidence/clock-20261128-1014.log: [clk004] kinds=afterRain,clear,cloudy,rain,storm storms/hour 14–17h=2.33 other=0.14"
  },
  {
   "id": "M1-CLK-005",
@@ -1248,8 +1248,8 @@
    "rain > 0.5 時抓地係數 < 0.8、行人密度下降、警方改變戰術"
   ],
   "verify": "sim:weather_effects",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/clock.test.ts 'M1-CLK-006…' ✓ (reports/evidence/clock-20261128-1014.log: [clk006] wetGrip(1)=0.68, pedestrian density 11.07→6.09) + tests/sim/wanted.test.ts M1-WNT-012 (reports/evidence/veh-traffic-wanted-20261128-1012.log: storm vmax 17.8 vs 20.9, no police scooters)"
  },
  {
   "id": "M1-CLK-007",
@@ -1260,8 +1260,8 @@
    "雷雨時有閃電照亮天空與 thunder 事件"
   ],
   "verify": "sim:weather",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/clock.test.ts 'M1-CLK-007…' ✓; reports/evidence/clock-20261128-1014.log: [clk007] thunder events=13 max lightning=0.95 (sky flash driven by lightning in env.update)"
  },
  {
   "id": "M1-CLK-008",
@@ -1272,8 +1272,8 @@
    "雨停後濕度在 20 遊戲分鐘內下降到 0.3 以下"
   ],
   "verify": "sim:weather",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/clock.test.ts 'M1-CLK-008…' ✓; reports/evidence/clock-20261128-1014.log: [clk008] wetness 1.0 → <0.3 after 17.5 game minutes"
  },
  {
   "id": "M1-WNT-001",
