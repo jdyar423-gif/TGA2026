@@ -1,3 +1,5 @@
+import { MissionBot } from './bot';
+import { neutralInput } from '../sim/input';
 // window.__game — stable debug API (docs/DEBUG_API.md). Tests, bots and evaluators depend on it.
 import type { Game } from '../Game';
 import type { InputFrame } from '../sim/input';
@@ -82,6 +84,15 @@ export function installDebugApi(game: Game, version: string): Record<string, unk
       };
     },
     errors: () => game.errors.slice(),
+    bot: {
+      /** Let the playtest bot play a main mission (walks to the marker, rides with the GPS autopilot). */
+      mission: (id: string) => {
+        const bot = new MissionBot(game.sim);
+        game.inputOverride = () => (game.sim.missions.active ? bot.input() : game.sim.missions.completed.has(id) ? neutralInput() : bot.toStart(id));
+        return true;
+      },
+      stop: () => { game.inputOverride = null; },
+    },
     missions: {
       list: () => game.sim.missions.defs.map((d) => ({ id: d.id, done: game.sim.missions.completed.has(d.id), available: game.sim.missions.available().some((a) => a.id === d.id) })),
       start: (id: string) => game.sim.missions.start(id),

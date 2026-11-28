@@ -10,6 +10,7 @@ import { DT } from './core/math';
 import * as THREE from 'three/webgpu';
 import { AudioBridge } from './AudioBridge';
 import { RACE_TRACKS } from './sim/activities/Race';
+import type { InputFrame } from './sim/input';
 import type { SaveSummaryView, Settings } from './ui/types';
 import { Autosaver, SaveSlot, SAVE_EPOCH, browserStorage, loadSim, migrate, serializeSim, summarizeSave, type SaveData } from './sim/save/Save';
 import { distPointPolyline } from './core/geom';
@@ -154,9 +155,12 @@ export class Game {
     this.renderNow(1);
   }
 
+  /** Debug/bot input source: when set, replaces device input for every sim tick (src/debug/bot.ts). */
+  inputOverride: (() => InputFrame) | null = null;
+
   private tickOnce(): void {
     const lookYaw = this.gfx ? this.gfx.rig.yaw : this.sim.player.heading;
-    const inp = this.input.sample(DT, lookYaw);
+    const inp = this.inputOverride ? this.inputOverride() : this.input.sample(DT, lookYaw);
     this.sim.step(inp);
     // before the tick's events are consumed: a mission / delivery completion writes the slot (+ 'toast.autosaved')
     if (!this.autosave.afterStep(this.sim) && this.autosave.lastError) { this.errors.push(`autosave failed: ${this.autosave.lastError}`); this.autosave.lastError = null; }

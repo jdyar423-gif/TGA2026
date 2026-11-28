@@ -1,0 +1,75 @@
+// Playtest bot: produces ordinary InputFrames (walk to markers, ride with the GPS autopilot, switch characters,
+// evade police through alleys). Used by sim tests, e2e bots in the production build and playtest automation.
+// It never teleports or edits game state — everything goes through the same input path as a player.
+import type { Sim } from '../sim/Sim';
+import { neutralInput, type InputFrame } from '../sim/input';
+import { Autopilot } from '../sim/nav/Autopilot';
+
+export class MissionBot {
+  readonly ap: Autopilot;
+  private lastTarget = '';
+  private sw = false;
+  private evadeT = 0;
+  readonly log: string[] = [];
+
+  constructor(private sim: Sim) { this.ap = new Autopilot(sim); }
+
+  /** Walk into a mission's start marker (on foot) and stop there. */
+  toStart(id: string): InputFrame {
+    const sim = this.sim, def = sim.missions.defs.find((d) => d.id === id);
+    if (!def || sim.missions.active) return neutralInput();
+    const [sx, sz] = sim.missions.startPos(def);
+    const pos = sim.player.pos;
+    return Math.hypot(pos.x - sx, pos.z - sz) > 2 ? this.ap.walk(sx, sz, false) : { ...neutralInput(), interact: (sim.tick & 7) < 4 };
+  }
+
+  input(): InputFrame {
+    const sim = this.sim, m = sim.missions, o = m.objective();
+    const p = sim.player;
+    if (!o) return neutralInput();
+    if (o.key === 'mis.temple.obj.switch') { this.sw = !this.sw; return { ...neutralInput(), switchChar: this.sw }; }
+    const onFoot = p.mode === 'foot';
+    if (o.key.endsWith('obj.ride') || o.key.endsWith('obj.car')) {
+      if (!o.target) return neutralInput();
+      const pos = p.pos; const d = Math.hypot(o.target[0] - pos.x, o.target[1] - pos.z);
+      if (d > 2.6) return this.ap.walk(o.target[0], o.target[1]);
+      return { ...neutralInput(), interact: (sim.tick & 7) < 4 };
+    }
+    if (onFoot) {
+      // re-mount the nearest own vehicle
+      const v = sim.nearestVehicle(p.pos.x, p.pos.z, 30);
+      if (v) { const q = v.position(); if (Math.hypot(q.x - p.pos.x, q.z - p.pos.z) > 2.6) return this.ap.walk(q.x, q.z); return { ...neutralInput(), interact: (sim.tick & 7) < 4 }; }
+      return neutralInput();
+    }
+    // evade like a local: duck into alleys away from the police (cars can't follow), break line of sight, lie low
+    if (sim.wanted.level > 0) {
+      this.evadeT -= 1 / 60;
+      if (this.evadeT <= 0 || this.ap.distToGoal() < 12) {
+        const pos = p.pos;
+        const cops = sim.wanted.police.filter((a) => !a.dead);
+        let ax = 0, az = 0; for (const c of cops) { ax += c.x - pos.x; az += c.z - pos.z; }
+        const away = cops.length ? Math.atan2(-ax, -az) : p.vehicle!.heading();
+        let best: [number, number] | null = null, score = -Infinity;
+        for (const sg of sim.world.roads.segments) {
+          if (sg.cls !== 'alley' || sg.len < 30) continue;
+          const mpt = sg.pts[Math.floor(sg.pts.length / 2)];
+          const d = Math.hypot(mpt[0] - pos.x, mpt[1] - pos.z);
+          if (d < 90 || d > 420) continue;
+          let da = Math.abs(Math.atan2(mpt[0] - pos.x, mpt[1] - pos.z) - away); if (da > Math.PI) da = 2 * Math.PI - da;
+          if (da > 1.6) continue;
+          const copD = cops.length ? Math.min(...cops.map((c) => Math.hypot(c.x - mpt[0], c.z - mpt[1]))) : 300;
+          const sc = copD - da * 60 - Math.abs(d - 220) * 0.3;
+          if (sc > score) { score = sc; best = [mpt[0], mpt[1]]; }
+        }
+        if (!best) { const b = sim.world.manifest.bounds; best = [Math.min(b.maxX - 60, Math.max(b.minX + 60, pos.x + Math.sin(away) * 300)), Math.min(b.maxZ - 60, Math.max(b.minZ + 60, pos.z + Math.cos(away) * 300))]; }
+        this.ap.goTo(best[0], best[1], { obeySignals: false, maxSpeed: 13, arriveR: 10 });
+        this.evadeT = 14; this.lastTarget = '';
+      }
+      return this.ap.drive();
+    }
+    if (!o.target) return { ...neutralInput(), brake: 1 };
+    const key = `${o.key}:${o.target[0].toFixed(0)},${o.target[1].toFixed(0)}`;
+    if (key !== this.lastTarget) { this.ap.goTo(o.target[0], o.target[1], { arriveR: 4 }); this.lastTarget = key; this.log.push(o.key); }
+    return this.ap.drive();
+  }
+}
