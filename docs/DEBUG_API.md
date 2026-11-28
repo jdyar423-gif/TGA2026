@@ -15,6 +15,7 @@
 | `quality=low\|medium\|high` | 畫質預設 |
 | `lang=zh-TW\|en` | 介面語言 |
 | `skipIntro=1` | 跳過標題畫面，直接進遊戲 |
+| `ui=0` | 不掛載 DOM UI（HUD、手機、選單）；純世界畫面截圖用 |
 | `norender=1` | 不渲染（機器人加速用；sim、UI、音訊照跑） |
 | `bench=1` | 效能量測模式：飛越腳本後輸出 JSON 報告（`__game.benchReport`） |
 | `char=kai\|yun` | 起始主角 |
@@ -79,6 +80,23 @@ __game.wanted.set(level: 0|1|2|3): void
 __game.wanted.clear(): void
 __game.save(): SaveData        // 也寫入 localStorage 'taipeirush.save.0'
 __game.load(data?: SaveData): void
+```
+
+## UI（`window.__ui`）
+
+實作：`src/ui/UIRoot.ts`。`__game.ready` 為真時 UI 已掛載（同一個 task 內）。
+
+```ts
+__ui.press(key: 'phone'|'pause'|'map'|'radio'|'back'): void   // 等同按下對應動作鍵（__game.input.press 也會轉送到這裡）
+__ui.show(screen: 'title'|'hud'|'pause'|'settings'|'credits'): void
+__ui.select(act: string): boolean      // 觸發選單項目／設定控制項的 data-act，例如 'settings'、'resume'、'tab-audio'、'key-horn'
+__ui.app(id: 'map'|'messages'|'bbs'|'burp'): void   // 打開手機到指定 app
+__ui.state(): { screen; phone: { open; app }; tab; capture; lang; toasts: string[] }
+__ui.settings(): Settings              // 目前設定（localStorage 'taipeirush.settings.v1'）
+__ui.mock(patch: Partial<UIView> | null): void   // 除錯：把資料疊在遊戲的 UIView 上（尚未實作的系統也能預覽、測版面）
+__ui.view(): UIView | null             // 最後一幀實際渲染的 view
+__ui.perf(): { frames; avgMs; maxMs }  // 最近 120 幀 UI update 耗時
+__ui.bench(n?: number): { n; avgMs }   // 用最後一幀的 view 連跑 n 次 update（含小地圖完整重繪），量穩態成本
 ```
 
 ## 遙測

@@ -9,6 +9,7 @@ import { BOOKMARKS, resolveBookmark, resolveArcade } from './render/bookmarks';
 import { DT } from './core/math';
 import * as THREE from 'three/webgpu';
 import { AudioBridge } from './AudioBridge';
+import type { Settings } from './ui/types';
 
 export interface GameOptions {
   seed: number; renderer: 'auto' | 'webgl'; quality: Quality; time: number; weather: WeatherKind; norender: boolean; bookmark: string | null;
@@ -31,25 +32,36 @@ export class Game {
   audio: AudioBridge | null = null;
   onFrame: ((g: Game, dt: number) => void)[] = [];
   onTick: ((g: Game) => void)[] = [];
+  /** Player-set GPS waypoint (phone map), world x,z. */
+  waypoint: [number, number] | null = null;
+  /** Last settings applied by the UI (render/audio systems may read comfort options such as motionBlur). */
+  settings: Settings | null = null;
 
-  constructor(readonly opts: GameOptions, private canvas: HTMLCanvasElement, private onProgress: (msg: string, frac: number) => void) {}
+  /** Progress messages are i18n keys (+ vars); main.ts translates them for the loading screen. */
+  constructor(readonly opts: GameOptions, private canvas: HTMLCanvasElement, private onProgress: (key: string, frac: number, vars?: Record<string, string | number>) => void) {}
+
+  // Save/load hooks used by the UI (src/ui/actions.ts); no-ops until the save system replaces them.
+  newGame(): void {}
+  saveGame(): boolean { return false; }
+  loadGame(): boolean { return false; }
+  hasSave(): boolean { return false; }
 
   async start(): Promise<void> {
-    this.onProgress('載入城市資料…', 0.05);
+    this.onProgress('loading.world', 0.05);
     this.world = await loadWorld(async (p) => { const r = await fetch(`./${p}`); if (!r.ok) throw new Error(`fetch ${p} ${r.status}`); return r.text(); },
-      (d, t) => this.onProgress(`載入街區 ${d}/${t}`, 0.05 + 0.55 * (d / t)));
-    this.onProgress('建立物理世界…', 0.62);
+      (d, t) => this.onProgress('loading.chunks', 0.05 + 0.55 * (d / t), { done: d, total: t }));
+    this.onProgress('loading.physics', 0.62);
     this.sim = await Sim.create({ seed: this.opts.seed, world: this.world, startTime: this.opts.time, weather: this.opts.weather, character: this.opts.character });
     this.input = new InputManager(this.canvas);
     if (!this.opts.norender) {
-      this.onProgress('點亮招牌…', 0.75);
+      this.onProgress('loading.signs', 0.75);
       this.gfx = new GameRenderer(this.canvas, this.opts.quality, this.opts.renderer === 'webgl');
       await this.gfx.init(this.sim);
     }
     if (!this.opts.norender) this.audio = new AudioBridge(this);
     if (this.opts.bookmark) this.applyBookmark(this.opts.bookmark);
     else { this.sim.peds.prewarm(); this.sim.traffic.prewarm(); if (this.gfx) this.gfx.rig.snapBehind(this.sim.player.heading); }
-    this.onProgress('出發！', 1);
+    this.onProgress('loading.go', 1);
     this.last = performance.now();
     this.ready = true;
     const loop = () => { this.frame(); requestAnimationFrame(loop); };

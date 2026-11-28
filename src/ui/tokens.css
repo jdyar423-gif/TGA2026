@@ -1,0 +1,123 @@
+/* =====================================================================
+   TAIPEI RUSH 台北狂飆 — UI design tokens
+   Direction: Taipei MRT wayfinding signage × convenience-store receipt.
+   Authored at 1920×1080. Every size is a multiple of --tr-u, so the game
+   can scale the whole UI by setting ONE variable on the UI root, e.g.
+     #ui-root { --tr-u: calc(100vh / 1080); }   (mockups keep 1px)
+   This file only declares custom properties: no @font-face, no URLs,
+   no selectors other than :root, so it can be imported into the game as is.
+   The game must declare @font-face "Noto Sans TC" itself (subset woff2,
+   ADR-007); the mockups do it in fonts.css.
+   ===================================================================== */
+:root {
+  --tr-u: 1px;
+
+  /* ---------- MRT line colours (real Taipei Metro line colours) ---------- */
+  --tr-line-bl: #0070BD; /* 板南線藍 Bannan line */
+  --tr-line-r:  #E3002C; /* 淡水信義線紅 Tamsui-Xinyi line */
+  --tr-line-g:  #008659; /* 松山新店線綠 Songshan-Xindian line */
+  --tr-line-o:  #F8B61C; /* 中和新蘆線橘 Zhonghe-Xinlu line */
+  --tr-line-br: #C48C31; /* 文湖線棕 Wenhu line */
+  --tr-line-y:  #FFDB00; /* 環狀線黃 Circular line */
+
+  /* text colour that passes WCAG AA on each line colour */
+  --tr-on-bl: #FFFFFF; /* 5.2:1 */
+  --tr-on-r:  #FFFFFF; /* 4.9:1 */
+  --tr-on-g:  #FFFFFF; /* 4.6:1 */
+  --tr-on-o:  #17191D; /* 9.8:1 */
+  --tr-on-br: #17191D; /* 6.0:1 */
+  --tr-on-y:  #17191D; /* 12.9:1 */
+
+  /* deep tints of the line colours, for solid fills that must stay dark */
+  --tr-line-bl-deep: #0B3F66;
+  --tr-line-r-deep:  #6E0A1C;
+  --tr-line-g-deep:  #0B4A35;
+  --tr-line-br-deep: #5E4318;
+
+  /* ---------- semantic roles (always use these in components) ---------- */
+  --tr-kai:       var(--tr-line-bl); /* 阿凱：板南線（西門站 BL） */
+  --tr-yun:       var(--tr-line-g);  /* 小芸：松山新店線（西門站 G） */
+  --tr-danger:    var(--tr-line-r);  /* 通緝、警察、債務、彪哥 */
+  --tr-objective: var(--tr-line-o);  /* GPS 路線、目的地、飽嗝外送 */
+  --tr-action:    var(--tr-line-y);  /* 互動提示、按鍵、焦點、主線標記（＝捷運出口黃） */
+  --tr-side:      var(--tr-line-br); /* 支線、徒步區、鄉民夜市 */
+
+  /* ---------- signage plates (never pure black) ---------- */
+  --tr-plate:      #17191D; /* main HUD plate — 17.6:1 with white */
+  --tr-plate-2:    #22252B; /* inner / raised plate */
+  --tr-plate-3:    #2E323A; /* empty segments, inactive chips */
+  --tr-plate-line: #3D424B; /* hairlines on plates */
+  --tr-ink:        #FFFFFF; /* primary text on plates */
+  --tr-ink-2:      #C9CDD3; /* secondary text on plates — 11.0:1 */
+  --tr-ink-3:      #9198A1; /* tertiary / disabled on plates — 6.0:1 (5.3:1 on plate-2) */
+  --tr-sign-blue:  #1D4F91; /* 台北路名牌藍（街名牌）— 8.1:1 with white */
+
+  /* ---------- receipt (thermal paper) ---------- */
+  --tr-paper:       #F3F0E8;
+  --tr-paper-2:     #E6E1D5; /* shaded rows */
+  --tr-paper-ink:   #1B1B1B; /* 15.1:1 on paper */
+  --tr-paper-ink-2: #5C5850; /* 6.2:1 on paper, 5.4:1 on paper-2 */
+  --tr-paper-rule:  #8A857A; /* dashed separators */
+
+  /* ---------- maps ---------- */
+  --tr-map-land:  #202329;
+  --tr-map-halo:  #202329;
+  --tr-map-label: #E9EBEE;
+  --tr-map-paper-land: #EFEBE3; /* phone map (light) */
+
+  /* ---------- typography ---------- */
+  --tr-font: "Noto Sans TC", sans-serif; /* sole UI face; fallback only guards a failed load */
+  --tr-fw-body: 500;
+  --tr-fw-label: 700;
+  --tr-fw-display: 900;
+  /* type scale (px at 1080p) */
+  --tr-fs-sub:     calc(16 * var(--tr-u)); /* English sublabels, uppercase, tracked */
+  --tr-fs-map:     calc(17 * var(--tr-u)); /* map street labels (700 + halo) */
+  --tr-fs-body-s:  calc(18 * var(--tr-u)); /* minimum body copy */
+  --tr-fs-body:    calc(20 * var(--tr-u));
+  --tr-fs-body-l:  calc(24 * var(--tr-u));
+  --tr-fs-title:   calc(28 * var(--tr-u)); /* minimum for key numerals */
+  --tr-fs-sub-hud: calc(30 * var(--tr-u)); /* subtitles, default size M */
+  --tr-fs-h2:      calc(36 * var(--tr-u));
+  --tr-fs-h1:      calc(48 * var(--tr-u));
+  --tr-fs-display: calc(64 * var(--tr-u));
+  --tr-fs-hero:    calc(96 * var(--tr-u)); /* speed numerals */
+  --tr-lh-tight: 1.1;
+  --tr-lh-body: 1.45;
+  --tr-track-en: 0.06em;  /* English sublabels */
+  --tr-track-zh: 0.02em;  /* CJK display */
+
+  /* ---------- spacing (4-pt grid) & layout ---------- */
+  --tr-sp-1: calc(4 * var(--tr-u));
+  --tr-sp-2: calc(8 * var(--tr-u));
+  --tr-sp-3: calc(12 * var(--tr-u));
+  --tr-sp-4: calc(16 * var(--tr-u));
+  --tr-sp-5: calc(24 * var(--tr-u));
+  --tr-sp-6: calc(32 * var(--tr-u));
+  --tr-sp-7: calc(48 * var(--tr-u));
+  --tr-sp-8: calc(64 * var(--tr-u));
+  --tr-safe-x: calc(48 * var(--tr-u)); /* HUD safe area at 1080p */
+  --tr-safe-y: calc(40 * var(--tr-u));
+  --tr-gutter: calc(24 * var(--tr-u)); /* 12-col grid: col 130 px, gutter 24 px */
+
+  /* ---------- shape ---------- */
+  --tr-r-s: calc(4 * var(--tr-u));   /* chips, keycaps */
+  --tr-r-m: calc(8 * var(--tr-u));   /* plates */
+  --tr-r-l: calc(14 * var(--tr-u));  /* station-number badge */
+  --tr-r-phone: calc(52 * var(--tr-u));
+  --tr-bw: calc(2 * var(--tr-u));
+  --tr-bw-thick: calc(5 * var(--tr-u));
+  --tr-line-stroke: calc(8 * var(--tr-u)); /* MRT-style route lines on maps */
+
+  /* ---------- receipt ornaments (CSS only) ---------- */
+  --tr-dash: repeating-linear-gradient(90deg, var(--tr-paper-rule) 0 calc(7 * var(--tr-u)), transparent calc(7 * var(--tr-u)) calc(12 * var(--tr-u)));
+  --tr-barcode:
+    repeating-linear-gradient(90deg, var(--tr-paper-ink) 0 calc(2 * var(--tr-u)), transparent 0 calc(5 * var(--tr-u)), var(--tr-paper-ink) 0 calc(6 * var(--tr-u)), transparent 0 calc(9 * var(--tr-u)), var(--tr-paper-ink) 0 calc(12 * var(--tr-u)), transparent 0 calc(13 * var(--tr-u)), var(--tr-paper-ink) 0 calc(14 * var(--tr-u)), transparent 0 calc(17 * var(--tr-u))),
+    repeating-linear-gradient(90deg, transparent 0 calc(19 * var(--tr-u)), var(--tr-paper-ink) 0 calc(20 * var(--tr-u)), transparent 0 calc(29 * var(--tr-u)), var(--tr-paper-ink) 0 calc(31 * var(--tr-u)), transparent 0 calc(37 * var(--tr-u)));
+  --tr-zigzag: calc(10 * var(--tr-u)); /* torn receipt edge tooth width */
+
+  /* ---------- motion (UI only; respects 防暈 settings) ---------- */
+  --tr-ease: cubic-bezier(.2, .8, .2, 1);
+  --tr-dur-fast: 120ms;
+  --tr-dur: 220ms;
+}

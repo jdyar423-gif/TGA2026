@@ -1,29 +1,45 @@
-// Entry: parse URL params, load fonts (no network beyond our own origin), boot the Game, expose window.__game.
+// Entry: parse URL params, load fonts (no network beyond our own origin), boot the Game, expose window.__game,
+// then mount the DOM UI (title screen unless ?skipIntro=1; ?ui=0 boots without any UI).
 import { Game, type GameOptions } from './Game';
 import { installDebugApi } from './debug/api';
 import { runBench, showBenchReport } from './debug/bench';
 import type { WeatherKind } from './sim/clock/Clock';
+import type { I18nVars } from './ui/types';
+import { isLang, setLang, t } from './ui/i18n';
+import { loadSettings } from './ui/settings';
+import { UIRoot } from './ui/UIRoot';
+import { buildUIView } from './ui/viewModel';
+import { createUIActions } from './ui/actions';
 
 const VERSION = '0.1.0-m0';
 const q = new URLSearchParams(location.search);
+// persisted settings first: they pick the language of the loading screen and the default quality preset
+const settings = loadSettings();
+const qLang = q.get('lang');
+if (isLang(qLang)) settings.lang = qLang;
+setLang(settings.lang);
+const qQuality = q.get('quality');
+if (qQuality === 'low' || qQuality === 'medium' || qQuality === 'high') settings.quality = qQuality;
 const opts: GameOptions = {
   seed: Number(q.get('seed') ?? 1337) | 0,
   renderer: q.get('renderer') === 'webgl' ? 'webgl' : 'auto',
-  quality: (['low', 'medium', 'high'].includes(q.get('quality') ?? '') ? q.get('quality') : 'medium') as GameOptions['quality'],
+  quality: settings.quality,
   time: q.has('time') ? Number(q.get('time')) : 21,
   weather: (q.get('weather') ?? 'afterRain') as WeatherKind,
   norender: q.get('norender') === '1',
   bookmark: q.get('bookmark'),
   character: q.get('char') === 'yun' ? 'yun' : 'kai',
-  lang: q.get('lang') ?? 'zh-TW',
+  lang: settings.lang,
 };
 
 const loading = document.createElement('div');
 loading.id = 'loading';
-loading.innerHTML = '<div class="ld-title">台北狂飆<span>TAIPEI RUSH</span></div><div class="ld-bar"><i></i></div><div class="ld-msg"></div>';
+loading.innerHTML = '<div class="ld-title"><b></b><span></span></div><div class="ld-bar"><i></i></div><div class="ld-msg"></div>';
+(loading.querySelector('.ld-title b') as HTMLElement).textContent = t('game.title');
+(loading.querySelector('.ld-title span') as HTMLElement).textContent = t('game.wordmark');
 document.body.appendChild(loading);
-const setProgress = (msg: string, f: number) => {
-  (loading.querySelector('.ld-msg') as HTMLElement).textContent = msg;
+const setProgress = (key: string, f: number, vars?: I18nVars) => {
+  (loading.querySelector('.ld-msg') as HTMLElement).textContent = t(key, vars);
   (loading.querySelector('.ld-bar i') as HTMLElement).style.width = `${Math.round(f * 100)}%`;
 };
 
@@ -47,6 +63,9 @@ installDebugApi(game, VERSION);
   try {
     await loadFonts();
     await game.start();
+    if (q.get('ui') !== '0') {
+      try { mountUI(); } catch (e) { console.error('UI failed to mount', e); } // the city stays playable without the UI
+    }
     loading.classList.add('done');
     setTimeout(() => loading.remove(), 600);
     if (q.get('bench') === '1') {
@@ -57,7 +76,17 @@ installDebugApi(game, VERSION);
     }
   } catch (e) {
     game.errors.push(String(e));
-    setProgress(`載入失敗：${String(e)}`, 1);
+    setProgress('loading.failed', 1, { error: String(e) });
     console.error(e);
   }
 })();
+
+/** HUD, phone and menus (src/ui). Mounted right after the world loads (same task as __game.ready), so bots can use
+ *  window.__ui as soon as the game reports ready. */
+function mountUI(): void {
+  const ui = new UIRoot(createUIActions(game), settings, { version: VERSION });
+  const prev = game.input.onAction;
+  game.input.onAction = (a) => { prev?.(a); ui.handleAction(a); };
+  game.onFrame.push((g, dt) => ui.update(buildUIView(g), dt * 1000));
+  ui.show(q.get('skipIntro') === '1' || q.get('bench') === '1' ? 'hud' : 'title');
+}
