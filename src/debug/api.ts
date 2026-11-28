@@ -77,7 +77,7 @@ export function installDebugApi(game: Game, version: string): Record<string, unk
         time: Math.round(s.clock.state.hours * 100) / 100, weather: s.clock.weather.kind,
         player: { x: round(pos.x), y: round(pos.y), z: round(pos.z), heading: round(v ? v.heading() : p.heading), speedKmh: round(Math.abs(v ? v.speed : p.speed) * 3.6), mode: p.mode, vehicle: v ? v.def.kind : null, grounded: v ? v.grounded : p.grounded, lean: v ? round(v.lean) : 0, character: p.active },
         wanted: { heat: 0, level: 0 },
-        counts: { vehicles: s.vehicles.size, peds: s.peds.peds.length, police: 0 },
+        counts: { vehicles: s.vehicles.size + s.traffic.agents.length, peds: s.peds.peds.length, police: 0 },
       };
     },
     errors: () => game.errors.slice(),

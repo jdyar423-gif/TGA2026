@@ -40,6 +40,7 @@ export interface Agent {
   lastConn: number;         // connection we just left (agent still physically in the junction box)
   ghostT: number;           // deadlock breaker: ignore other agents for a moment
   committed: number;        // lane id where we committed to cross on yellow (-1 none)
+  swarmT: number;           // green-light launch wave: tighter, faster following
 }
 
 const tmp = { x: 0, z: 0, h: 0 };
@@ -58,6 +59,7 @@ export class TrafficSystem implements SimSystem {
   private approachRank = new Map<number, number>(); // node -> max rank approach
   private junction = new Map<number, Agent[]>();    // node -> agents on connections there
   private twoBoxes = new Map<string, WaitBox>();    // `${seg}:${node}`
+  private grid = new Map<number, Agent[]>();        // 6 m spatial hash for proximity sensing
   private boxCount = new Map<number, number>();     // lane -> scooters assigned to its box
   cap = 230;
   spawnRadius = 330;
@@ -120,7 +122,7 @@ export class TrafficSystem implements SimSystem {
     const a: Agent = {
       id: this.nextId++, kind, spec, onConn: false, elem: laneId, s, nextConn: -1, v: lane.speed * 0.7, v0: Math.min(spec.vMax, lane.speed * spec.vFactor * rng.range(0.88, 1.12)),
       lat: 0, latT: 0, x: 0, z: 0, h: 0, px: 0, pz: 0, ph: 0, state: 'drive' as const, waitT: 0, reaction: 0, honkT: rng.range(2, 6), two: null, boxSlot: -1, body: null,
-      color: rng.int(0, 15), braking: false, hitT: 0, scripted, greenSeen: false, dead: false, lastConn: -1, ghostT: 0, committed: -1,
+      color: rng.int(0, 15), braking: false, hitT: 0, scripted, greenSeen: false, dead: false, lastConn: -1, ghostT: 0, committed: -1, swarmT: 0,
     };
     if (kind === 'scooter' || kind === 'policeScooter') { a.lat = a.latT = lane.width * 0.5 - 0.55 + rng.range(-0.35, 0.2); }
     a.nextConn = this.chooseNext(laneId, kind);
@@ -240,6 +242,8 @@ export class TrafficSystem implements SimSystem {
         }
       }
     }
+    this.grid.clear();
+    for (const a of this.agents) { if (a.dead) continue; const k = gkey(a.x, a.z); const l = this.grid.get(k); if (l) l.push(a); else this.grid.set(k, [a]); }
     const pv = sim.player.mode === 'vehicle' ? sim.player.vehicle : null;
     for (const a of this.agents) {
       a.px = a.x; a.pz = a.z; a.ph = a.h;
@@ -267,7 +271,10 @@ export class TrafficSystem implements SimSystem {
         }
       }
       a.waitT = a.v < 0.3 ? a.waitT + DT : 0;
-      a.lat += clamp(a.latT - a.lat, -1.6 * DT, 1.6 * DT);
+      // scooters keep to the lane centre inside / just after junctions (edge riding only on straight stretches)
+      let latGoal = a.latT;
+      if (a.kind === 'scooter' && (a.onConn || a.s < this.net.nodes[this.lane(a.elem).from].r + 8 || (a.boxSlot < 0 && this.paths.lane[a.elem].len - a.s < 10 && !this.redAhead(a, sim)))) latGoal = clamp(a.latT, -0.35, 0.35);
+      a.lat += clamp(latGoal - a.lat, -1.6 * DT, 1.6 * DT);
       // element transitions
       let guard = 0;
       while (a.s > this.elemLen(a) && guard++ < 3) {
@@ -337,8 +344,29 @@ export class TrafficSystem implements SimSystem {
       const stop = this.stopPosition(a, sim);
       if (stop !== null) consider(stop - a.s - sp.len / 2, 0);
     }
-    // the player (vehicle or on foot) ahead in our corridor
+    // proximity sensor: anything physically ahead in our corridor (catches cross-lane conflicts in junctions)
     const fx = Math.sin(a.h), fz = Math.cos(a.h);
+    {
+      const look = 7 + a.v * 0.9;
+      const gx = Math.floor(a.x / 6), gz = Math.floor(a.z / 6);
+      for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) {
+        const l = this.grid.get((gx + dx + 2000) * 5000 + (gz + dz + 2000));
+        if (!l) continue;
+        for (const o of l) {
+          if (o === a || o.state === 'hit' && false) continue;
+          const rx = o.x - a.x, rz = o.z - a.z;
+          const ahead = rx * fx + rz * fz;
+          if (ahead <= 0.2 || ahead > look) continue;
+          const side = Math.abs(rx * fz - rz * fx);
+          if (side > sp.halfW + o.spec.halfW + 0.25) continue;
+          // only things moving roughly our way or crossing in front (not oncoming traffic in its own lane)
+          const ofx = Math.sin(o.h), ofz = Math.cos(o.h);
+          const along = o.v * (ofx * fx + ofz * fz);
+          consider(ahead - (sp.len + o.spec.len) / 2 - 0.4, Math.max(0, along));
+        }
+      }
+    }
+    // the player (vehicle or on foot) ahead in our corridor
     const ppos = pv ? pv.position() : sim.player.pos;
     {
       const dx = ppos.x - a.x, dz = ppos.z - a.z;
@@ -357,10 +385,14 @@ export class TrafficSystem implements SimSystem {
     }
     // IDM
     const v = a.v, v0 = a.v0 * (sim.clock.weather.rain > 0.5 ? 0.85 : 1);
-    const sStar = sp.s0 + Math.max(0, v * sp.T + (v * dv) / (2 * Math.sqrt(sp.a * sp.b)));
+    // launch wave: scooters leaving the 停等區 follow tighter and accelerate harder for a few seconds
+    const swarm = a.swarmT > 0;
+    if (swarm) a.swarmT -= DT;
+    const T = swarm ? 0.35 : sp.T, s0 = swarm ? 0.45 : sp.s0, A = swarm ? 3.6 : sp.a;
+    const sStar = s0 + Math.max(0, v * T + (v * dv) / (2 * Math.sqrt(A * sp.b)));
     const free = 1 - Math.pow(v / Math.max(0.1, v0), 4);
     const inter = gap < 1e8 ? Math.pow(sStar / Math.max(0.1, gap), 2) : 0;
-    return clamp(sp.a * (free - inter), -9, sp.a);
+    return clamp(A * (free - inter), -9, A);
   }
 
   /** Where the agent must stop on its lane, or null to proceed. Handles red/yellow, scooter boxes and yields. */
@@ -376,7 +408,7 @@ export class TrafficSystem implements SimSystem {
       const dist = stopAt - a.s;
       if (light === GREEN) {
         // launch: scooters in the box react fast, cars behind slower (機車潮先走)
-        if (!a.greenSeen && a.v < 0.6 && dist < 14) a.reaction = scoot ? this.sim.rng.range(0.12, 0.4) : this.sim.rng.range(0.6, 1.1);
+        if (!a.greenSeen && a.v < 0.6 && dist < 14) { a.reaction = scoot ? this.sim.rng.range(0.1, 0.3) : this.sim.rng.range(0.6, 1.1); if (scoot) a.swarmT = 3.5; }
         a.greenSeen = true;
         if (a.boxSlot >= 0) { this.boxCount.set(a.elem, Math.max(0, (this.boxCount.get(a.elem) ?? 1) - 1)); a.boxSlot = -1; }
         return this.junctionBlocked(a, node.id) ? stopAt : null;
@@ -408,6 +440,12 @@ export class TrafficSystem implements SimSystem {
     if (this.yieldS[a.elem] >= 0) {
       const dist = this.yieldS[a.elem] - a.s;
       if (dist < 25 && (this.mustYield(a, node.id) || this.junctionBlocked(a, node.id))) return this.yieldS[a.elem];
+      return null;
+    }
+    // internal links / green lights without a line: still never enter an occupied conflicting junction
+    if (node.degree >= 3) {
+      const hold = Math.max(0.3, this.paths.lane[a.elem].len - (node.r + 1));
+      if (hold - a.s < 12 && hold - a.s > -0.5 && this.junctionBlocked(a, node.id)) return hold;
     }
     return null;
   }
@@ -442,7 +480,13 @@ export class TrafficSystem implements SimSystem {
       if (o === a) continue;
       const oc = this.conn(o.onConn ? o.elem : o.lastConn);
       const oSeg = this.lane(oc.from).seg;
-      if (oSeg === myFromSeg) continue; // same approach: just follow
+      if (oSeg === myFromSeg) {
+        // same approach: lanes run side by side, unless a scooter is riding off-centre next to us
+        const sameLane = oc.from === mine.from;
+        const offCentre = (o.kind === 'scooter' && Math.abs(o.lat) > 0.5) || (a.kind === 'scooter' && Math.abs(a.lat) > 0.5);
+        if (sameLane || !offCentre) continue;
+        return a.waitT < 9;
+      }
       if (mine.turn === 'R' && oc.turn === 'R') continue;
       if (mine.turn === 'S' && oc.turn === 'S' && mine.group === oc.group) continue; // opposing straight on the same green
       if (oc.turn === 'S' && mine.turn === 'R' && mine.group === oc.group) continue;
@@ -530,3 +574,4 @@ export class TrafficSystem implements SimSystem {
 }
 
 const tmp2 = { x: 0, z: 0, h: 0 };
+function gkey(x: number, z: number): number { return (Math.floor(x / 6) + 2000) * 5000 + (Math.floor(z / 6) + 2000); }

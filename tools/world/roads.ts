@@ -279,6 +279,27 @@ export function buildRoads(osm: OsmData, bounds: { minX: number; minZ: number; m
       }
     }
   }
+  // lanes left without any exit (lane drops at T-junctions) merge into the straightest available exit lane
+  for (const n of nodes) {
+    const ins = lanesInto.get(n.id) ?? [], outs = lanesOutOf.get(n.id) ?? [];
+    if (!outs.length) continue;
+    for (const a of ins) {
+      if (a.out.length) continue;
+      const hA = laneHeadEnd(a);
+      let best: Lane | null = null, bd = Infinity;
+      for (const b of outs) {
+        if (b.seg === a.seg && n.degree > 1) continue;
+        const d = Math.abs(wrapAngle(laneHeadStart(b) - hA)) * 10 + Math.hypot(b.pts[0][0] - a.pts[a.pts.length - 1][0], b.pts[0][1] - a.pts[a.pts.length - 1][1]);
+        if (d < bd) { bd = d; best = b; }
+      }
+      if (!best) continue;
+      const dh = wrapAngle(laneHeadStart(best) - hA);
+      const turn: LaneConnection['turn'] = best.seg === a.seg ? 'U' : Math.abs(dh) < 0.6 ? 'S' : dh < 0 ? 'R' : 'L';
+      const pts = connectorCurve(a.pts[a.pts.length - 1], hA, best.pts[0], laneHeadStart(best));
+      const c: LaneConnection = { id: connections.length, from: a.id, to: best.id, node: n.id, turn, pts, group: axisOf.get(`${a.seg}:${n.id}`) ?? 0, len: round(polylineLength(pts)) };
+      connections.push(c); a.out.push(c.id);
+    }
+  }
   report.connections = connections.length;
 
   // 7. wait boxes

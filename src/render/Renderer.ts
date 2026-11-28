@@ -11,6 +11,7 @@ import { VehicleRenderer } from './vehicles';
 import { CameraRig } from './cameras';
 import { bakeLightmap } from './lightmap';
 import { CrowdRenderer } from './crowd';
+import { TrafficRenderer } from './traffic';
 import { updatePixK } from './materials/aa';
 
 export type Quality = 'low' | 'medium' | 'high';
@@ -23,6 +24,7 @@ export class GameRenderer {
   world!: WorldRenderer;
   vehicles!: VehicleRenderer;
   crowd!: CrowdRenderer;
+  traffic!: TrafficRenderer;
   rig: CameraRig;
   backend: 'webgpu' | 'webgl' = 'webgl';
   private bloomNode!: ReturnType<typeof bloom>;
@@ -54,6 +56,8 @@ export class GameRenderer {
     this.scene.add(this.vehicles.root);
     this.crowd = new CrowdRenderer(this.world.uNight, lm.texture, lm.rect);
     this.scene.add(this.crowd.root);
+    this.traffic = new TrafficRenderer(this.world.modelMat);
+    this.scene.add(this.traffic.root);
     const sun = this.env.sun;
     sun.castShadow = this.quality !== 'low';
     sun.shadow.mapSize.set(this.quality === 'high' ? 4096 : 2048, this.quality === 'high' ? 4096 : 2048);
@@ -107,6 +111,7 @@ export class GameRenderer {
     this.world.update(this.rig.camera, focus, night, Math.max(w.wetness, w.rain));
     this.vehicles.update(sim, alpha, night);
     this.crowd.update(sim, alpha, this.rig.camera);
+    this.traffic.update(sim, alpha, this.rig.camera);
     this.bloomNode.strength.value = 0.25 + night * 0.4;
     this.renderer.toneMappingExposure = 1.0 - night * 0.12;
     if (render) {
