@@ -9,6 +9,7 @@ import { BOOKMARKS, resolveBookmark, resolveArcade } from './render/bookmarks';
 import { DT } from './core/math';
 import * as THREE from 'three/webgpu';
 import { AudioBridge } from './AudioBridge';
+import { RACE_TRACKS } from './sim/activities/Race';
 import type { Settings } from './ui/types';
 
 export interface GameOptions {
@@ -39,6 +40,13 @@ export class Game {
 
   /** Progress messages are i18n keys (+ vars); main.ts translates them for the loading screen. */
   constructor(readonly opts: GameOptions, private canvas: HTMLCanvasElement, private onProgress: (key: string, frac: number, vars?: Record<string, string | number>) => void) {}
+
+  /** Activity hooks used by the UI (src/ui/actions.ts GameUIHooks). */
+  startActivity(kind: 'race' | 'claw' | 'delivery'): void {
+    if (kind === 'claw') this.sim.claw.start();
+    else if (kind === 'race') { const p = this.sim.player.pos; let best: string | null = null, bd = 30; for (const t of RACE_TRACKS) { const [x, z] = this.sim.race.startPos(t); const d = Math.hypot(p.x - x, p.z - z); if (d < bd) { bd = d; best = t.id; } } if (best) this.sim.race.start(best); }
+  }
+  clawInput(cmd: 'left' | 'right' | 'up' | 'down' | 'drop'): void { this.sim.claw.input(cmd); }
 
   // Save/load hooks used by the UI (src/ui/actions.ts); no-ops until the save system replaces them.
   newGame(): void {}

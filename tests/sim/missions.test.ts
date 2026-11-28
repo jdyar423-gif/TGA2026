@@ -44,20 +44,30 @@ class MissionBot {
       if (v) { const q = v.position(); if (Math.hypot(q.x - p.pos.x, q.z - p.pos.z) > 2.6) return this.ap.walk(q.x, q.z); return { ...neutralInput(), interact: (sim.tick & 7) < 4 }; }
       return neutralInput();
     }
-    // evade: drive away from the police, through small streets, until the heat is gone
+    // evade like a local: duck into alleys away from the police (cars can't follow), break line of sight, lie low
     if (sim.wanted.level > 0) {
       this.evadeT -= 1 / 60;
-      if (this.evadeT <= 0 || this.ap.distToGoal() < 25) {
+      if (this.evadeT <= 0 || this.ap.distToGoal() < 12) {
         const pos = p.pos;
         const cops = sim.wanted.police.filter((a) => !a.dead);
         let ax = 0, az = 0; for (const c of cops) { ax += c.x - pos.x; az += c.z - pos.z; }
         const away = cops.length ? Math.atan2(-ax, -az) : p.vehicle!.heading();
-        const r = 380;
-        let gx = pos.x + Math.sin(away) * r, gz = pos.z + Math.cos(away) * r;
-        const b = sim.world.manifest.bounds;
-        gx = Math.min(b.maxX - 60, Math.max(b.minX + 60, gx)); gz = Math.min(b.maxZ - 60, Math.max(b.minZ + 60, gz));
-        this.ap.goTo(gx, gz, { obeySignals: false, maxSpeed: 17, arriveR: 20 });
-        this.evadeT = 12; this.lastTarget = '';
+        const net = sim.world.roads;
+        let best: [number, number] | null = null, score = -Infinity;
+        for (const sg of net.segments) {
+          if (sg.cls !== 'alley' || sg.len < 30) continue;
+          const m = sg.pts[Math.floor(sg.pts.length / 2)];
+          const d = Math.hypot(m[0] - pos.x, m[1] - pos.z);
+          if (d < 90 || d > 420) continue;
+          let da = Math.abs(Math.atan2(m[0] - pos.x, m[1] - pos.z) - away); if (da > Math.PI) da = 2 * Math.PI - da;
+          if (da > 1.6) continue;
+          const copD = cops.length ? Math.min(...cops.map((c) => Math.hypot(c.x - m[0], c.z - m[1]))) : 300;
+          const sc = copD - da * 60 - Math.abs(d - 220) * 0.3;
+          if (sc > score) { score = sc; best = [m[0], m[1]]; }
+        }
+        if (!best) { const b = sim.world.manifest.bounds; best = [Math.min(b.maxX - 60, Math.max(b.minX + 60, pos.x + Math.sin(away) * 300)), Math.min(b.maxZ - 60, Math.max(b.minZ + 60, pos.z + Math.cos(away) * 300))]; }
+        this.ap.goTo(best[0], best[1], { obeySignals: false, maxSpeed: 13, arriveR: 10 });
+        this.evadeT = 14; this.lastTarget = '';
       }
       return this.ap.drive();
     }

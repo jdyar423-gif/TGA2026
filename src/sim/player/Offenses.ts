@@ -43,7 +43,8 @@ export class OffenseSystem implements SimSystem {
         if (ahead > 0 && ahead < 12 && Math.abs(side) < 3 && Math.abs(sp) > 7 && ped.state !== 'flee') { ped.state = 'flee'; ped.timer = 1.5; }
         if (ahead > -halfL && ahead < halfL + 0.45 && Math.abs(side) < halfW + 0.35) {
           const temple = sim.query.inZone(ped.x, ped.z, 'temple');
-          const dodge = temple || sim.rng.chance(Math.max(0, 0.75 - Math.abs(sp) * 0.06));
+          // people step aside for a scooter creeping through a crowd; at speed it's a coin toss, then a tumble
+          const dodge = temple || Math.abs(sp) < 3 || sim.rng.chance(Math.max(0, 0.75 - Math.abs(sp) * 0.06));
           if (dodge) {
             // hop aside
             const s = side >= 0 ? 1 : -1;

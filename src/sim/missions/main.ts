@@ -1,6 +1,7 @@
 // The three main missions (M1-MIS-002..004). Warm, funny, bittersweet; Teen rating; temples shown respectfully.
 import type { MissionDef, MissionCtx } from './Missions';
 import type { PoiKind } from '../world/types';
+import { Gps } from '../nav/Gps';
 
 /** A POI of the given kinds between rMin and rMax from (x,z), nearest to the middle of the band (deterministic). */
 function poiNear(c: MissionCtx, kinds: PoiKind[], x: number, z: number, rMin: number, rMax: number): { x: number; z: number; name: string } {
@@ -71,8 +72,13 @@ export const MAIN_MISSIONS: MissionDef[] = [
         id: 'deliver', objKey: 'mis.lastorder.obj.deliver', checkpoint: true,
         vars: (c) => { const [x, z] = pt(c, 'dropoff'); return { street: streetAt(c, x, z), food: Math.round((c.run.data.food as number) * 100) }; },
         target: (c) => pt(c, 'dropoff'),
-        // generous but tight: ~1.7× straight-line distance at 6 m/s (signals, one-way streets) + 40 s
-        timeLimit: (c) => { const [x, z] = pt(c, 'dropoff'); const p = c.sim.player.pos; return Math.round(Math.hypot(x - p.x, z - p.z) * 1.7 / 6 + 40); },
+        // deadline from the real GPS route (one-way streets): an average of ~4.5 m/s incl. red lights, + 30 s
+        timeLimit: (c) => {
+          const [x, z] = pt(c, 'dropoff'); const p = c.sim.player.pos;
+          const h = c.sim.player.vehicle ? c.sim.player.vehicle.heading() : c.sim.player.heading;
+          const r = new Gps(c.sim.world.roads, c.sim.query).route(p.x, p.z, h, x, z);
+          return Math.round((r ? r.length : Math.hypot(x - p.x, z - p.z) * 1.6) / 4.5 + 30);
+        },
         enter: (c) => { c.run.data.food = 1; c.run.data.called = false; },
         fail: (c) => {
           if (crashedHard(c)) c.run.data.food = Math.max(0, (c.run.data.food as number) - 0.2);
@@ -108,8 +114,11 @@ export const MAIN_MISSIONS: MissionDef[] = [
           else c.run.data.car = c.sim.player.vehicle.id;
           // the passenger waits a block away
           const k = c.place('kunming');
-          const pass = poiNear(c, ['restaurant', 'drinks', 'shop', 'clothes'], p.x, p.z, 110, 260);
-          c.run.data.pass = onRoad(c, pass.x || k.x, pass.z || k.z);
+          // the passenger waits on a main road a few blocks from the crowded market streets
+          const mains = c.sim.world.roads.segments.filter((sg) => (sg.cls === 'primary' || sg.cls === 'secondary') && !sg.pedOnly);
+          let best: [number, number] | null = null, bd = Infinity;
+          for (const sg of mains) { const m = sg.pts[Math.floor(sg.pts.length / 2)]; const d = Math.hypot(m[0] - p.x, m[1] - p.z); if (d > 140 && d < 320 && Math.abs(d - 220) < bd) { bd = Math.abs(d - 220); best = [m[0], m[1]]; } }
+          c.run.data.pass = best ? onRoad(c, best[0], best[1]) : onRoad(c, k.x, k.z);
           c.run.data.safe = onRoad(c, c.place('redbrick').x, c.place('redbrick').z);
           c.say('char.yun', 'mis.nightrun.sub.yun1', 3.6);
         },
@@ -162,7 +171,12 @@ export const MAIN_MISSIONS: MissionDef[] = [
     steps: [
       {
         id: 'arrive', objKey: 'mis.temple.obj.arrive', checkpoint: true,
-        enter: (c) => { c.message('biao', 'char.biao', 'mis.temple.msg.biao1'); c.say('char.kai', 'mis.temple.sub.kai0', 3.4); c.run.data.plaza = onRoad(c, c.place('longfu').x, c.place('longfu').z); },
+        enter: (c) => {
+          c.message('biao', 'char.biao', 'mis.temple.msg.biao1'); c.say('char.kai', 'mis.temple.sub.kai0', 3.4);
+          c.run.data.plaza = onRoad(c, c.place('longfu').x, c.place('longfu').z);
+          const p = c.sim.player.pos;
+          if (c.sim.player.mode !== 'vehicle') c.run.data.bike = c.spawnVehicleNear('scooter', p.x + 3, p.z, c.sim.player.heading);
+        },
         target: (c) => pt(c, 'plaza'),
         check: (c) => { const [x, z] = pt(c, 'plaza'); return c.near(x, z, 12) && c.speed() < 2.5; },
       },
@@ -173,7 +187,11 @@ export const MAIN_MISSIONS: MissionDef[] = [
       },
       {
         id: 'envelope', objKey: 'mis.temple.obj.envelope', checkpoint: true,
-        enter: (c) => { c.say('char.yun', 'mis.temple.sub.yun1', 3.6); const nm = c.place('nightmarket'); c.run.data.env = onRoad(c, nm.x, nm.z); },
+        enter: (c) => {
+          c.say('char.yun', 'mis.temple.sub.yun1', 3.6); const nm = c.place('nightmarket'); c.run.data.env = onRoad(c, nm.x, nm.z);
+          const p = c.sim.player.pos;
+          if (c.sim.player.mode !== 'vehicle') c.run.data.bike2 = c.spawnVehicleNear('scooter', p.x + 3, p.z, c.sim.player.heading);
+        },
         target: (c) => pt(c, 'env'),
         check: (c) => { const [x, z] = pt(c, 'env'); return c.near(x, z, 9) && c.speed() < 2.5; },
       },

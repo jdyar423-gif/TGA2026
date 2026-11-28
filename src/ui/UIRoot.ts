@@ -1,6 +1,7 @@
 // UIRoot: owns the DOM UI layers inside #ui-root (HUD, phone, menus), the settings (persisted, applied through
 // UIActions), toasts, the UI scale (--tr-u = min(vh/1080, vw/1920)) and the keyboard layer for menus.
 // The game calls update(view, dtMs) once per rendered frame; nothing here reads the sim.
+import { ActivityOverlay } from './activity';
 import './tokens.css';
 import './base.css';
 import './hud.css';
@@ -34,6 +35,7 @@ export class UIRoot {
   private view: UIView | null = null;
   private toasts: ToastItem[] = [];
   private fadeEl!: HTMLElement;
+  private activity!: ActivityOverlay;
   private lastFade = 0;
   private toastId = 1;
   private readonly viewToasts = new Set<string>();
@@ -62,7 +64,8 @@ export class UIRoot {
     const catcher = h('div', { class: 'phone-catch' });
     this.fadeEl = h('div', { class: 'tr-fade' });
     this.fadeEl.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:50;';
-    this.root = h('div', { class: 'tr-ui' }, this.hud.el, catcher, this.phone.el, this.menus.el, this.hud.toastBox, this.fadeEl);
+    this.activity = new ActivityOverlay(actions);
+    this.root = h('div', { class: 'tr-ui' }, this.hud.el, this.activity.el, catcher, this.phone.el, this.menus.el, this.hud.toastBox, this.fadeEl);
     (opts.container ?? document.getElementById('ui-root') ?? document.body).append(this.root);
     window.addEventListener('resize', () => this.layout());
     window.addEventListener('pagehide', () => { if (this.saveTimer) { clearTimeout(this.saveTimer); this.saveTimer = null; saveSettings(this.settings); } });
@@ -122,6 +125,7 @@ export class UIRoot {
     this.view = view;
     this.autoToasts(view, t0);
     this.toasts = this.toasts.filter((x) => t0 - x.born < TOAST_MS);
+    this.activity.update(view);
     if (this.screen === 'hud') {
       this.hud.update(view, dtMs, t0, this.settings);
       this.phone.update(view, t0);

@@ -101,7 +101,8 @@ export class Autopilot {
         const dx = x - pos.x, dz = z - pos.z;
         if (Math.abs(dx) > 18 || Math.abs(dz) > 18) continue;
         const ahead = dx * fx + dz * fz, lat = Math.abs(dx * fz - dz * fx);
-        if (ahead > 0 && ahead < 14 && lat < halfW + 0.8) lim(Math.max(0, (ahead - 4) * 0.8), 'ped:' + p.state);
+        // creep (≤ 2 m/s) through crowds: pedestrians step aside for slow scooters; stop only when someone is right there
+        if (ahead > 0 && ahead < 14 && lat < halfW + 0.8) lim(ahead < 1.6 ? 0 : Math.max(Math.min(2.0, ahead * 0.6), (ahead - 4) * 0.8), 'ped:' + p.state);
       }
     }
     if (this.opts.obeySignals) {

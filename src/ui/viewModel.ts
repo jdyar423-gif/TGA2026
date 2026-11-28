@@ -8,6 +8,7 @@ import { keyLabel } from './format';
 import { wetGrip } from '../sim/vehicles/tuning';
 import { distPointPolyline } from '../core/geom';
 import { Gps } from '../sim/nav/Gps';
+import { RACE_TRACKS } from '../sim/activities/Race';
 
 interface Cache { gps: Gps | null; route: { key: string; t: number; pts: [number, number][] | null }; sx: number; sz: number; zh: string; en: string; markers: UIView['markers']; plates: Map<number, string>; segGrid: Map<number, number[]>; subs: UIView['subtitles']; toasts: UIView['toasts']; cams: [number, number][]; fadeAt: number }
 const CELL = 50;
@@ -69,6 +70,16 @@ function cache(game: Game): Cache {
   return c;
 }
 
+/** Race / claw state for the activity overlay (plain numbers and strings). */
+function activityView(game: Game): UIView['activity'] {
+  const sim = game.sim;
+  const cl = sim.claw.active;
+  if (cl) return { kind: 'claw', data: { x: cl.x, y: cl.y, t: Math.max(0, cl.t), phase: cl.phase, result: cl.result, prizes: cl.prizes.map((p) => `${p.x.toFixed(3)},${p.y.toFixed(3)},${p.kind}`).join(';'), won: cl.won } };
+  const r = sim.race.active;
+  if (r) return { kind: 'race', data: { countdown: Math.max(0, r.countdown), cp: r.next, total: r.checkpoints.length, rank: sim.race.rank(), time: r.t, titleKey: r.track.titleKey } };
+  return { kind: null, data: {} };
+}
+
 /** GPS polyline along the directed lane graph (one-way streets respected), refreshed every 1.5 s or on target change. */
 function gpsRoute(game: Game, c: Cache, target: [number, number] | null | undefined): [number, number][] | null {
   if (!target) { c.route = { key: '', t: 0, pts: null }; return null; }
@@ -109,7 +120,8 @@ export function buildUIView(game: Game): UIView {
   if (v) { plate = c.plates.get(v.id) ?? plateFor(v.id); c.plates.set(v.id, plate); }
   // interaction prompt: a rideable vehicle within the sim's mount radius (Sim.step: 3.2 m), anchored above it
   let prompt: UIView['prompt'] = null;
-  if (p.mode === 'foot') {
+  if (p.mode === 'foot' && sim.claw.canPlay()) prompt = { key: 'prompt.claw', keyLabel: keyLabel(game.input.bindings.interact[0]) };
+  else if (p.mode === 'foot') {
     const near = sim.nearestVehicle(pos.x, pos.z, 3.2);
     if (!near) {
       const ag = sim.traffic.agents.find((a) => !a.dead && !a.scripted && a.v < 4 && (a.kind === 'car' || a.kind === 'taxi' || a.kind === 'scooter') && Math.hypot(a.x - pos.x, a.z - pos.z) < (a.kind === 'scooter' ? 3.4 : 4.6));
@@ -135,6 +147,13 @@ export function buildUIView(game: Game): UIView {
       timerS: mo.timerS, payout: mo.payout, target: mo.target ?? undefined,
     };
     if (mo.failReason) objective.lines.unshift({ key: 'toast.missionFailed', vars: { reason: `@${mo.failReason}` }, state: 'active' });
+  }
+  const rr = sim.race.active;
+  if (!objective && rr) {
+    const cpS = rr.checkpoints[Math.min(rr.next, rr.checkpoints.length - 1)];
+    let acc = 0, tx = rr.line[0][0], tz = rr.line[0][1];
+    for (let i = 1; i < rr.line.length; i++) { const L = Math.hypot(rr.line[i][0] - rr.line[i - 1][0], rr.line[i][1] - rr.line[i - 1][1]); if (acc + L >= cpS) { const t = (cpS - acc) / (L || 1); tx = rr.line[i - 1][0] + (rr.line[i][0] - rr.line[i - 1][0]) * t; tz = rr.line[i - 1][1] + (rr.line[i][1] - rr.line[i - 1][1]) * t; break; } acc += L; }
+    objective = { id: 'race', titleKey: rr.track.titleKey, lines: [{ key: 'race.obj.cp', vars: { n: rr.next, total: rr.checkpoints.length }, state: 'active' }, { key: 'race.obj.rank', vars: { rank: sim.race.rank() }, state: 'active' }], target: [tx, tz] };
   }
   const station = game.audio?.radioStation ?? null;
   const info = station !== null ? game.audio?.engine.stations().find((s) => s.id === station) : undefined;
@@ -164,8 +183,10 @@ export function buildUIView(game: Game): UIView {
     // TODO(M1-PHN-004/005/007): social + delivery systems
     phone: { messages: [], forum: [], offers: [], activeDelivery: null, unread: 0 },
     // static places + the street cameras around you (路口監視器: crimes they see are reported)
-    markers: c.markers.concat(mo ? [] : sim.missions.available().map((d) => { const [x, z] = sim.missions.startPos(d); return { kind: 'mission' as const, x, z, labelKey: d.titleKey }; })).concat(c.cams.filter(([x, z]) => Math.abs(x - pos.x) < 160 && Math.abs(z - pos.z) < 160).map(([x, z]) => ({ kind: 'cctv' as const, x, z, labelKey: 'marker.cctv' }))),
-    activity: { kind: null, data: {} },
+    markers: c.markers.concat(mo ? [] : sim.missions.available().map((d) => { const [x, z] = sim.missions.startPos(d); return { kind: 'mission' as const, x, z, labelKey: d.titleKey }; }))
+      .concat(mo || rr ? [] : RACE_TRACKS.map((t) => { const [x, z] = sim.race.startPos(t); return { kind: 'race' as const, x, z, labelKey: t.titleKey }; }))
+      .concat(c.cams.filter(([x, z]) => Math.abs(x - pos.x) < 160 && Math.abs(z - pos.z) < 160).map(([x, z]) => ({ kind: 'cctv' as const, x, z, labelKey: 'marker.cctv' }))),
+    activity: activityView(game),
     // black, then fade back in over ~2 s after an arrest or a knock-out
     fade: Math.max(0, Math.min(1, 1.25 - (performance.now() - c.fadeAt) / 1600)),
   };

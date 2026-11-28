@@ -16,6 +16,8 @@ import { TrafficSystem } from './traffic/Traffic';
 import { WantedSystem } from './wanted/Wanted';
 import { OffenseSystem } from './player/Offenses';
 import { MissionSystem } from './missions/Missions';
+import { RaceSystem } from './activities/Race';
+import { ClawSystem } from './activities/Claw';
 import { DT } from '../core/math';
 
 export interface SimOptions { seed: number; world: WorldData; startTime?: number; weather?: WeatherKind; character?: CharacterId; spawn?: string }
@@ -42,6 +44,8 @@ export class Sim {
   wanted!: WantedSystem;
   offenses!: OffenseSystem;
   missions!: MissionSystem;
+  race!: RaceSystem;
+  claw!: ClawSystem;
   events: SimEvent[] = [];
   tick = 0;
   simMs = 0;
@@ -71,7 +75,9 @@ export class Sim {
     this.wanted = new WantedSystem(this);
     this.offenses = new OffenseSystem();
     this.missions = new MissionSystem(this);
-    this.systems.push(this.signals, this.traffic, this.peds, this.offenses, this.wanted, this.missions);
+    this.race = new RaceSystem(this);
+    this.claw = new ClawSystem(this);
+    this.systems.push(this.signals, this.traffic, this.peds, this.offenses, this.wanted, this.missions, this.race, this.claw);
   }
 
   newId(): number { return this.nextId++; }
@@ -113,6 +119,7 @@ export class Sim {
     const hornEdge = input.horn && !this.prevHorn; this.prevHorn = input.horn;
     if (interactEdge) {
       if (p.mode === 'vehicle' && p.vehicle && Math.abs(p.vehicle.speed) < 3) { const id = p.vehicle.id; p.dismount(); this.emit({ type: 'vehicleExit', vehicleId: id }); }
+      else if (p.mode === 'foot' && this.claw.canPlay()) this.claw.start();
       else if (p.mode === 'foot') {
         const pos = p.pos; const v = this.nearestVehicle(pos.x, pos.z, 3.2);
         if (v) { p.mount(v); this.emit({ type: 'vehicleEnter', vehicleId: v.id }); }
