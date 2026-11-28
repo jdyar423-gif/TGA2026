@@ -100,7 +100,7 @@ export interface BuildingBuild { buildings: Building[]; report: Record<string, n
 
 export function buildBuildings(
   osm: OsmData, tpe: TpeBuilding[], segs: RoadSegment[], segIndex: SegIndex,
-  bounds: { minX: number; minZ: number; maxX: number; maxZ: number }, raster: Raster,
+  bounds: { minX: number; minZ: number; maxX: number; maxZ: number }, raster: Raster, lanes: { seg: number; pts: P2[] }[] = [],
 ): BuildingBuild {
   const report: Record<string, number> = {};
   const rng = new Rng(20261128);
@@ -133,6 +133,35 @@ export function buildBuildings(
   }
   report.shpOverride = shpOverride; report.shpAdded = shpAdded;
 
+  // Reject footprints that swallow road centrelines (bogus multipolygon outers / sites mapped as building=*):
+  // a car must never meet a wall in the middle of a lane, and the buildings inside such a giant ring must survive dedupe.
+  {
+    const cell = 12; const grid = new Map<string, P2[]>();
+    const lines: P2[][] = [];
+    for (const sg of segs) if (sg.cls !== 'service' && !sg.pedOnly) lines.push(sg.pts);
+    for (const ln of lanes) { const sg = segs[ln.seg]; if (sg && sg.cls !== 'service' && !sg.pedOnly) lines.push(ln.pts); }
+    for (const pts of lines) {
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = pts[i], b = pts[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        for (let t = 0; t <= L; t += 2) {
+          const p: P2 = [a[0] + (b[0] - a[0]) * (t / (L || 1)), a[1] + (b[1] - a[1]) * (t / (L || 1))];
+          const k = `${Math.floor(p[0] / cell)},${Math.floor(p[1] / cell)}`; const l = grid.get(k); if (l) l.push(p); else grid.set(k, [p]);
+        }
+      }
+    }
+    let swallowed = 0;
+    for (let i = cands.length - 1; i >= 0; i--) {
+      const ring = cands[i].ring;
+      let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+      for (const [x, z] of ring) { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
+      let inside = 0;
+      for (let gx = Math.floor(x0 / cell); gx <= Math.floor(x1 / cell) && inside < 4; gx++) for (let gz = Math.floor(z0 / cell); gz <= Math.floor(z1 / cell) && inside < 4; gz++) {
+        for (const p of grid.get(`${gx},${gz}`) ?? []) if (pointInPolygon(p[0], p[1], ring) && ++inside >= 4) break;
+      }
+      if (inside >= 4) { cands.splice(i, 1); swallowed++; }
+    }
+    report.roadSwallowRemoved = swallowed;
+  }
   // dedupe: multipolygon relations often duplicate their tagged outer way; nested building parts overlap.
   // Keep the larger footprint when a smaller one's centroid falls inside it (prevents z-fighting).
   cands.sort((a, b) => signedArea(b.ring) - signedArea(a.ring));

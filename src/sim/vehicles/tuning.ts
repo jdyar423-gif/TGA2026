@@ -35,13 +35,13 @@ export const VEHICLES: Record<VehicleKind, VehicleDef> = {
   scooter: {
     kind: 'scooter', twoWheel: true, mass: 185, half: [0.34, 0.42, 0.92], comY: -0.25, wheelbase: 1.3, track: 0.24, wheelRadius: 0.27,
     suspRest: 0.28, suspStiff: 38, suspComp: 3.2, suspRelax: 3.6, suspTravel: 0.18,
-    maxForce: 980, power: 8400, reverseForce: 0, brakeForce: 23, maxSteer: 0.62, steerAtSpeed: 0.075, steerRate: 6.5,
+    maxForce: 980, power: 8400, reverseForce: 300, brakeForce: 23, maxSteer: 0.62, steerAtSpeed: 0.075, steerRate: 6.5,
     frictionSlip: 2.6, sideStiffness: 1.6, dragArea: 0.36, rolling: 30, maxLean: 0.72, leanRate: 15, topSpeed: 28.5, handbrakeGripScale: 0.7, yawAssist: 0.5,
   },
   policeScooter: {
     kind: 'policeScooter', twoWheel: true, mass: 220, half: [0.36, 0.45, 1.0], comY: -0.25, wheelbase: 1.4, track: 0.24, wheelRadius: 0.3,
     suspRest: 0.3, suspStiff: 38, suspComp: 3.2, suspRelax: 3.6, suspTravel: 0.18,
-    maxForce: 1400, power: 15000, reverseForce: 0, brakeForce: 26, maxSteer: 0.6, steerAtSpeed: 0.07, steerRate: 6,
+    maxForce: 1400, power: 15000, reverseForce: 340, brakeForce: 26, maxSteer: 0.6, steerAtSpeed: 0.07, steerRate: 6,
     frictionSlip: 2.6, sideStiffness: 1.6, dragArea: 0.4, rolling: 35, maxLean: 0.7, leanRate: 14, topSpeed: 36, handbrakeGripScale: 0.7, yawAssist: 0.5,
   },
   car: {

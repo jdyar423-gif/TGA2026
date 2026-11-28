@@ -69,6 +69,20 @@ export class WorldQuery {
     return best;
   }
 
+  /** All lanes within maxD of (x,z) with distance and arc position (deduplicated). */
+  lanesNear(x: number, z: number, maxD = 30): { lane: Lane; d: number; s: number }[] {
+    const out: { lane: Lane; d: number; s: number }[] = []; const seen = new Set<number>();
+    for (let gx = Math.floor((x - maxD) / CELL); gx <= Math.floor((x + maxD) / CELL); gx++) for (let gz = Math.floor((z - maxD) / CELL); gz <= Math.floor((z + maxD) / CELL); gz++) {
+      for (const id of this.lGrid.get(this.key(gx, gz)) ?? []) {
+        if (seen.has(id)) continue; seen.add(id);
+        const lane = this.world.roads.lanes[id];
+        const r = distPointPolyline(x, z, lane.pts);
+        if (r.d < maxD) out.push({ lane, d: r.d, s: r.s });
+      }
+    }
+    return out;
+  }
+
   chunkAt(x: number, z: number): ChunkData | undefined {
     const cs = this.world.manifest.chunkSize;
     return this.world.chunks.get(`${Math.floor(x / cs)}_${Math.floor(z / cs)}`);

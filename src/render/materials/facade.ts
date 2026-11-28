@@ -222,7 +222,17 @@ export function createFacadeMaterial(lightmap: THREE.Texture): { material: THREE
       let shutC = shutTints[0];
       for (let i = 1; i < shutTints.length; i++) shutC = select(sh2.greaterThan(i / shutTints.length), shutTints[i], shutC);
       const ribs = mix(step(0.5, fract(V.div(0.085))), float(0.5), smoothstep(0.2, 0.6, pix.div(0.085)));
-      const shutter = shutC.mul(ribs.mul(0.14).add(0.86)).mul(float(1).sub(grime.mul(0.6)));
+      // roll-up shutter detail: deeper ribs, darker grimy bottom, a centre seam on wide bays, a padlock,
+      // and the odd faded poster / 「出租」 sticker so closed rows don't read as flat pastel panels
+      const sh3 = h21(vec2(shopBay.mul(3.1).add(2.0), seedI.mul(0.53)));
+      const bottomDirt = smoothstep(0.7, 0.0, V).mul(0.35);
+      const seam = step(abs(su.sub(0.5)), 0.006).mul(step(0.5, sh3));
+      const lock = step(abs(su.sub(0.5)), 0.03).mul(step(V, 0.32)).mul(step(0.2, V));
+      const px0 = sh3.mul(0.5).add(0.15), py0 = fract(sh3.mul(7.3)).mul(0.9).add(0.9);
+      const poster = step(px0, su).mul(step(su, px0.add(0.18))).mul(step(py0, V)).mul(step(V, py0.add(0.55))).mul(step(0.45, fract(sh3.mul(13.7))));
+      const posterCol = mix(vec3(0.85, 0.82, 0.7), vec3(0.75, 0.2, 0.15), step(0.5, fract(sh3.mul(29.0))));
+      const shutterBase = shutC.mul(ribs.mul(0.3).add(0.7)).mul(float(1).sub(grime.mul(0.6))).mul(float(1).sub(bottomDirt)).mul(float(1).sub(seam.mul(0.6))).mul(float(1).sub(lock.mul(0.8)));
+      const shutter = mix(shutterBase, posterCol.mul(0.8), poster.mul(0.85));
       const frameCol = fcol.mul(0.55).mul(float(1).sub(grime.mul(0.4)));
       const inside = mix(shutter, interior.mul(0.22), open);
       col.assign(mix(frameCol, inside, openArea));

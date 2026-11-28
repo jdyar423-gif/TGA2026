@@ -1,0 +1,135 @@
+// Driving/walking autopilot that produces ordinary InputFrames (bots, scripted mission runs, playtest automation).
+// Follows a GPS route with pure pursuit, slows for corners, traffic, pedestrians and red lights; can flee police.
+import type { Sim } from '../Sim';
+import { neutralInput, type InputFrame } from '../input';
+import { Gps, type GpsRoute } from './Gps';
+import { RED, YELLOW } from '../traffic/Signals';
+import { wrapAngle, clamp } from '../../core/math';
+
+export interface AutopilotOpts { obeySignals?: boolean; maxSpeed?: number; arriveR?: number }
+
+export class Autopilot {
+  readonly gps: Gps;
+  route: GpsRoute | null = null;
+  private idx = 0;
+  private goal: [number, number] | null = null;
+  private replanT = 0;
+  private stuckT = 0;
+  private reverseT = 0;
+  private redWait = 0;
+  opts: Required<AutopilotOpts> = { obeySignals: true, maxSpeed: 16, arriveR: 5 };
+  /** debug: what limited the target speed this tick */
+  limit = '';
+
+  constructor(private sim: Sim) { this.gps = new Gps(sim.world.roads, sim.query); }
+
+  goTo(x: number, z: number, opts: AutopilotOpts = {}): void {
+    this.goal = [x, z]; this.route = null; this.idx = 0; this.replanT = 0;
+    this.opts = { obeySignals: opts.obeySignals ?? true, maxSpeed: opts.maxSpeed ?? 16, arriveR: opts.arriveR ?? 5 };
+  }
+
+  distToGoal(): number { if (!this.goal) return Infinity; const p = this.sim.player.pos; return Math.hypot(p.x - this.goal[0], p.z - this.goal[1]); }
+
+  /** Walk straight toward a point (short distances: to a vehicle, a marker on the pavement). */
+  walk(x: number, z: number, sprint = true): InputFrame {
+    const p = this.sim.player.pos; const inp = neutralInput();
+    if (Math.hypot(x - p.x, z - p.z) < 0.8) return inp;
+    inp.lookYaw = Math.atan2(x - p.x, z - p.z); inp.moveY = 1; inp.sprint = sprint;
+    return inp;
+  }
+
+  /** One tick of driving input toward the goal. */
+  drive(): InputFrame {
+    const sim = this.sim, inp = neutralInput();
+    const v = sim.player.vehicle;
+    if (!v || !this.goal) return inp;
+    const pos = v.position(), h = v.heading(), sp = v.speed;
+    const dGoal = Math.hypot(this.goal[0] - pos.x, this.goal[1] - pos.z);
+    if (dGoal < this.opts.arriveR) { inp.brake = 1; return inp; }
+    this.replanT -= 1 / 60;
+    if (!this.route || this.replanT <= 0) {
+      this.route = this.gps.route(pos.x, pos.z, h, this.goal[0], this.goal[1]);
+      this.idx = 0; this.replanT = 6;
+      if (!this.route) this.route = { pts: [[pos.x, pos.z], this.goal], lanes: [], length: dGoal };
+    }
+    const pts = this.route.pts;
+    // advance along the route
+    while (this.idx < pts.length - 1 && Math.hypot(pts[this.idx][0] - pos.x, pts[this.idx][1] - pos.z) < 3 + Math.abs(sp) * 0.3) this.idx++;
+    // off-route: replan soon
+    if (Math.hypot(pts[this.idx][0] - pos.x, pts[this.idx][1] - pos.z) > 25) this.replanT = Math.min(this.replanT, 0.5);
+    // pure pursuit look-ahead
+    const look = 3.5 + Math.abs(sp) * 0.55;
+    let ax = pts[this.idx][0], az = pts[this.idx][1], acc = Math.hypot(ax - pos.x, az - pos.z), j = this.idx;
+    while (acc < look && j < pts.length - 1) { acc += Math.hypot(pts[j + 1][0] - pts[j][0], pts[j + 1][1] - pts[j][1]); j++; ax = pts[j][0]; az = pts[j][1]; }
+    const want = Math.atan2(ax - pos.x, az - pos.z);
+    const dh = wrapAngle(want - h);
+    // + steer = right turn = decreasing heading
+    inp.steer = clamp(-dh * (v.def.twoWheel ? 2.2 : 1.8), -1, 1);
+    // target speed: corners ahead, arrival, traffic, pedestrians, signals
+    let vt = this.opts.maxSpeed;
+    // corner ahead: compare chord directions over 0–10, 10–20, 20–32 m (robust to small polyline zigzags)
+    const at = (dAhead: number): [number, number] => {
+      let acc2 = 0, k = this.idx, px = pos.x, pz = pos.z;
+      while (k < pts.length) { const L = Math.hypot(pts[k][0] - px, pts[k][1] - pz); if (acc2 + L >= dAhead) { const t = (dAhead - acc2) / (L || 1); return [px + (pts[k][0] - px) * t, pz + (pts[k][1] - pz) * t]; } acc2 += L; px = pts[k][0]; pz = pts[k][1]; k++; }
+      return [px, pz];
+    };
+    const c0 = at(0), c1 = at(10), c2 = at(20), c3 = at(32);
+    const ang = (p: [number, number], q: [number, number]) => Math.atan2(q[0] - p[0], q[1] - p[1]);
+    const t1 = Math.abs(wrapAngle(ang(c1, c2) - ang(c0, c1))), t2 = Math.abs(wrapAngle(ang(c2, c3) - ang(c1, c2))) * 0.7;
+    const turnAhead = Math.max(t1, t2);
+    const lim = (val: number, why: string) => { if (val < vt) { vt = val; this.limit = why; } };
+    this.limit = 'max';
+    lim(turnAhead > 1.1 ? 5.5 : turnAhead > 0.7 ? 8 : turnAhead > 0.4 ? 11 : vt, 'corner');
+    if (Math.abs(dh) > 0.6) lim(5, 'heading');
+    lim(Math.sqrt(2 * 3.5 * Math.max(0, dGoal - this.opts.arriveR * 0.5)) + 1, 'arrive');
+    const fx = Math.sin(h), fz = Math.cos(h);
+    const halfW = v.def.half[0] + 0.5;
+    for (const a of sim.traffic.agents) {
+      if (a.dead) continue;
+      const dx = a.x - pos.x, dz = a.z - pos.z;
+      if (Math.abs(dx) > 30 || Math.abs(dz) > 30) continue;
+      const ahead = dx * fx + dz * fz, lat = Math.abs(dx * fz - dz * fx);
+      const gap = ahead - a.spec.len / 2 - v.def.half[2];
+      if (ahead > 0 && gap < 20 && lat < halfW + a.spec.halfW) lim(Math.max(0, a.v * 0.9 + (gap - 3) * 0.6), 'traffic:' + a.kind + (a.scripted ? '*' : ''));
+    }
+    for (const p of sim.peds.peds) {
+      if (p.state === 'fall') continue;
+      // where will this pedestrian be in ~1.2 s?
+      const pv = p.state === 'walk' || p.state === 'flee' ? p.speed : 0;
+      const qx = p.x + Math.sin(p.heading) * pv * 1.2, qz = p.z + Math.cos(p.heading) * pv * 1.2;
+      for (const [x, z] of [[p.x, p.z], [qx, qz]]) {
+        const dx = x - pos.x, dz = z - pos.z;
+        if (Math.abs(dx) > 18 || Math.abs(dz) > 18) continue;
+        const ahead = dx * fx + dz * fz, lat = Math.abs(dx * fz - dz * fx);
+        if (ahead > 0 && ahead < 14 && lat < halfW + 0.8) lim(Math.max(0, (ahead - 4) * 0.8), 'ped:' + p.state);
+      }
+    }
+    if (this.opts.obeySignals) {
+      const nl = sim.query.nearestLane(pos.x, pos.z, 2.5);
+      if (nl) {
+        const stop = sim.traffic.stopLine(nl.lane.id);
+        const node = sim.world.roads.nodes[nl.lane.to];
+        if (stop >= 0 && node.signal >= 0 && nl.lane.out.length) {
+          // the signal group of the connection we will actually take (from the route), else the straight one
+          const net = sim.world.roads;
+          const li = this.route?.lanes.indexOf(nl.lane.id) ?? -1;
+          const nextLane = li >= 0 ? this.route!.lanes[li + 1] : -1;
+          const conn = nl.lane.out.map((ci) => net.connections[ci]).find((c) => c.to === nextLane) ?? nl.lane.out.map((ci) => net.connections[ci]).find((c) => c.turn === 'S') ?? net.connections[nl.lane.out[0]];
+          const g = conn.group;
+          const st = sim.signals.get(node.signal, g);
+          const toStop = stop - nl.s;
+          if (toStop > -0.5 && toStop < 35 && (st === RED || (st === YELLOW && toStop > sp * 1.2)) && this.redWait < 75) { lim(Math.max(0, (toStop - 1.5) * 0.7), 'signal'); if (Math.abs(sp) < 0.5) this.redWait += 1 / 60; }
+          else if (st !== RED) this.redWait = 0;
+        }
+      }
+    }
+    // stuck (wedged on a kerb, a wall corner or a parked car): back up a little and replan
+    const wall = sim.phys.rayStatic(pos.x, pos.y + 0.1, pos.z, fx, 0, fz, 3);
+    if (Math.abs(sp) < 0.4 && (vt > 2 || wall < 1.6)) this.stuckT += 1 / 60; else this.stuckT = Math.max(0, this.stuckT - 1 / 30);
+    if (this.stuckT > 2.5) { this.reverseT = 1.2; this.stuckT = 0; this.replanT = 0.3; }
+    if (this.reverseT > 0) { this.reverseT -= 1 / 60; inp.brake = 1; inp.throttle = 0; inp.steer = -inp.steer; return inp; }
+    if (sp < vt - 0.3) inp.throttle = clamp((vt - sp) * 0.45 + 0.25, 0, 1);
+    else if (sp > vt + 0.4) inp.brake = clamp((sp - vt) * 0.35, 0, 1);
+    return inp;
+  }
+}

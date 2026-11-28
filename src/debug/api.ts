@@ -81,6 +81,14 @@ export function installDebugApi(game: Game, version: string): Record<string, unk
       };
     },
     errors: () => game.errors.slice(),
+    missions: {
+      list: () => game.sim.missions.defs.map((d) => ({ id: d.id, done: game.sim.missions.completed.has(d.id), available: game.sim.missions.available().some((a) => a.id === d.id) })),
+      start: (id: string) => game.sim.missions.start(id),
+      state: () => game.sim.missions.objective(),
+      retry: () => game.sim.missions.retry(),
+      abandon: () => game.sim.missions.abandon(),
+      complete: (id: string) => { game.sim.missions.completed.add(id); },
+    },
     wanted: {
       get: () => ({ heat: game.sim.wanted.heat, level: game.sim.wanted.level, lastSeen: game.sim.wanted.lastSeen, searching: game.sim.wanted.searching }),
       set: (lv: 0 | 1 | 2 | 3) => game.sim.wanted.setLevel(lv),

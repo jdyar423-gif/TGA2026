@@ -58,6 +58,13 @@ export class AudioBridge {
       if (d > 90) continue;
       this.sources.push({ id: o.id, kind: this.kindOf(o.def.kind), x: op.x, y: op.y, z: op.z, speed: Math.abs(o.speed), throttle: o.throttleIn, siren: o.def.kind === 'police' && sim.wantedLevel() > 0 });
     }
+    // police units chasing the player (scripted traffic agents): engine + two-tone siren
+    for (const a of sim.wanted.police) {
+      if (a.dead) continue;
+      const d = Math.hypot(a.x - cam.position.x, a.z - cam.position.z);
+      if (d > 160) continue;
+      this.sources.push({ id: 1_000_000 + a.id, kind: a.kind === 'policeScooter' ? 'scooter' : 'police', x: a.x, y: 1, z: a.z, speed: a.v, throttle: 0.6, siren: sim.wantedLevel() > 0 });
+    }
     this.sources.sort((a, b) => Math.hypot(a.x - cam.position.x, a.z - cam.position.z) - Math.hypot(b.x - cam.position.x, b.z - cam.position.z));
     if (this.sources.length > 24) this.sources.length = 24;
     const w = sim.clock.weather;

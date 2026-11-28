@@ -60,14 +60,14 @@ export class CameraRig {
     if (subject.vehicle && (this.idle > 1.2 || sp > 6)) {
       const rate = sp > 6 ? 2.6 + sp * 0.06 : 1.6;
       this.yaw = wrapAngle(this.yaw + wrapAngle(h - this.yaw) * Math.min(1, dt * rate));
-      this.pitch = damp(this.pitch, subject.big ? 0.24 : 0.2, 1.5, dt);
+      this.pitch = damp(this.pitch, subject.big ? 0.24 : 0.26, 1.5, dt);
     } else if (!subject.vehicle && this.idle > 2.5 && sp > 1) {
       this.yaw = wrapAngle(this.yaw + wrapAngle(h - this.yaw) * Math.min(1, dt * 1.2));
     }
     // framing: the player's head and shoulders sit in the lower third, never cut by the frame (art review M0 #3)
-    const baseDist = subject.vehicle ? (subject.big ? 7.4 : 5.2) + Math.min(2.2, sp * 0.06) : 4.6;
+    const baseDist = subject.vehicle ? (subject.big ? 7.4 : 4.7) + Math.min(2.2, sp * 0.06) : 4.6;
     this.dist = baseDist;
-    const height = subject.vehicle ? (subject.big ? 2.0 : 1.75) : 1.7;
+    const height = subject.vehicle ? (subject.big ? 2.0 : 2.05) : 1.7;
     this.target.set(subject.x, subject.y + height, subject.z);
     if (!this.initialized) { this.smoothTarget.copy(this.target); this.initialized = true; }
     this.smoothTarget.x = damp(this.smoothTarget.x, this.target.x, 18, dt);
@@ -81,7 +81,7 @@ export class CameraRig {
     cam.position.copy(this.smoothTarget).addScaledVector(back, this.curDist);
     if (cam.position.y < 0.35) cam.position.y = 0.35;
     const look = this.smoothTarget.clone().add(new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw)).multiplyScalar(subject.vehicle ? 3.0 : 1.6));
-    look.y += subject.vehicle ? 0.55 : 0.6;
+    look.y += subject.vehicle ? 0.35 : 0.6;
     cam.lookAt(look);
     if (this.shakeT > 0) {
       this.shakeT -= dt;

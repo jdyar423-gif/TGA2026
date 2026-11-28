@@ -115,6 +115,8 @@ export class GameRenderer {
     this.crowd.update(sim, alpha, this.rig.camera);
     this.traffic.update(sim, alpha, this.rig.camera);
     this.bloomNode.strength.value = 0.2 + night * 0.22;
+    // moonlight/streetlight-dominated nights: soft, faint directional shadows (no hard black wedges under arcades)
+    (this.env.sun.shadow as unknown as { intensity: number }).intensity = 1 - night * 0.7;
     if (render) {
       this.renderer.info.reset();
       this.pipeline.render();

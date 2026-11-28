@@ -61,7 +61,7 @@ async function main(): Promise<void> {
   }
   // river side (west of 環河南路) stays open
   const segIndex = new SegIndex(net.segments);
-  const { buildings, report: bReport } = buildBuildings(osm, tpe, net.segments, segIndex, bounds, raster);
+  const { buildings, report: bReport } = buildBuildings(osm, tpe, net.segments, segIndex, bounds, raster, net.lanes);
   log(`buildings ${JSON.stringify(bReport)}`);
 
   const zones = buildZones(osm, net, buildings);

@@ -15,6 +15,7 @@ import { PedSystem } from './peds/PedSystem';
 import { TrafficSystem } from './traffic/Traffic';
 import { WantedSystem } from './wanted/Wanted';
 import { OffenseSystem } from './player/Offenses';
+import { MissionSystem } from './missions/Missions';
 import { DT } from '../core/math';
 
 export interface SimOptions { seed: number; world: WorldData; startTime?: number; weather?: WeatherKind; character?: CharacterId; spawn?: string }
@@ -40,6 +41,7 @@ export class Sim {
   traffic!: TrafficSystem;
   wanted!: WantedSystem;
   offenses!: OffenseSystem;
+  missions!: MissionSystem;
   events: SimEvent[] = [];
   tick = 0;
   simMs = 0;
@@ -68,7 +70,8 @@ export class Sim {
     this.traffic = new TrafficSystem(this);
     this.wanted = new WantedSystem(this);
     this.offenses = new OffenseSystem();
-    this.systems.push(this.signals, this.traffic, this.peds, this.offenses, this.wanted);
+    this.missions = new MissionSystem(this);
+    this.systems.push(this.signals, this.traffic, this.peds, this.offenses, this.wanted, this.missions);
   }
 
   newId(): number { return this.nextId++; }

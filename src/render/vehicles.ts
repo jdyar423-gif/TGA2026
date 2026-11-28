@@ -20,7 +20,7 @@ export class VehicleRenderer {
     this.geos.policeScooter = M.scooterGeometry({ police: true });
     this.geos.car = M.carGeometry('car'); this.geos.taxi = M.carGeometry('taxi'); this.geos.police = M.carGeometry('police');
     this.geos.bus = M.busGeometry(); this.geos.garbageTruck = M.garbageTruckGeometry();
-    this.geos.riderKai = M.riderGeometry(0xe2531d, 0x2f4f6f, 0x2b2b30);
+    this.geos.riderKai = M.riderGeometry(0xf2c230, 0xe2531d, 0x2b2b30); // yellow helmet, orange rider jacket
     this.geos.riderYun = M.riderGeometry(0xf2f0ea, 0xb8324a, 0x2b2b30);
   }
 

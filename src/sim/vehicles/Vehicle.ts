@@ -125,7 +125,8 @@ export class Vehicle {
     }
     if (this.brakeIn > 0) {
       if (v > 0.5) brake = d.brakeForce * this.brakeIn;
-      else if (reversing && d.reverseForce > 0) engine = -d.reverseForce * this.brakeIn * (v < -6 ? 0 : 1);
+      // cars reverse; scooters paddle backwards with the rider's feet (slow walking pace)
+      else if (reversing && d.reverseForce > 0) engine = -d.reverseForce * this.brakeIn * (v < (d.twoWheel ? -1.3 : -6) ? 0 : 1);
       else if (d.reverseForce === 0) brake = d.brakeForce * this.brakeIn;
     }
     if (av > this.speedCap + 0.5 && this.brakeIn < 0.3) brake = Math.max(brake, d.brakeForce * 0.35);

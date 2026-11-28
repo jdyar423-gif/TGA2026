@@ -66,7 +66,7 @@ export function scooterGeometry(opts: { deliveryBox?: boolean; police?: boolean;
     box(0.16, 0.1, 0.02, 0, 0.6, -0.78, { color: 0xf2f2f2 }),                    // plate
     box(0.22, 0.04, 0.2, 0, 0.5, 0.64, { color: BODY }),                         // front fender
   ];
-  if (opts.deliveryBox) p.push(rbox(0.42, 0.38, 0.42, 0, 1.08, -0.62, { color: 0xe2531d }, 0.05), rbox(0.43, 0.05, 0.43, 0, 1.29, -0.62, { color: 0xf3f0ea }, 0.02));
+  if (opts.deliveryBox) p.push(rbox(0.4, 0.32, 0.4, 0, 1.02, -0.64, { color: 0x14a37f }, 0.05), rbox(0.41, 0.05, 0.41, 0, 1.2, -0.64, { color: 0xf3f0ea }, 0.02)); // 飽嗝 BURP teal box
   if (opts.police) p.push(box(0.3, 0.06, 0.1, 0, 1.25, 0.52, { color: 0x2050ff, emis: 1 }), box(0.15, 0.06, 0.1, 0.08, 1.25, 0.52, { color: 0xff2030, emis: 1 }));
   return merge(p);
 }

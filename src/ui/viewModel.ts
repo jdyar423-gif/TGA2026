@@ -7,8 +7,9 @@ import { getLang } from './i18n';
 import { keyLabel } from './format';
 import { wetGrip } from '../sim/vehicles/tuning';
 import { distPointPolyline } from '../core/geom';
+import { Gps } from '../sim/nav/Gps';
 
-interface Cache { sx: number; sz: number; zh: string; en: string; markers: UIView['markers']; plates: Map<number, string>; segGrid: Map<number, number[]>; subs: UIView['subtitles']; toasts: UIView['toasts']; cams: [number, number][]; fadeAt: number }
+interface Cache { gps: Gps | null; route: { key: string; t: number; pts: [number, number][] | null }; sx: number; sz: number; zh: string; en: string; markers: UIView['markers']; plates: Map<number, string>; segGrid: Map<number, number[]>; subs: UIView['subtitles']; toasts: UIView['toasts']; cams: [number, number][]; fadeAt: number }
 const CELL = 50;
 const cellKey = (gx: number, gz: number): number => (gx + 1000) * 2000 + (gz + 1000);
 const caches = new WeakMap<Game, Cache>();
@@ -47,7 +48,7 @@ function cache(game: Game): Cache {
         const k = cellKey(gx, gz); const l = segGrid.get(k); if (l) l.push(i); else segGrid.set(k, [i]);
       }
     });
-    c = { sx: Infinity, sz: Infinity, zh: '', en: '', markers, plates: new Map(), segGrid, subs: [], toasts: [], cams: game.sim.wanted.cameras.map((q) => [q.x, q.z] as [number, number]), fadeAt: -1e9 };
+    c = { gps: null, route: { key: '', t: 0, pts: null }, sx: Infinity, sz: Infinity, zh: '', en: '', markers, plates: new Map(), segGrid, subs: [], toasts: [], cams: game.sim.wanted.cameras.map((q) => [q.x, q.z] as [number, number]), fadeAt: -1e9 };
     caches.set(game, c);
     const cc = c;
     // sim events -> subtitles / toasts (collected per tick, expired here)
@@ -57,6 +58,8 @@ function cache(game: Game): Cache {
         if (e.type === 'subtitle') cc.subs.push({ speakerKey: e.speaker, key: e.key, vars: e.vars, untilMs: now + e.duration * 1000 });
         else if (e.type === 'toast') cc.toasts.push({ key: e.key, vars: e.vars, kind: e.key.startsWith('toast.evaded') ? 'wanted' : 'info', atMs: now });
         else if (e.type === 'arrest' || e.type === 'hospital') cc.fadeAt = now;
+        else if (e.type === 'missionStart' || e.type === 'missionComplete') { const d = g.sim.missions.defs.find((x) => x.id === e.id); if (d) cc.toasts.push({ key: e.type === 'missionStart' ? 'toast.missionStart' : 'toast.missionComplete', vars: { title: `@${d.titleKey}` }, kind: 'info', atMs: now }); }
+        else if (e.type === 'missionFail') cc.toasts.push({ key: 'toast.missionFailed', vars: { reason: `@${e.reason}` }, kind: 'wanted', atMs: now });
         else if (e.type === 'money' && (e.reason === 'fine' || e.reason === 'hospital')) cc.toasts.push({ key: e.reason === 'fine' ? 'toast.arrested' : 'toast.hospital', vars: { amount: -e.delta }, kind: 'wanted', atMs: now });
       }
       if (cc.subs.length > 12) cc.subs.splice(0, cc.subs.length - 12);
@@ -64,6 +67,20 @@ function cache(game: Game): Cache {
     });
   }
   return c;
+}
+
+/** GPS polyline along the directed lane graph (one-way streets respected), refreshed every 1.5 s or on target change. */
+function gpsRoute(game: Game, c: Cache, target: [number, number] | null | undefined): [number, number][] | null {
+  if (!target) { c.route = { key: '', t: 0, pts: null }; return null; }
+  const sim = game.sim, p = sim.player, pos = p.pos;
+  const key = `${target[0].toFixed(0)},${target[1].toFixed(0)}`;
+  const now = performance.now();
+  if (key === c.route.key && now - c.route.t < 1500) return c.route.pts;
+  if (!c.gps) c.gps = new Gps(game.world.roads, sim.query);
+  const heading = p.mode === 'vehicle' && p.vehicle ? p.vehicle.heading() : p.heading;
+  const r = c.gps.route(pos.x, pos.z, heading, target[0], target[1]);
+  c.route = { key, t: now, pts: r ? r.pts.map((q) => [q[0], q[1]] as [number, number]) : [[pos.x, pos.z], target] };
+  return c.route.pts;
 }
 
 export function buildUIView(game: Game): UIView {
@@ -108,6 +125,17 @@ export function buildUIView(game: Game): UIView {
       }
     }
   }
+  // mission receipt: title, step lines (done / active / todo), timer, payout, marker
+  const mo = sim.missions.objective();
+  let objective: UIView['objective'] = null;
+  if (mo) {
+    objective = {
+      id: mo.id, titleKey: mo.titleKey,
+      lines: mo.steps.map((st, i) => ({ key: st.key, vars: i === mo.stepIndex ? mo.vars : undefined, state: i < mo.stepIndex ? 'done' as const : i === mo.stepIndex ? 'active' as const : 'todo' as const })),
+      timerS: mo.timerS, payout: mo.payout, target: mo.target ?? undefined,
+    };
+    if (mo.failReason) objective.lines.unshift({ key: 'toast.missionFailed', vars: { reason: `@${mo.failReason}` }, state: 'active' });
+  }
   const station = game.audio?.radioStation ?? null;
   const info = station !== null ? game.audio?.engine.stations().find((s) => s.id === station) : undefined;
   return {
@@ -126,11 +154,9 @@ export function buildUIView(game: Game): UIView {
       searchCenter: sim.wanted.level > 0 && sim.wanted.searching ? sim.wanted.lastSeen : null, searchRadius: 50 + sim.wanted.level * 25,
       police: sim.wanted.police.filter((a) => !a.dead).map((a) => [a.x, a.z] as [number, number]), pursuit: sim.wanted.level > 0 && !sim.wanted.searching,
     },
-    // TODO(M1-MIS-*): mission / activity receipts
-    objective: null,
+    objective,
     waypoint: game.waypoint,
-    // TODO(M1-PHN-003): GPS polyline along the lane graph to objective.target ?? waypoint
-    route: null,
+    route: gpsRoute(game, c, objective?.target ?? game.waypoint),
     prompt,
     subtitles: c.subs.filter((x) => x.untilMs > performance.now()),
     toasts: c.toasts,
@@ -138,7 +164,7 @@ export function buildUIView(game: Game): UIView {
     // TODO(M1-PHN-004/005/007): social + delivery systems
     phone: { messages: [], forum: [], offers: [], activeDelivery: null, unread: 0 },
     // static places + the street cameras around you (路口監視器: crimes they see are reported)
-    markers: c.markers.concat(c.cams.filter(([x, z]) => Math.abs(x - pos.x) < 160 && Math.abs(z - pos.z) < 160).map(([x, z]) => ({ kind: 'cctv' as const, x, z, labelKey: 'marker.cctv' }))),
+    markers: c.markers.concat(mo ? [] : sim.missions.available().map((d) => { const [x, z] = sim.missions.startPos(d); return { kind: 'mission' as const, x, z, labelKey: d.titleKey }; })).concat(c.cams.filter(([x, z]) => Math.abs(x - pos.x) < 160 && Math.abs(z - pos.z) < 160).map(([x, z]) => ({ kind: 'cctv' as const, x, z, labelKey: 'marker.cctv' }))),
     activity: { kind: null, data: {} },
     // black, then fade back in over ~2 s after an arrest or a knock-out
     fade: Math.max(0, Math.min(1, 1.25 - (performance.now() - c.fadeAt) / 1600)),

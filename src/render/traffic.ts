@@ -4,6 +4,9 @@ import type { Sim } from '../sim/Sim';
 import type { AgentKind } from '../sim/traffic/Traffic';
 import * as M from './models';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import T from './tsl';
+import { uBoardTime } from './world/billboards';
+const { vec3, step, fract, mix, uv, float } = T;
 
 const BODY_COLORS: Record<string, number[]> = {
   car: [0xe8e6e0, 0x2d2f33, 0xb8bcc0, 0x8a1a1a, 0x2a4a78, 0x5a6a7a, 0xf0f0f0, 0x3a3a3c, 0x6b7f5a, 0xc0c4c8],
@@ -18,6 +21,7 @@ export class TrafficRenderer {
   private m4 = new THREE.Matrix4(); private q = new THREE.Quaternion(); private p = new THREE.Vector3(); private s = new THREE.Vector3(1, 1, 1); private yAxis = new THREE.Vector3(0, 1, 0);
   private c = new THREE.Color();
   count = 0;
+  private bars: THREE.InstancedMesh;
 
   constructor(mat: THREE.Material) {
     const riders = [M.riderGeometry(0xd8d8d8, 0x3a6ea5), M.riderGeometry(0xc42a24, 0xe8e6e0), M.riderGeometry(0x1d1d1f, 0x2d2f33), M.riderGeometry(0xf2c230, 0x6aa86a)];
@@ -26,6 +30,18 @@ export class TrafficRenderer {
       car: M.carGeometry('car'), taxi: M.carGeometry('taxi'), scooter, bus: M.busGeometry(), police: M.carGeometry('police'),
       policeScooter: mergeGeometries([M.scooterGeometry({ police: true }), M.riderGeometry(0xf4f4f2, 0x1d3f7a)], false)!, garbageTruck: M.garbageTruckGeometry(),
     };
+    // police light bars: red/blue halves alternate (~3 Hz), emissive so bloom makes them glow (M1-WNT-016)
+    const barGeo = new THREE.BoxGeometry(1, 1, 1);
+    const barMat = new THREE.MeshStandardNodeMaterial({ roughness: 0.3 });
+    const left = step(0.5, uv().x);
+    const phase = step(0.5, fract(uBoardTime.mul(3.0)));
+    const on = mix(left, float(1).sub(left), phase);
+    const col = mix(vec3(0.15, 0.3, 1.0), vec3(1.0, 0.12, 0.1), left);
+    barMat.colorNode = col.mul(0.4);
+    barMat.emissiveNode = col.mul(on.mul(5.0).add(0.15));
+    this.bars = new THREE.InstancedMesh(barGeo, barMat, 64);
+    this.bars.count = 0; this.bars.frustumCulled = false;
+    this.root.add(this.bars);
     for (const k of Object.keys(geos) as AgentKind[]) {
       const mesh = new THREE.InstancedMesh(geos[k], mat, CAPS[k]);
       mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(CAPS[k] * 3).fill(1), 3);
@@ -36,6 +52,7 @@ export class TrafficRenderer {
 
   update(sim: Sim, alpha: number, cam: THREE.Camera): void {
     const counts = new Map<AgentKind, number>();
+    let bars = 0;
     const cp = cam.position;
     for (const a of sim.traffic.agents) {
       const mesh = this.meshes.get(a.kind);
@@ -56,6 +73,12 @@ export class TrafficRenderer {
       this.p.set(x, 0, z);
       this.m4.compose(this.p, this.q, this.s);
       mesh.setMatrixAt(n, this.m4);
+      if ((a.kind === 'police' || a.kind === 'policeScooter') && bars < 64) {
+        const car = a.kind === 'police';
+        const off = new THREE.Vector3(0, car ? 1.62 : 1.32, car ? -0.2 : 0.5).applyQuaternion(this.q);
+        this.m4.compose(new THREE.Vector3(x + off.x, off.y, z + off.z), this.q, new THREE.Vector3(car ? 1.0 : 0.34, car ? 0.12 : 0.08, car ? 0.26 : 0.1));
+        this.bars.setMatrixAt(bars++, this.m4);
+      }
       const pal = BODY_COLORS[a.kind] ?? BODY_COLORS.car;
       this.c.setHex(pal[a.color % pal.length]).convertSRGBToLinear();
       mesh.setColorAt(n, this.c);
@@ -67,5 +90,6 @@ export class TrafficRenderer {
       mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     }
     this.count = total;
+    this.bars.count = bars; this.bars.instanceMatrix.needsUpdate = true;
   }
 }

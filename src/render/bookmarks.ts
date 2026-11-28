@@ -38,8 +38,8 @@ export function resolveArcade(b: BookmarkDef, places: Place[], near: (x: number,
       const d = Math.hypot((a[0] + c[0]) / 2 - p.x, (a[1] + c[1]) / 2 - p.z);
       if (best && d >= best.d) continue;
       // stand near the shopfront side of the arcade (parked scooters line the street side) and a little way in
-      const inX = -nx * ARCADE_DEPTH * 0.8, inZ = -nz * ARCADE_DEPTH * 0.8;
-      best = { d, pos: [a[0] + tx * 1.6 + inX, b.height + 0.25, a[1] + tz * 1.6 + inZ], target: [a[0] + tx * b.ahead + inX * 0.55, b.lookY, a[1] + tz * b.ahead + inZ * 0.55] };
+      const inX = -nx * ARCADE_DEPTH * 0.62, inZ = -nz * ARCADE_DEPTH * 0.62;
+      best = { d, pos: [a[0] + tx * 1.6 + inX, b.height + 0.55, a[1] + tz * 1.6 + inZ], target: [a[0] + tx * b.ahead + inX * 0.8, b.lookY, a[1] + tz * b.ahead + inZ * 0.8] };
     }
   }
   return best ? { pos: best.pos, target: best.target } : null;
