@@ -2,7 +2,7 @@
 // ground text decals and wet-road reflection streaks.
 import * as THREE from 'three/webgpu';
 import T from '../tsl';
-const { uniform, attribute, vertexColor, float, Fn, vec3, uv, texture, step, mix, smoothstep, positionLocal, abs, vec2, mx_noise_float, positionWorld, diffuseColor, cameraPosition } = T;
+const { uniform, attribute, vertexColor, float, Fn, vec3, uv, texture, step, mix, smoothstep, positionLocal, abs, vec2, mx_noise_float, positionWorld, diffuseColor, cameraPosition, fract, screenCoordinate, select } = T;
 import type { ChunkData, WorldData, Prop, PropKind } from '../../sim/world/types';
 import { buildChunkBuildings } from './buildingMesh';
 import { SignAtlas, buildSignMeshes, SIGN_PALETTES, FONT_STACK } from './signs';
@@ -12,7 +12,7 @@ import { createFacadeMaterial } from '../materials/facade';
 import { createGroundMaterial } from '../materials/ground';
 import * as M from '../models';
 
-interface ChunkView { data: ChunkData; group: THREE.Group; detail: THREE.Group | null; center: THREE.Vector3; lod: number }
+interface ChunkView { data: ChunkData; group: THREE.Group; detail: THREE.Group | null; center: THREE.Vector3; lod: number; fadeT: number; fadeDir: number }
 
 const PROP_RADIUS = 170;
 
@@ -39,7 +39,15 @@ export class WorldRenderer {
   readonly modelMat: THREE.MeshStandardNodeMaterial;
   readonly propMatDark: THREE.MeshStandardNodeMaterial;
   readonly treeMat: THREE.MeshStandardNodeMaterial;
-  stats = { chunksDetail: 0, chunksVisible: 0, props: 0, lastBuildMs: 0 };
+  stats = { chunksDetail: 0, chunksVisible: 0, props: 0, lastBuildMs: 0, fading: 0 };
+  /** LOD cross-fade (M1-REN-003): the facade material with a screen-door dither, used only while a chunk swaps between
+   *  its far shell and its detail mesh (alpha test costs early-z, so settled meshes keep the opaque material) */
+  private facadeFade!: THREE.MeshStandardNodeMaterial;
+  private lastT = performance.now();
+  private fadeWarm: THREE.Mesh | null = null;
+  private instant = false;
+  /** fades complete at once until this time (ms): set by bookmarks so screenshots never catch a half-dithered chunk */
+  instantUntil = 0;
 
   constructor(private world: WorldData, lightmap: THREE.Texture, lmRect: THREE.Vector4, private quality: 'low' | 'medium' | 'high') {
     const vT: string[] = [], hT: { text: string; sub?: string }[] = [];
@@ -52,6 +60,15 @@ export class WorldRenderer {
     this.facade.uniforms.lightmapRect.value.copy(lmRect);
     this.ground.uniforms.lightmapRect.value.copy(lmRect);
     this.facade.material.side = THREE.FrontSide;
+    {
+      // userData.fade = t in [0,1]: the detail mesh keeps the pixels whose dither value < t; 2 + t: the shell keeps the
+      // rest — complementary, so mid-fade every pixel shows exactly one of the two
+      const f = uniform(1).onObjectUpdate(({ object }: { object: THREE.Object3D }) => (object.userData.fade as number | undefined) ?? 1);
+      const ign = fract(float(52.9829189).mul(fract(screenCoordinate.x.mul(0.06711056).add(screenCoordinate.y.mul(0.00583715)))));
+      const keep = select(f.lessThan(1.5), step(ign, f.sub(0.0001)), step(f.sub(2.0), ign));
+      this.facadeFade = this.facade.material.clone() as THREE.MeshStandardNodeMaterial;
+      this.facadeFade.opacityNode = keep; this.facadeFade.alphaTest = 0.5;
+    }
     // shared material for instanced props/vehicles: vertex colours * instance colour, lamp emissive
     this.modelMat = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.1 });
     const lmUV = vec2(positionWorld.x.sub(lmRect.x).div(lmRect.z), positionWorld.z.sub(lmRect.y).div(lmRect.w));
@@ -149,7 +166,12 @@ export class WorldRenderer {
       group.add(m);
     }
     const cs = this.world.manifest.chunkSize;
-    const view: ChunkView = { data: c, group, detail: null, center: new THREE.Vector3((c.cx + 0.5) * cs, 0, (c.cz + 0.5) * cs), lod: 0 };
+    const view: ChunkView = { data: c, group, detail: null, center: new THREE.Vector3((c.cx + 0.5) * cs, 0, (c.cz + 0.5) * cs), lod: 0, fadeT: -1, fadeDir: 0 };
+    // keep the dithered fade program compiled from the start (a copy of one shell, far underground, always drawn)
+    if (!this.fadeWarm && geo && c.buildings.length) {
+      const wg = buildChunkBuildings(c.buildings.slice(0, 1), false);
+      if (wg) { this.fadeWarm = new THREE.Mesh(wg, this.facadeFade); this.fadeWarm.position.y = -3000; this.fadeWarm.frustumCulled = false; this.root.add(this.fadeWarm); }
+    }
     this.chunks.push(view);
     this.root.add(group);
     // streak sources (signs + lamps)
@@ -166,7 +188,7 @@ export class WorldRenderer {
   private makeDetail(v: ChunkView): THREE.Group {
     const g = new THREE.Group();
     const geo = buildChunkBuildings(v.data.buildings, true);
-    if (geo) { const m = new THREE.Mesh(geo, this.facade.material); m.castShadow = true; m.receiveShadow = true; g.add(m); }
+    if (geo) { const m = new THREE.Mesh(geo, this.facade.material); m.castShadow = true; m.receiveShadow = true; m.name = 'detailFacade'; g.add(m); }
     for (const m of buildSignMeshes(v.data.signs, this.atlas, this.uNight, this.signBox)) g.add(m);
     { const bm = buildBillboardMeshes(v.data.signs, this.boards, this.uNight, this.signBox); if (bm) g.add(bm); }
     { const sp = buildStreetPlates(v.data.props, this.streetAtlas, this.uNight, this.signBox); if (sp) g.add(sp); }
@@ -303,24 +325,68 @@ export class WorldRenderer {
       const d = Math.hypot(v.center.x - focus.x, v.center.z - focus.z);
       if (d < detailR && !v.detail && d < pendD) { pendD = d; pending = v; }
     }
-    if (pending) { const t0 = performance.now(); pending.detail = this.makeDetail(pending); pending.group.add(pending.detail); const shell = pending.group.getObjectByName('shell'); if (shell) shell.visible = false; this.stats.lastBuildMs = performance.now() - t0; }
+    const now = performance.now(); if (now < this.instantUntil) this.instant = true;
+    const dtF = this.instant ? 1 : Math.min(0.3, (now - this.lastT) / 1000); this.lastT = now;
+    if (pending) {
+      const t0 = performance.now(); pending.detail = this.makeDetail(pending); pending.group.add(pending.detail);
+      this.beginFade(pending, 1);
+      this.stats.lastBuildMs = performance.now() - t0;
+    }
+    let fading = 0;
     for (const v of this.chunks) {
       const d = Math.hypot(v.center.x - focus.x, v.center.z - focus.z);
       const wantDetail = d < detailR;
-      if (!wantDetail && v.detail && d > detailR + 60) {
-        v.group.remove(v.detail); v.detail.traverse((o) => { if ((o as THREE.Mesh).geometry && o !== v.detail) (o as THREE.Mesh).geometry.dispose(); }); v.detail = null;
-        const shell = v.group.getObjectByName('shell'); if (shell) shell.visible = true;
-      }
+      if (v.fadeDir !== 0) { fading++; if (this.stepFade(v, dtF)) continue; }
+      if (!wantDetail && v.detail && d > detailR + 60 && v.fadeDir === 0) this.beginFade(v, -1);
       void wantDetail;
       if (v.detail) nd++;
       v.group.visible = d < 1400;
       if (v.group.visible) nv++;
     }
-    this.stats.chunksDetail = nd; this.stats.chunksVisible = nv;
+    this.stats.chunksDetail = nd; this.stats.chunksVisible = nv; this.stats.fading = fading;
+    if (now < this.instantUntil) this.instant = false;
     this.updateProps(focus);
     if (wet > 0.15 && night > 0.2) this.updateStreaks(cam); else this.streaks.count = 0;
   }
 
+  /** Start a dithered cross-fade between a chunk's shell and its detail facade: dir 1 = detail fades in, -1 = out. */
+  private beginFade(v: ChunkView, dir: number): void {
+    const shell = v.group.getObjectByName('shell') as THREE.Mesh | undefined;
+    const det = v.detail?.getObjectByName('detailFacade') as THREE.Mesh | undefined;
+    if (shell) { shell.visible = true; shell.material = this.facadeFade; }
+    if (det) det.material = this.facadeFade;
+    v.fadeDir = dir; v.fadeT = dir > 0 ? 0 : 1;
+    this.applyFade(v);
+    if (this.instant) this.stepFade(v, 1);   // screenshots / bookmarks: settle at once
+  }
+
+  private applyFade(v: ChunkView): void {
+    const t = Math.max(0, Math.min(1, v.fadeT));
+    const shell = v.group.getObjectByName('shell'); const det = v.detail?.getObjectByName('detailFacade');
+    if (shell) shell.userData.fade = 2 + t;
+    if (det) det.userData.fade = t;
+  }
+
+  /** Advance a fade by dt (~0.6 s end to end); returns true when the chunk was handled this frame. */
+  private stepFade(v: ChunkView, dt: number): boolean {
+    v.fadeT += v.fadeDir * dt / 0.6;
+    this.applyFade(v);
+    if (v.fadeT > 0 && v.fadeT < 1) return false;
+    const shell = v.group.getObjectByName('shell') as THREE.Mesh | undefined;
+    if (v.fadeDir > 0) {
+      // detail fully in: back to the opaque material, shell hidden
+      const det = v.detail?.getObjectByName('detailFacade') as THREE.Mesh | undefined;
+      if (det) { det.material = this.facade.material; delete det.userData.fade; }
+      if (shell) { shell.visible = false; shell.material = this.facade.material; delete shell.userData.fade; }
+    } else {
+      // detail fully out: drop it, the shell is opaque again
+      if (v.detail) { v.group.remove(v.detail); v.detail.traverse((o) => { if ((o as THREE.Mesh).geometry && o !== v.detail) (o as THREE.Mesh).geometry.dispose(); }); v.detail = null; }
+      if (shell) { shell.visible = true; shell.material = this.facade.material; delete shell.userData.fade; }
+    }
+    v.fadeDir = 0; v.fadeT = -1;
+    return false;
+  }
+
   /** Force-build detail for all chunks near a point (used before screenshots). */
-  warm(focus: THREE.Vector3, cam: THREE.PerspectiveCamera, night: number, wet: number): void { this.lastPropCenter.set(1e9, 0, 0); this.update(cam, focus, night, wet); }
+  warm(focus: THREE.Vector3, cam: THREE.PerspectiveCamera, night: number, wet: number): void { this.lastPropCenter.set(1e9, 0, 0); this.instant = true; this.update(cam, focus, night, wet); this.instant = false; }
 }

@@ -27,6 +27,8 @@ export class Physics {
   readonly world: RAPIER.World;
   readonly eventQueue: RAPIER.EventQueue;
   staticColliders = 0;
+  /** the invisible walls around the slice: touching them is not a crash (the soft edge in Sim slows you first) */
+  readonly boundsHandles = new Set<number>();
 
   constructor(world: WorldData) {
     this.world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
@@ -50,7 +52,7 @@ export class Physics {
     ];
     for (const [x, z, sx, sz] of walls) {
       const body = W.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(x, wallH / 2, z));
-      W.createCollider(RAPIER.ColliderDesc.cuboid(sx, wallH / 2, sz).setCollisionGroups(IG_BOUNDS), body);
+      this.boundsHandles.add(W.createCollider(RAPIER.ColliderDesc.cuboid(sx, wallH / 2, sz).setCollisionGroups(IG_BOUNDS), body).handle);
     }
     // 車阻 posts at narrow-alley mouths are solid (cars stop, scooters slip through the gaps)
     {

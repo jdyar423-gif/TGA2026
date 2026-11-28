@@ -5,9 +5,26 @@ import type { WorldQuery } from '../world/WorldQuery';
 
 export interface GpsRoute { pts: Vec2[]; lanes: number[]; length: number }
 
+const CROWD = new WeakMap<RoadNetwork, Uint8Array>();
+
 export class Gps {
   private car = false;
+  private avoidCrowds = true;
   constructor(private net: RoadNetwork, private query: WorldQuery) {}
+
+  /** Lanes through 徒步區 / night-market crowds cost 3× their length: routes go round the crowd when there is a way. */
+  private crowdLanes(): Uint8Array {
+    let f = CROWD.get(this.net);
+    if (!f) {
+      f = new Uint8Array(this.net.lanes.length);
+      for (let i = 0; i < this.net.lanes.length; i++) {
+        const pts = this.net.lanes[i].pts, m = pts[Math.floor(pts.length / 2)];
+        if (this.query.inZone(m[0], m[1], 'pedestrian') || this.query.inZone(m[0], m[1], 'nightmarket')) f[i] = 1;
+      }
+      CROWD.set(this.net, f);
+    }
+    return f;
+  }
 
   /** Candidate start lanes near (x,z) with an initial cost: distance to the lane plus a heading penalty, so we prefer
    *  the lane we are on but can still start on the other side of the street (U-turn) when ours is a dead end. */
@@ -57,10 +74,15 @@ export class Gps {
     const lf = this.net.lanes[fromLane], lt = this.net.lanes[toLane];
     const a = { x: 0, z: 0 }, b = { x: 0, z: 0 };
     pointAt(lf, fromS, a); pointAt(lt, toS, b);
-    return this.search([{ lane: lf, s: fromS, cost: 0 }], new Map([[toLane, toS]]), a.x, a.z, b.x, b.z);
+    // fixed service routes (bus loops) take the streets as they are: no crowd penalty
+    this.avoidCrowds = false;
+    const r = this.search([{ lane: lf, s: fromS, cost: 0 }], new Map([[toLane, toS]]), a.x, a.z, b.x, b.z);
+    this.avoidCrowds = true;
+    return r;
   }
 
   private search(starts: { lane: Lane; s: number; cost: number }[], goals: Map<number, number>, fx: number, fz: number, tx: number, tz: number): GpsRoute | null {
+    const crowd = this.avoidCrowds ? this.crowdLanes() : null;
     const net = this.net;
     const n = net.lanes.length;
     const dist = new Float64Array(n).fill(Infinity), prev = new Int32Array(n).fill(-1), prevConn = new Int32Array(n).fill(-1);
@@ -85,7 +107,7 @@ export class Gps {
         const toSeg = net.segments[net.lanes[c.to].seg];
         if (!goals.has(c.to) && toSeg.cls === 'service') continue;
         if (this.car && toSeg.cls === 'alley' && toSeg.width < 3) continue;
-        const nd = d + net.lanes[u].len + c.len + (c.turn === 'U' ? 40 : 0);
+        const nd = d + net.lanes[u].len * (crowd && crowd[u] ? 3 : 1) + c.len + (c.turn === 'U' ? 40 : 0);
         if (nd < dist[c.to]) {
           dist[c.to] = nd; prev[c.to] = u; prevConn[c.to] = ci; startS.delete(c.to); push(nd, c.to);
           const gs = goals.get(c.to);

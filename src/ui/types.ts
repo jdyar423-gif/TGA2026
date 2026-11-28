@@ -52,7 +52,7 @@ export interface UIView {
   waypoint: [number, number] | null;
   route: [number, number][] | null;    // GPS polyline (world x,z)
   /** screen (optional, added): anchor of the prompt in normalized viewport coords (0..1, y down), e.g. above the vehicle. */
-  prompt: { key: string; keyLabel: string; vars?: I18nVars; screen?: [number, number] } | null;
+  prompt: { key: string; keyLabel: string; vars?: I18nVars; screen?: [number, number]; hold?: boolean } | null;
   subtitles: SubtitleView[];
   toasts: ToastView[];
   radio: { station: number | null; nameKey: string | null; freq: string | null };

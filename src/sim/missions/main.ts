@@ -32,7 +32,7 @@ const pt = (c: MissionCtx, key: string): [number, number] => {
   const v = c.run.data[key] as number[] | undefined;
   return v ? [v[0], v[1]] : [0, 0];
 };
-const crashedHard = (c: MissionCtx) => c.sim.events.some((e) => e.type === 'crash' && e.force > 0.15 && c.sim.player.vehicle?.id === e.vehicleId);
+const crashedHard = (c: MissionCtx) => c.crashForce() > 0.15;
 const streetAt = (c: MissionCtx, x: number, z: number) => {
   const nl = c.sim.query.nearestLane(x, z, 60, (l) => !!c.sim.world.roads.segments[l.seg].name);
   return nl ? c.sim.world.roads.segments[nl.lane.seg].name : '';
@@ -87,7 +87,11 @@ export const MAIN_MISSIONS: MissionDef[] = [
         },
         enter: (c) => { c.run.data.food = 1; c.run.data.called = false; },
         fail: (c) => {
-          if (crashedHard(c)) c.run.data.food = Math.max(0, (c.run.data.food as number) - 0.2);
+          // a knock spills the food (scaled by how hard; one contact lasts several ticks, count it once)
+          if (crashedHard(c) && c.run.stepT - ((c.run.data.hitT as number | undefined) ?? -9) > 0.8) {
+            c.run.data.food = Math.max(0, (c.run.data.food as number) - Math.min(0.35, Math.max(0.08, c.crashForce() * 0.6)));
+            c.run.data.hitT = c.run.stepT;
+          }
           if (!c.run.data.called && c.run.stepT > 18) { c.run.data.called = true; c.say('char.biao', 'mis.lastorder.sub.call2', 4.5); }
           return (c.run.data.food as number) < 0.15 ? 'mis.fail.food' : null;
         },
@@ -95,7 +99,13 @@ export const MAIN_MISSIONS: MissionDef[] = [
       },
       {
         id: 'handover', objKey: 'mis.lastorder.obj.handover', target: (c) => pt(c, 'dropoff'),
-        enter: (c) => { c.run.data.line = 0; },
+        enter: (c) => {
+          c.run.data.line = 0;
+          // the customer steps out to take the bag (playtest M1: nobody was there), waits through the exchange, then goes in
+          const [x, z] = pt(c, 'dropoff'); const pp = c.sim.player.pos;
+          const who = c.sim.peds.spawnNear(x + (pp.x - x) * 0.3, z + (pp.z - z) * 0.3);
+          if (who) { who.state = 'idle'; who.timer = 15; who.heading = Math.atan2(pp.x - who.x, pp.z - who.z); who.umbrella = false; }
+        },
         check: (c) => {
           const lines: [string, string][] = [['npc.customer', 'mis.lastorder.sub.end1'], ['char.kai', 'mis.lastorder.sub.end2'], ['char.biao', 'mis.lastorder.sub.end3'], ['char.kai', 'mis.lastorder.sub.end4']];
           const i = Math.floor(c.run.stepT / 3.2);
@@ -104,7 +114,7 @@ export const MAIN_MISSIONS: MissionDef[] = [
         },
       },
     ],
-    complete: (c) => c.message('biao', 'char.biao', 'mis.lastorder.msg.biao2'),
+    complete: (c) => c.message('biao', 'char.biao', 'mis.lastorder.msg.biao2', { shop: (c.run.data.shop as string) || '阿龍雞排' }),
   },
   // ------------------------------------------------------------------ 2 〈夜市逃亡〉 (小芸)
   {

@@ -372,7 +372,7 @@ export function buildSites(world: WorldData, env: SiteEnv): Site[] {
   const stallAt: P2[] = [];
   for (const c of world.chunks.values()) for (const st of c.props) {
     if (st.kind !== 'stall' || !q.inBounds(st.x, st.z, -10)) continue;
-    if ((hash2(Math.round(st.x * 10), Math.round(st.z * 10)) % 4) !== 0) continue;
+    if ((hash2(Math.round(st.x * 10), Math.round(st.z * 10)) % 6) !== 0) continue;   // the famous few draw the lines
     if (stallAt.some((p) => Math.hypot(p[0] - st.x, p[1] - st.z) < 8)) continue;
     const slots = stallQueue(env, st.x, st.z, st.rot, 6);
     if (!slots) continue;

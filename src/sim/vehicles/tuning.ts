@@ -47,7 +47,7 @@ export const VEHICLES: Record<VehicleKind, VehicleDef> = {
   car: {
     kind: 'car', twoWheel: false, mass: 1300, half: [0.86, 0.55, 2.2], comY: -0.35, wheelbase: 2.62, track: 1.5, wheelRadius: 0.32,
     suspRest: 0.32, suspStiff: 30, suspComp: 3.6, suspRelax: 4.0, suspTravel: 0.22,
-    maxForce: 5200, power: 62000, reverseForce: 3800, brakeForce: 140, maxSteer: 0.6, steerAtSpeed: 0.11, steerRate: 3.6,
+    maxForce: 5200, power: 62000, reverseForce: 3800, brakeForce: 140, maxSteer: 0.6, steerAtSpeed: 0.09, steerRate: 3.6,
     frictionSlip: 2.4, sideStiffness: 1.3, dragArea: 0.42, rolling: 160, maxLean: 0, leanRate: 0, topSpeed: 46, handbrakeGripScale: 0.42, yawAssist: 1.2,
   },
   taxi: {

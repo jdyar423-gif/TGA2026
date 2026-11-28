@@ -75,6 +75,7 @@
   "hud.arrive": "即將抵達",
   "hud.north": "N",
   "hud.press": "按",
+  "hud.hold": "按住",
   "hud.radioHint": "{key} 換台",
   "prompt.ride": "上車",
   "prompt.exit": "下車",
@@ -423,12 +424,12 @@
   "mis.lastorder.sub.kai1": "最後一單……做完就能喘口氣了。",
   "mis.lastorder.sub.shop1": "少年仔，雞排切好了，不要辣齁！快去，冷掉就不好吃了！",
   "mis.lastorder.sub.call2": "到哪了？我肚子餓了。對，那單是我點的。",
-  "mis.lastorder.sub.end1": "外送喔？彪哥，你的雞排來了！",
+  "mis.lastorder.sub.end1": "外送喔？彪哥，你的宵夜來了！",
   "mis.lastorder.sub.end2": "……原來最後一單是你點的。",
-  "mis.lastorder.sub.end3": "準時，雞排還熱的。這週利息算你半價。",
+  "mis.lastorder.sub.end3": "準時，還熱的。這週利息算你半價。",
   "mis.lastorder.sub.end4": "半價……還是一百二十八萬啊。",
   "mis.lastorder.msg.biao1": "最後一單的地址傳給你了。準時。",
-  "mis.lastorder.msg.biao2": "雞排不錯。下週照舊。",
+  "mis.lastorder.msg.biao2": "{shop}不錯。下週照舊。",
   "mis.nightrun.obj.car": "騎上家裡的老機車",
   "mis.nightrun.obj.pickup": "去載那位急著走的客人",
   "mis.nightrun.obj.lose": "甩掉警察（通緝 {level} 級）",
@@ -817,5 +818,7 @@
   "switch.yun.0": "換我來吧。",
   "switch.yun.1": "攤子先交給媽，我出門一下。",
   "switch.yun.2": "小芸出動！",
-  "toast.drink": "在{name}買了冷飲，體力回滿（NT$25）"
+  "toast.drink": "在{name}買了冷飲，體力回滿（NT$25）",
+  "toast.hurt": "受傷了！再撞一次就要送醫，騎慢一點。",
+  "toast.edge": "前面就是地圖邊界了，掉頭吧。"
 }

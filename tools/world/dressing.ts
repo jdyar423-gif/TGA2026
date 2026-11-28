@@ -330,7 +330,16 @@ export function buildProps(net: RoadNetwork, buildings: Building[], zones: Zone[
     }
   }
   void pedZones;
-  return props;
+  // street lamps light the road, not the inside of a crown: drop trees whose canopy would swallow a lamp head
+  // (OSM trees and median rows ignore the kerb-line spacing above; art M1 REN-005)
+  const heads = props.filter((p) => p.kind === 'lamp').map((p) => [p.x + Math.sin(p.rot) * 1.5, p.z + Math.cos(p.rot) * 1.5] as const);
+  const hg = new Map<string, (readonly [number, number])[]>();
+  for (const hd of heads) { const k = `${Math.floor(hd[0] / 10)},${Math.floor(hd[1] / 10)}`; const l = hg.get(k); if (l) l.push(hd); else hg.set(k, [hd]); }
+  const nearHead = (x: number, z: number, r: number) => {
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const hd of hg.get(`${Math.floor(x / 10) + i},${Math.floor(z / 10) + j}`) ?? []) if (Math.hypot(hd[0] - x, hd[1] - z) < r) return true;
+    return false;
+  };
+  return props.filter((p) => p.kind !== 'tree' || !nearHead(p.x, p.z, 3.6));
 }
 
 // ------------------------------------------------------------------ signs

@@ -75,6 +75,7 @@
   "hud.arrive": "Arriving",
   "hud.north": "N",
   "hud.press": "Press",
+  "hud.hold": "Hold",
   "hud.radioHint": "{key} next station",
   "prompt.ride": "Ride",
   "prompt.exit": "Get off",
@@ -423,12 +424,12 @@
   "mis.lastorder.sub.kai1": "One last order… then I can breathe.",
   "mis.lastorder.sub.shop1": "Here you go, kid — cutlet sliced, not spicy! Hurry, it's no good cold!",
   "mis.lastorder.sub.call2": "Where are you? I'm hungry. Yes, that order is mine.",
-  "mis.lastorder.sub.end1": "Delivery? Boss, your chicken cutlet's here!",
+  "mis.lastorder.sub.end1": "Delivery? Boss, your late-night snack is here!",
   "mis.lastorder.sub.end2": "…So the last order was yours.",
   "mis.lastorder.sub.end3": "On time, and still hot. Half interest this week.",
   "mis.lastorder.sub.end4": "Half… it's still 1.28 million.",
   "mis.lastorder.msg.biao1": "Sent you the last order's address. Be on time.",
-  "mis.lastorder.msg.biao2": "Good cutlet. Same time next week.",
+  "mis.lastorder.msg.biao2": "{shop} was good. Same time next week.",
   "mis.nightrun.obj.car": "Get on the family's old scooter",
   "mis.nightrun.obj.pickup": "Pick up the passenger in a hurry",
   "mis.nightrun.obj.lose": "Lose the police (wanted level {level})",
@@ -817,5 +818,7 @@
   "switch.yun.0": "I'll take it from here.",
   "switch.yun.1": "Mom's got the stall — I'm heading out.",
   "switch.yun.2": "Yun, on the move!",
-  "toast.drink": "Bought a cold drink at {name} — stamina full (NT$25)"
+  "toast.drink": "Bought a cold drink at {name} — stamina full (NT$25)",
+  "toast.hurt": "You're hurt! One more crash and it's the clinic — take it easy.",
+  "toast.edge": "That's the edge of the map — turn around."
 }

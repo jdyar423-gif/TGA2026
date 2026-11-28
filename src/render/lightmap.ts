@@ -29,7 +29,7 @@ export function bakeLightmap(world: WorldData): { texture: THREE.CanvasTexture; 
   const hexRgb = (h: number): [number, number, number] => [(h >> 16) & 255, (h >> 8) & 255, h & 255];
   for (const c of world.chunks.values()) {
     for (const p of c.props) {
-      if (p.kind === 'lamp') pool(p.x + Math.sin(p.rot) * 1.5, p.z + Math.cos(p.rot) * 1.5, 11, [255, 210, 150], 0.5);
+      if (p.kind === 'lamp') { const lx = p.x + Math.sin(p.rot) * 1.5, lz = p.z + Math.cos(p.rot) * 1.5; pool(lx, lz, 11, [255, 205, 140], 0.55); pool(lx, lz, 4.5, [255, 220, 170], 0.5); }   // soft spill + a bright core: a readable pool (art M1 REN-005)
       else if (p.kind === 'stall') pool(p.x, p.z, 3.4, [255, 214, 160], 0.16);   // warm but dim: the market floor stays night-dark (art M1)
       else if (p.kind === 'mrt_entrance') pool(p.x, p.z, 6, [235, 245, 255], 0.45);
       else if (p.kind === 'incense_burner') pool(p.x, p.z, 12, [255, 150, 80], 0.45);

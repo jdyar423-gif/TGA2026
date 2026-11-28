@@ -133,7 +133,7 @@ export class Sim {
     const switchEdge = input.switchChar && !this.prevSwitch; this.prevSwitch = input.switchChar;
     const hornEdge = input.horn && !this.prevHorn; this.prevHorn = input.horn;
     if (interactEdge) {
-      if (p.mode === 'vehicle') { /* leaving needs a short hold (below), so a tap never dumps you mid-ride */ }
+      if (p.mode === 'vehicle') { /* getting off is a short hold (below; the HUD says 「按住 F 下車」), so a tap never dumps you */ }
       else if (p.mode === 'foot' && this.claw.canPlay()) this.claw.start();
       else if (p.mode === 'foot' && this.tryBuyDrink()) { /* 全日便利: drink bought */ }
       else if (p.mode === 'foot') {
@@ -142,10 +142,10 @@ export class Sim {
         else this.tryHijack(pos.x, pos.z);
       }
     }
-    // hold interact ~0.35 s to get off / out (only when slow)
+    // hold interact ~0.3 s to get off / out (only when slow)
     if (p.mode === 'vehicle' && p.vehicle && input.interact) {
       this.exitHold += DT;
-      if (this.exitHold >= 0.35 && Math.abs(p.vehicle.speed) < 3) { const id = p.vehicle.id; p.dismount(); this.emit({ type: 'vehicleExit', vehicleId: id }); this.exitHold = -99; }
+      if (this.exitHold >= 0.3 && Math.abs(p.vehicle.speed) < 3) { const id = p.vehicle.id; p.dismount(); this.emit({ type: 'vehicleExit', vehicleId: id }); this.exitHold = -99; }
     } else if (!input.interact) this.exitHold = 0;
     if (switchEdge) this.switchCharacter();
     // horn: pedestrians in front step aside
@@ -166,6 +166,7 @@ export class Sim {
     if (hornEdge && p.vehicle) { const vp = p.vehicle.position(); this.emit({ type: 'horn', source: 'player', x: vp.x, z: vp.z, vehicleId: p.vehicle.id }); }
     for (const s of this.systems) s.step(this, input);
     if (p.mode === 'foot') p.stepFoot(input);
+    this.softEdge();
     this.phys.step();
     for (const v of this.vehicles.values()) v.postStep();
     this.drainContacts();
@@ -203,6 +204,7 @@ export class Sim {
       }
       for (const v of this.vehicles.values()) {
         if (v.collider.handle !== h1 && v.collider.handle !== h2) continue;
+        if (this.phys.boundsHandles.has(v.collider.handle === h1 ? h2 : h1)) continue;   // the map edge is not a crash
         const f = ev.totalForceMagnitude();
         const norm = f / (v.def.mass * 9.81);
         if (norm > 8) {
@@ -286,8 +288,32 @@ export class Sim {
     const p = this.player;
     if (force < 0.3) return;
     const exposed = p.vehicle && (p.vehicle.kind === 'scooter' || p.vehicle.kind === 'policeScooter') ? 1.5 : 0.8;
-    p.health = Math.max(0, p.health - (force - 0.2) * 0.55 * exposed);
+    // arcade knocks: one bad crash never takes more than 40% (playtest M1: a single wall hit left 34%)
+    const before = p.health;
+    p.health = Math.max(0, p.health - Math.min(0.4, (force - 0.25) * 0.45 * exposed));
     p.hurtT = 0;
+    if (before >= 0.4 && p.health < 0.4 && p.health > 0) this.emit({ type: 'toast', key: 'toast.hurt' });
+  }
+
+  private edgeToastT = 0;
+  /** The slice ends at invisible walls 20 m past its edge: within ~45 m of one, the speed toward it is capped so a
+   *  vehicle eases to a stop at the wall instead of crashing into it (playtest M1 M-1), with a one-off hint. */
+  private softEdge(): void {
+    this.edgeToastT = Math.max(0, this.edgeToastT - DT);
+    const v = this.player.mode === 'vehicle' ? this.player.vehicle : null;
+    if (!v) return;
+    const b = this.world.manifest.bounds, M = 20, ZONE = 45;
+    const q = v.position(), lv = v.body.linvel();
+    let vx = lv.x, vz = lv.z, changed = false;
+    const walls: [number, number, number][] = [[q.x - (b.minX - M), -1, 0], [b.maxX + M - q.x, 1, 0], [q.z - (b.minZ - M), 0, -1], [b.maxZ + M - q.z, 0, 1]];
+    for (const [d, wx, wz] of walls) {
+      if (d > ZONE) continue;
+      const toward = vx * wx + vz * wz;
+      const cap = Math.max(0, (d - 2.5) * 0.45);           // ~18 m/s allowed at 42 m, 0 at the wall
+      if (toward > cap) { vx -= wx * (toward - cap); vz -= wz * (toward - cap); changed = true; }
+      if (toward > 1.5 && d < 38 && this.edgeToastT <= 0) { this.emit({ type: 'toast', key: 'toast.edge' }); this.edgeToastT = 12; }
+    }
+    if (changed) v.body.setLinvel({ x: vx, y: lv.y, z: vz }, true);
   }
 
   private stepHealth(): void {

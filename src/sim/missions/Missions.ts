@@ -5,6 +5,7 @@ import type { InputFrame } from '../input';
 import type { CharacterId } from '../player/Player';
 import { DT } from '../../core/math';
 import { MAIN_MISSIONS } from './main';
+import { EventCursor } from '../EventCursor';
 
 export interface MissionRun {
   def: MissionDef;
@@ -26,6 +27,8 @@ export interface MissionCtx {
   /** world position of a named place */
   place(id: string): { x: number; z: number; heading: number };
   near(x: number, z: number, r: number): boolean;
+  /** strongest crash involving the player's vehicle this tick (0..1; physics contacts arrive after the missions run) */
+  crashForce(): number;
   /** player speed (m/s) */
   speed(): number;
   say(speaker: string, key: string, duration?: number, vars?: Record<string, string | number>): void;
@@ -65,7 +68,10 @@ export class MissionSystem implements SimSystem {
    *  right after abandoning or failing while standing on it). Pressing interact on a marker always starts. */
   private armed = new Set<string>();
 
-  constructor(private sim: Sim) {}
+  /** sim events through a cursor: arrests, knock-outs and crashes are emitted after this system runs in a tick */
+  private cursor = new EventCursor();
+  private hitForce = 0;
+  constructor(private sim: Sim) { this.cursor.attach(sim); }
 
   /** Missions whose prerequisites are met and that are not done yet. */
   available(): MissionDef[] { return this.defs.filter((d) => !this.completed.has(d.id) && (!d.requires || this.completed.has(d.requires))); }
@@ -108,6 +114,7 @@ export class MissionSystem implements SimSystem {
       place: (id) => { const p = sim.world.manifest.places.find((q) => q.id === id)!; return { x: p.x, z: p.z, heading: p.heading }; },
       near: (x, z, r) => { const p = sim.player.pos; return Math.hypot(p.x - x, p.z - z) < r; },
       speed: () => (sim.player.mode === 'vehicle' && sim.player.vehicle ? Math.abs(sim.player.vehicle.speed) : sim.player.speed),
+      crashForce: () => this.hitForce,
       say: (speaker, key, duration = 3.5, vars) => sim.emit({ type: 'subtitle', speaker, key, vars, duration }),
       message: (thread, fromKey, key, vars) => {
         const social = (sim as unknown as { social?: { postMessage?: (t: string, f: string, k: string, v?: Record<string, string | number>) => void } }).social;
@@ -116,7 +123,9 @@ export class MissionSystem implements SimSystem {
       },
       spawnVehicleNear: (kind, x, z, heading) => {
         // park it on the nearest drivable lane so it never spawns inside a building or a parked car
-        const nl = sim.query.nearestLane(x, z, 40, (l) => sim.world.roads.segments[l.seg].cls !== 'service' && !sim.world.roads.segments[l.seg].pedOnly);
+        // …at the kerb of a street outside the 徒步區 / night-market crowds (you walk to it, then ride off on a road)
+        const ok = (l: { seg: number; pts: [number, number][] }) => { const sg = sim.world.roads.segments[l.seg]; const m = l.pts[Math.floor(l.pts.length / 2)]; return sg.cls !== 'service' && !sg.pedOnly && !sim.query.inZone(m[0], m[1], 'pedestrian') && !sim.query.inZone(m[0], m[1], 'nightmarket'); };
+        const nl = sim.query.nearestLane(x, z, 120, ok) ?? sim.query.nearestLane(x, z, 40, (l) => sim.world.roads.segments[l.seg].cls !== 'service' && !sim.world.roads.segments[l.seg].pedOnly);
         let px = x, pz = z, h = heading;
         if (nl) {
           const o = { x: 0, z: 0, h: 0 };
@@ -174,6 +183,14 @@ export class MissionSystem implements SimSystem {
   step(sim: Sim, input: InputFrame): void {
     const interactEdge = input.interact && !this.prevInteract; this.prevInteract = input.interact;
     const run = this.active;
+    let failWhy: string | null = null;
+    this.hitForce = 0;
+    const pv = sim.player.vehicle;
+    this.cursor.take(sim, (e) => {
+      if (e.type === 'arrest') failWhy ??= 'mis.fail.arrested';
+      else if (e.type === 'hospital') failWhy ??= 'mis.fail.hospital';
+      else if (e.type === 'crash' && pv && e.vehicleId === pv.id) this.hitForce = Math.max(this.hitForce, e.force);
+    });
     if (!run) {
       // start: walk or ride into a mission marker and stop (or press interact there)
       const pp = sim.player.pos;
@@ -191,10 +208,7 @@ export class MissionSystem implements SimSystem {
     if (!isNaN(run.deadline)) run.deadline -= DT;
     const c = this.ctx(); const s = run.def.steps[run.step];
     // generic fail reasons: arrested / knocked out / timed out
-    for (const e of sim.events) {
-      if (e.type === 'arrest') { this.failNow('mis.fail.arrested'); return; }
-      if (e.type === 'hospital') { this.failNow('mis.fail.hospital'); return; }
-    }
+    if (failWhy) { this.failNow(failWhy); return; }
     if (!isNaN(run.deadline) && run.deadline <= 0) { this.failNow('mis.fail.late'); return; }
     const why = s.fail?.(c);
     if (why) { this.failNow(why); return; }

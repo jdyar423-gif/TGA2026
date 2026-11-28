@@ -165,6 +165,7 @@ export function buildUIView(game: Game): UIView {
   let prompt: UIView['prompt'] = null;
   const startable = sim.missions.startable();
   if (startable) prompt = { key: 'prompt.mission', vars: { title: `@${startable.titleKey}` }, keyLabel: keyLabel(game.input.bindings.interact[0]) };
+  else if (p.mode === 'vehicle' && v && Math.abs(v.speed) < 3) prompt = { key: 'prompt.exit', keyLabel: keyLabel(game.input.bindings.interact[0]), hold: true };
   else if (p.mode === 'foot' && sim.claw.canPlay()) prompt = { key: 'prompt.claw', keyLabel: keyLabel(game.input.bindings.interact[0]) };
   else if (p.mode === 'foot' && sim.storeNear()) prompt = { key: 'prompt.store', keyLabel: keyLabel(game.input.bindings.interact[0]) };
   else if (p.mode === 'foot') {
@@ -242,7 +243,8 @@ export function buildUIView(game: Game): UIView {
     },
     objective,
     waypoint: game.waypoint,
-    route: gpsRoute(game, c, objective?.target ?? game.waypoint),
+    // nothing on: the GPS points at the next story marker for whoever you are playing (playtest M1 m-11)
+    route: gpsRoute(game, c, objective?.target ?? game.waypoint ?? nextStoryMarker(game)),
     prompt,
     subtitles: c.subs.filter((x) => x.untilMs > performance.now()),
     toasts: c.toasts,
@@ -261,4 +263,19 @@ export function buildUIView(game: Game): UIView {
     // black, then fade back in over ~2 s after an arrest or a knock-out
     fade: Math.max(0, Math.min(1, 1.25 - (performance.now() - c.fadeAt) / 1600)),
   };
+}
+
+/** The nearest available main-mission marker for the active character, when no mission, race or delivery is running. */
+function nextStoryMarker(game: Game): [number, number] | null {
+  const sim = game.sim;
+  if (sim.missions.active || sim.race.active || sim.delivery.active) return null;
+  const p = sim.player.pos;
+  let best: [number, number] | null = null, bd = Infinity;
+  for (const d of sim.missions.available()) {
+    if (d.character !== 'any' && d.character !== sim.player.active) continue;
+    const [x, z] = sim.missions.startPos(d);
+    const dd = Math.hypot(x - p.x, z - p.z);
+    if (dd > 8 && dd < bd) { bd = dd; best = [x, z]; }
+  }
+  return best;
 }

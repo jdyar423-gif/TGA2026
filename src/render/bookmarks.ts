@@ -33,6 +33,7 @@ export const BOOKMARKS: BookmarkDef[] = [
   // M1 art checklist views: road markings at 中華路×成都路 (scooter box, 待轉區, zebra, kerb lines), 剝皮寮 red brick,
   // convenience store at night, police lights, all vehicle types
   { name: 'junction_chengdu_1500', place: 'mrt_ximen', back: 0, side: 0, height: 0, ahead: 0, lookY: 0, turn: 0, fov: 60, hours: 15, weather: 'cloudy', note: '中華路×成都路 機車停等區與路口標線 15:00', scene: 'junction' },
+  { name: 'junction_night_2130', place: 'mrt_ximen', back: 0, side: 0, height: 0, ahead: 0, lookY: 0, turn: 0, fov: 60, hours: 21.5, weather: 'afterRain', note: '中華路×成都路 雨後夜：停等車輛的煞車燈、頭燈光束、濕地倒影 21:30', scene: 'junction' },
   { name: 'redbrick_1600', place: 'redbrick', back: 0, side: 0, height: 0, ahead: 0, lookY: 0, turn: 0, fov: 62, hours: 16, weather: 'clear', note: '剝皮寮 紅磚老街 16:00', scene: 'facade', facadeStyle: 'redbrick' },
   { name: 'store_2200', place: 'store', back: 0, side: 0, height: 0, ahead: 0, lookY: 0, turn: 0, fov: 62, hours: 22, weather: 'afterRain', note: '全日便利 夜間店面 22:00', scene: 'store' },
   { name: 'police_2200', place: 'zhonghua', back: 0, side: 0, height: 0, ahead: 0, lookY: 0, turn: 0, fov: 60, hours: 22, weather: 'afterRain', note: '警車與警用機車 警燈 22:00', scene: 'police' },

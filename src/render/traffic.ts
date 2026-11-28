@@ -6,7 +6,7 @@ import * as M from './models';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import T from './tsl';
 import { uBoardTime } from './world/billboards';
-const { vec2, vec3, step, fract, mix, uv, float, texture, attribute, smoothstep } = T;
+const { vec2, vec3, step, fract, mix, uv, float, texture, attribute, smoothstep, uniform } = T;
 
 const BODY_COLORS: Record<string, number[]> = {
   car: [0xe8e6e0, 0x2d2f33, 0xb8bcc0, 0x8a1a1a, 0x2a4a78, 0x5a6a7a, 0xf0f0f0, 0x3a3a3c, 0x6b7f5a, 0xc0c4c8],
@@ -26,6 +26,8 @@ export class TrafficRenderer {
   private brakes: THREE.InstancedMesh;
   /** front LED destination boards of routed buses (route number in orange dot-matrix) */
   private led: THREE.InstancedMesh | null = null;
+  private readonly cones: THREE.InstancedMesh;
+  private readonly uBeams = uniform(0);
   private ledRow: THREE.InstancedBufferAttribute | null = null;
   private ledRoutes = '';
 
@@ -53,6 +55,16 @@ export class TrafficRenderer {
     this.brakes = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateY(Math.PI), bkMat, 400);
     this.brakes.count = 0; this.brakes.frustumCulled = false;
     this.root.add(this.brakes);
+    // headlight beams on the road at night (M1-VEH-018 / REN-005): an additive ground fan in front of every vehicle
+    const coneGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0, 0.5);   // uv.y 1 = at the bumper
+    const coneMat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: true });
+    const along = float(1).sub(uv().y), across = uv().x.sub(0.5).abs().mul(2);
+    const lat = across.div(along.mul(0.75).add(0.25));
+    const beam = smoothstep(1.0, 0.25, lat).mul(smoothstep(0.0, 0.1, along)).mul(float(1).sub(along).pow(1.4));
+    coneMat.colorNode = vec3(1.0, 0.9, 0.72).mul(beam).mul(this.uBeams);
+    this.cones = new THREE.InstancedMesh(coneGeo, coneMat, 300);
+    this.cones.count = 0; this.cones.frustumCulled = false; this.cones.renderOrder = 3;
+    this.root.add(this.cones);
     for (const k of Object.keys(geos) as AgentKind[]) {
       const mesh = new THREE.InstancedMesh(geos[k], mat, CAPS[k]);
       mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(CAPS[k] * 3).fill(1), 3);
@@ -63,8 +75,10 @@ export class TrafficRenderer {
 
   update(sim: Sim, alpha: number, cam: THREE.Camera): void {
     const counts = new Map<AgentKind, number>();
-    let bars = 0, brakes = 0;
+    let bars = 0, brakes = 0, cones = 0;
     const cp = cam.position;
+    const night = sim.clock.night;
+    this.uBeams.value = Math.max(0, (night - 0.25) / 0.75) * 0.5;
     for (const a of sim.traffic.agents) {
       const mesh = this.meshes.get(a.kind);
       if (!mesh) continue;
@@ -90,6 +104,12 @@ export class TrafficRenderer {
         this.m4.compose(new THREE.Vector3(x + off.x, off.y, z + off.z), this.q, new THREE.Vector3(car ? 1.0 : 0.34, car ? 0.12 : 0.08, car ? 0.26 : 0.1));
         this.bars.setMatrixAt(bars++, this.m4);
       }
+      if (night > 0.25 && cones < 300 && (x - cp.x) ** 2 + (z - cp.z) ** 2 < 150 * 150) {
+        const two = a.kind === 'scooter' || a.kind === 'policeScooter';
+        const off = new THREE.Vector3(0, 0.04, a.spec.len / 2).applyQuaternion(this.q);
+        this.m4.compose(new THREE.Vector3(x + off.x, 0.04, z + off.z), this.q, new THREE.Vector3(two ? 1.7 : 3.4, 1, two ? 7 : 11));
+        this.cones.setMatrixAt(cones++, this.m4);
+      }
       // brake lights (cars, taxis, buses, police: a pair; scooters: one) while braking or stopped in a queue
       if ((a.braking || (a.v < 0.3 && a.kind !== 'garbageTruck')) && brakes < 398 && (x - cp.x) ** 2 + (z - cp.z) ** 2 < 140 * 140) {
         const two = a.kind !== 'scooter' && a.kind !== 'policeScooter';
@@ -113,6 +133,7 @@ export class TrafficRenderer {
     this.count = total;
     this.bars.count = bars; this.bars.instanceMatrix.needsUpdate = true;
     this.brakes.count = brakes; this.brakes.instanceMatrix.needsUpdate = true;
+    this.cones.count = cones; if (cones) this.cones.instanceMatrix.needsUpdate = true;
     this.updateLed(sim, alpha, cp);
   }
 

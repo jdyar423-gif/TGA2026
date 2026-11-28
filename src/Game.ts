@@ -204,6 +204,7 @@ export class Game {
     const b = BOOKMARKS.find((x) => x.name === name);
     if (!b) return false;
     this.sim.clock.setTime(b.hours);
+    if (this.gfx) this.gfx.world.instantUntil = performance.now() + 20000;   // screenshots: LOD swaps settle at once
     this.sim.clock.setWeather(b.weather);
     // a bookmark shows its weather as named: clear / cloudy means dry roads (no leftover wetness from the start weather,
     // which made the HUD say 「路面濕滑」 over dry asphalt — art M1)

@@ -203,3 +203,12 @@
 @keyframes tr-fade-up { from { opacity: 0; transform: translateY(calc(8 * var(--tr-u))); } to { opacity: 1; transform: none; } }
 @keyframes tr-fade-out { to { opacity: 0; } }
 .tr-ui .hud .obj .nb { white-space: nowrap; }
+/* health (playtest M1 M-5): a bar along the bottom of the active character chip; a red vignette near knock-out */
+.tr-ui .hud .char { position: relative; }
+.tr-ui .hud .char .hp { position: absolute; left: var(--tr-sp-3); right: var(--tr-sp-3); bottom: calc(5 * var(--tr-u)); height: calc(5 * var(--tr-u)); background: rgba(0,0,0,.35); border-radius: 3px; overflow: hidden; }
+.tr-ui .hud .char .hp i { display: block; height: 100%; width: 100%; background: #3fbf6a; transition: width .25s, background-color .25s; }
+.tr-ui .hud .char .hp.mid i { background: #f2c230; }
+.tr-ui .hud .char .hp.low i { background: #e2402c; }
+.tr-ui .hud .hurt { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(200,20,20,.85) 100%); transition: opacity .3s; }
+.tr-ui .hud .hurt.pulse { animation: tr-hurt 1.1s ease-in-out infinite; }
+@keyframes tr-hurt { 50% { filter: brightness(1.6); } }

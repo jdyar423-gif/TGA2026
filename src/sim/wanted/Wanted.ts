@@ -118,7 +118,7 @@ export class WantedSystem implements SimSystem {
         this.dispatchT = Math.max(1.5, 6 - this.memory.offenses * 1.2);
         this.memory.offenses++;
       }
-      if (lv === 0 && prev > 0) { this.stats.evasions++; this.sim.emit({ type: 'toast', key: 'toast.evaded' }); }
+      if (lv === 0 && prev > 0 && !this.quiet) { this.stats.evasions++; this.sim.emit({ type: 'toast', key: 'toast.evaded' }); }
     }
   }
 
@@ -135,7 +135,9 @@ export class WantedSystem implements SimSystem {
     }
     this.updateLevel();
   }
-  clear(): void { this.heat = 0; this.updateLevel(); this.lastSeen = null; for (const p of this.police.splice(0)) this.sim.traffic.despawn(p); this.witnesses.length = 0; this.cctvTimers.length = 0; this.routes.clear(); this.losT.clear(); this.bustT = 0; }
+  /** Drop all heat at once (arrest, knock-out, debug): that is not an evasion — no 「甩掉警察了」 toast. */
+  private quiet = false;
+  clear(): void { this.heat = 0; this.quiet = true; this.updateLevel(); this.quiet = false; this.lastSeen = null; for (const p of this.police.splice(0)) this.sim.traffic.despawn(p); this.witnesses.length = 0; this.cctvTimers.length = 0; this.routes.clear(); this.losT.clear(); this.bustT = 0; }
 
   step(sim: Sim, _input: InputFrame): void {
     void _input;

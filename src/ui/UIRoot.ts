@@ -200,8 +200,11 @@ export class UIRoot {
       if (msgs > prev.msgs) {
         const m = [...v.phone.messages].reverse().find((x) => !x.mine);
         if (m) {
+          // a plain line is passed by key so each language of the bilingual toast resolves its own text; lines with
+          // variables are resolved here (both toast lines then show the current language rather than mixing two)
           const text = [...t(m.key, m.vars)];
-          this.toast('toast.message', { from: `@${m.fromKey}`, text: text.length > 22 ? `${text.slice(0, 21).join('')}…` : text.join('') }, 'message', now);
+          const short = text.length > 22 ? `${text.slice(0, 21).join('')}…` : text.join('');
+          this.toast('toast.message', { from: `@${m.fromKey}`, text: m.vars && Object.keys(m.vars).length ? short : `@${m.key}` }, 'message', now);
         }
       }
     }

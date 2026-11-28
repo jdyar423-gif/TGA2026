@@ -23,6 +23,9 @@ export class Hud {
   private readonly charKai: HTMLElement;
   private readonly charYun: HTMLElement;
   private readonly charKey = h('span', { class: 'key sm wide' });
+  private readonly hpKai = h('span', { class: 'hp' }, h('i'));
+  private readonly hpYun = h('span', { class: 'hp' }, h('i'));
+  private readonly hurt = h('div', { class: 'hurt' });
   private readonly clockNum = h('span', { class: 'num' });
   private readonly dayZh = L('day.0', 'zh-day');
   private readonly dayEn = A('day.0', 'en caps');
@@ -66,6 +69,7 @@ export class Hud {
   private readonly prompt: HTMLElement;
   private readonly promptKey = h('span', { class: 'key' });
   private readonly promptZh = h('span', { class: 'zh' });
+  private readonly pressL = L('hud.press', 'press');
   private readonly promptEn = h('span', { class: 'en caps' });
   private promptPos: [number, number] | null = null;
   /** Mounted by UIRoot above every layer, so toasts also show over menus. */
@@ -83,6 +87,8 @@ export class Hud {
       h('span', null, L(`char.${id}`), A(`char.${id}.role`, 'en caps')));
     this.charKai = chip('kai');
     this.charYun = chip('yun');
+    // health: a bar under the active character, and a red edge on the screen when one more knock means the clinic
+    this.charKai.appendChild(this.hpKai); this.charYun.appendChild(this.hpYun);
     const chars = h('section', { class: 'chars' }, this.charKai, this.charYun, h('div', { class: 'char-key' }, this.charKey, L('hud.switch', 'en caps')));
     const clock = h('section', { class: 'clock' },
       h('div', { class: 'time' }, this.clockNum, h('span', { class: 'day' }, this.dayZh, this.dayEn)),
@@ -122,12 +128,12 @@ export class Hud {
         h('div', { class: 'bar' }, ...this.bars)),
       this.badge);
     this.prompt = h('section', { class: 'prompt is-off' },
-      h('span', { class: 'keyzone' }, L('hud.press', 'press'), this.promptKey),
+      h('span', { class: 'keyzone' }, this.pressL, this.promptKey),
       h('span', { class: 'act' }, this.promptZh, this.promptEn),
       h('i', { class: 'tail' }));
     this.radio = h('section', { class: 'radio is-off' }, h('span', { class: 'picto' }, icon('radio')), this.radioFreq, h('span', { class: 'nm' }, this.radioZh, this.radioEn), this.radioKey);
     this.minimap = new Minimap(mc);
-    this.el = h('div', { class: 'hud' }, chars, clock, this.wanted, this.money, this.obj, this.minimap.el, this.radio, this.ride, this.sub, this.prompt);
+    this.el = h('div', { class: 'hud' }, this.hurt, chars, clock, this.wanted, this.money, this.obj, this.minimap.el, this.radio, this.ride, this.sub, this.prompt);
   }
 
   layout(u: number): void { this.minimap.layout(u); }
@@ -138,6 +144,16 @@ export class Hud {
     setClass(this.charKai, 'on', p.character === 'kai'); setClass(this.charKai, 'off', p.character !== 'kai');
     setClass(this.charYun, 'on', p.character === 'yun'); setClass(this.charYun, 'off', p.character !== 'yun');
     setText(this.charKey, this.keyFor('switchChar'));
+    const hp = Math.max(0, Math.min(1, p.health));
+    for (const [el, on] of [[this.hpKai, p.character === 'kai'], [this.hpYun, p.character === 'yun']] as const) {
+      setVis(el, on);
+      const bar = el.firstChild as HTMLElement;
+      const wv = `${Math.round(hp * 100)}%`; if (bar.style.width !== wv) bar.style.width = wv;
+      setClass(el, 'mid', hp < 0.6 && hp >= 0.35); setClass(el, 'low', hp < 0.35);
+    }
+    const hurtA = hp < 0.45 ? ((0.45 - hp) / 0.45 * 0.7).toFixed(2) : '0';
+    if (this.hurt.style.opacity !== hurtA) this.hurt.style.opacity = hurtA;
+    setClass(this.hurt, 'pulse', hp < 0.3);
     // clock + weather
     setText(this.clockNum, fmtClock(v.time.hours));
     const dk = weekdayKey(v.time.day);
@@ -253,6 +269,7 @@ export class Hud {
     setVis(this.prompt, !!pr);
     if (!pr) { this.promptPos = null; return; }
     setText(this.promptKey, pr.keyLabel);
+    rebindLabel(this.pressL, pr.hold ? 'hud.hold' : 'hud.press');   // 「按住 F 下車」: getting off is a short hold
     setText(this.promptZh, t(pr.key, pr.vars));
     setText(this.promptEn, tAlt(pr.key, pr.vars));
     const target: [number, number] = pr.screen ? [Math.min(0.92, Math.max(0.08, pr.screen[0])), Math.min(0.85, Math.max(0.2, pr.screen[1]))] : [0.5, 0.7];
@@ -285,6 +302,6 @@ export class Hud {
 
 /** A receipt line may wrap before a full-width parenthesis, never inside it (art M1: 「（餐點完好度／100%）」). */
 function keepParen(text: string): (string | HTMLElement)[] {
-  const i = text.indexOf('（');
+  const i = text.indexOf(String.fromCharCode(0xff08));   // full-width opening parenthesis
   return i <= 0 ? [text] : [text.slice(0, i), h('span', { class: 'nb' }, text.slice(i))];
 }

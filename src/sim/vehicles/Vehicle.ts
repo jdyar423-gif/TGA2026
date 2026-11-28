@@ -109,7 +109,8 @@ export class Vehicle {
       this.lean = damp(this.lean, this.steerIn * leanMaxV, d.leanRate, DT);
       const direct = this.steerIn * steerMax;
       if (av > 4) {
-        const fromLean = Math.atan((d.wheelbase * 9.81 * Math.tan(Math.abs(this.lean))) / (av * av)) * Math.sign(this.lean);
+        // ×2 arcade agility: a 125 cc scooter should out-turn a car through Taipei traffic (playtest M1 m-10)
+        const fromLean = 2.0 * Math.atan((d.wheelbase * 9.81 * Math.tan(Math.abs(this.lean))) / (av * av)) * Math.sign(this.lean);
         const blend = clamp((av - 4) / 4, 0, 1);
         target = clamp(direct * (1 - blend) + fromLean * blend, -steerMax, steerMax);
       } else target = direct;
