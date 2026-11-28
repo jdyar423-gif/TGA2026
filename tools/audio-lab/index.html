@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TAIPEI RUSH — Audio Lab 音效實驗室</title>
+  <style>
+    :root {
+      --bg: #1d1b20; --panel: #26232b; --line: #3a3540; --ink: #ece7df; --dim: #a39c95;
+      --accent: #f8b61c; --blue: #0070bd; --red: #e3002c; --green: #008659;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 13px/1.4 system-ui, sans-serif; }
+    header { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 3px solid var(--accent); background: #141216; flex-wrap: wrap; }
+    header h1 { margin: 0; font-size: 16px; letter-spacing: .02em; }
+    header .state { font-family: ui-monospace, monospace; padding: 2px 8px; border-radius: 3px; background: var(--line); }
+    header .state.running { background: var(--green); }
+    header .hint { color: var(--dim); font-size: 12px; }
+    button { background: var(--line); color: var(--ink); border: 1px solid #4b4552; border-radius: 4px; padding: 5px 9px; cursor: pointer; font: inherit; }
+    button:hover { border-color: var(--accent); }
+    button.primary { background: var(--accent); color: #1d1b20; font-weight: 700; border-color: var(--accent); }
+    main { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 12px; padding: 12px 16px 24px; }
+    section { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; }
+    section h2 { margin: 0 0 8px; font-size: 13px; color: var(--accent); text-transform: uppercase; letter-spacing: .06em; border-bottom: 1px dashed var(--line); padding-bottom: 6px; }
+    .row { display: grid; grid-template-columns: 96px 1fr 48px; align-items: center; gap: 8px; margin: 4px 0; }
+    .row label { color: var(--dim); }
+    .row output { font-family: ui-monospace, monospace; text-align: right; color: var(--ink); }
+    .row input[type=range] { width: 100%; accent-color: var(--accent); }
+    .row select { width: 100%; background: var(--line); color: var(--ink); border: 1px solid #4b4552; border-radius: 3px; padding: 2px; }
+    .checks { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 6px 0; }
+    .checks label { color: var(--dim); }
+    .events { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+    .events button { font-family: ui-monospace, monospace; font-size: 12px; }
+    .presets { display: flex; flex-wrap: wrap; gap: 5px; }
+    #debug { grid-column: 1 / -1; }
+    #debug pre { margin: 0; max-height: 260px; overflow: auto; font: 11px/1.35 ui-monospace, monospace; color: #cfc8bf; white-space: pre-wrap; }
+    .meter { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+    .meter > i { display: block; height: 100%; background: var(--blue); width: 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>TAIPEI RUSH 台北狂飆 · Audio Lab</h1>
+    <button id="start" class="primary">▶ Start audio</button>
+    <span id="state" class="state">suspended</span>
+    <span class="hint">Keys: W/↑ throttle · S/↓ brake · H horn · E enter/exit vehicle · R next radio station</span>
+  </header>
+  <main>
+    <section id="player"><h2>Player 玩家</h2></section>
+    <section id="world"><h2>World 環境</h2><div class="presets" id="presets"></div></section>
+    <section id="traffic"><h2>Traffic 交通 &amp; 垃圾車</h2></section>
+    <section id="radio"><h2>Radio 電台 &amp; Mixer</h2></section>
+    <section id="eventsPanel"><h2>Events 事件</h2><div class="events" id="events"></div></section>
+    <section id="debug"><h2>Debug</h2><pre id="debugOut">press Start</pre></section>
+  </main>
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>
