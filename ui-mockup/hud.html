@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920">
+<title>HUD 抬頭顯示 — 台北狂飆 UI mockup (M0-UI-001)</title>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="hud.css">
+</head>
+<body>
+<!-- Pictograms: flat MRT-pictogram style, 48-unit grid, fill = currentColor -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-scooter" viewBox="0 0 48 48"><path d="M4 33c0-7.5 5.2-12 12.6-12H25l3.2 8h3.6l2.6-15H31v-4h11v4h-2.2L37.6 33z"/><rect x="8" y="15" width="15" height="4.6" rx="2.3"/><circle cx="12" cy="37" r="5.6"/><circle cx="37.6" cy="37" r="5.6"/></symbol>
+  <symbol id="i-beacon" viewBox="0 0 48 48"><path d="M13 37V27a11 11 0 0 1 22 0v10z"/><rect x="9" y="39" width="30" height="5" rx="1.5"/><path d="M24 4v7M8.5 10.5l4.6 4.6M39.5 10.5l-4.6 4.6M2.5 24H9M39 24h6.5" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-rain" viewBox="0 0 48 48"><path d="M13 28a7.6 7.6 0 0 1-.8-15.2A11.6 11.6 0 0 1 34.6 14 7 7 0 0 1 35 28z"/><path d="M16 33.5l-2.6 6.5M24.5 33.5l-2.6 6.5M33 33.5l-2.6 6.5" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-turn-r" viewBox="0 0 48 48"><path d="M9 45V25.5A9.5 9.5 0 0 1 18.5 16H30V6l14 14-14 14V24H19a2 2 0 0 0-2 2v19z"/></symbol>
+  <symbol id="i-north" viewBox="0 0 48 48"><path d="M24 2l15 40-15-9.5L9 42z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 48 48"><path d="M5 25.5l5.6-5.6 8.4 8.4L37.4 9.9 43 15.5 19 39.5z"/></symbol>
+  <symbol id="i-temple" viewBox="0 0 48 48"><path d="M2 21c7 0 12-3.5 15-9h14c3 5.5 8 9 15 9v4H2z"/><path d="M17 6h14l2 4H15z"/><rect x="8" y="27" width="32" height="3.5"/><rect x="10" y="31" width="5.5" height="10"/><rect x="32.5" y="31" width="5.5" height="10"/><rect x="20" y="32" width="8" height="9"/><rect x="5" y="41" width="38" height="4"/></symbol>
+  <symbol id="i-octagon" viewBox="0 0 48 48"><path fill-rule="evenodd" d="M16.5 4h15L42 14.5V44H6V14.5zM19 44V31a5 5 0 0 1 10 0v13zM12 18h6v6h-6zm9 0h6v6h-6zm9 0h6v6h-6z"/></symbol>
+  <symbol id="i-timer" viewBox="0 0 48 48"><path fill-rule="evenodd" d="M18 2h12v5h-4v3.3A17.5 17.5 0 1 1 22 10.3V7h-4zm6 12.5a13 13 0 1 0 0 26 13 13 0 0 0 0-26zM21.8 17h4.4v10.7l7.2 4.2-2.2 3.8-9.4-5.5z"/></symbol>
+  <symbol id="i-allday" viewBox="0 0 48 48"><circle cx="24" cy="24" r="9.5"/><path d="M24 3v7M24 38v7M3 24h7M38 24h7M9.2 9.2l5 5M33.8 33.8l5 5M38.8 9.2l-5 5M14.2 33.8l-5 5" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></symbol>
+</svg>
+
+<main class="frame" aria-label="HUD mockup 1920×1080">
+
+  <!-- =========== backdrop: wet neon night street (contrast test only) =========== -->
+  <div class="street" aria-hidden="true">
+    <div class="st-sky"></div>
+    <div class="st-far-glow"></div>
+    <div class="st-far"></div>
+    <div class="st-wall st-wall-l"></div>
+    <div class="st-wall st-wall-r"></div>
+    <div class="st-win st-win-l"></div>
+    <div class="st-win st-win-r"></div>
+    <div class="st-arcade st-arcade-l"></div>
+    <div class="st-arcade st-arcade-r"></div>
+    <!-- arcade pillars, narrowing with depth -->
+    <div style="left:0;top:795px;width:34px;height:197px;background:#221b1d"></div>
+    <div style="left:232px;top:739px;width:24px;height:149px;background:#221b1d"></div>
+    <div style="left:420px;top:693px;width:18px;height:111px;background:#221b1d"></div>
+    <div style="left:556px;top:659px;width:13px;height:83px;background:#221b1d"></div>
+    <div style="left:652px;top:636px;width:10px;height:63px;background:#221b1d"></div>
+    <div style="left:1886px;top:795px;width:34px;height:197px;background:#221b1d"></div>
+    <div style="left:1664px;top:739px;width:24px;height:149px;background:#221b1d"></div>
+    <div style="left:1482px;top:693px;width:18px;height:111px;background:#221b1d"></div>
+    <div style="left:1351px;top:659px;width:13px;height:83px;background:#221b1d"></div>
+    <div style="left:1258px;top:636px;width:10px;height:63px;background:#221b1d"></div>
+    <!-- storefront light boxes along the arcade tops -->
+    <div style="inset:0;clip-path:polygon(40px 742px,330px 662px,330px 690px,40px 772px);background:#efe9da;opacity:.85;filter:blur(.6px)"></div>
+    <div style="inset:0;clip-path:polygon(360px 654px,560px 606px,560px 626px,360px 678px);background:#e8312f;opacity:.85;filter:blur(.6px)"></div>
+    <div style="inset:0;clip-path:polygon(1880px 742px,1600px 664px,1600px 692px,1880px 772px);background:#ffd21f;opacity:.85;filter:blur(.6px)"></div>
+    <div style="inset:0;clip-path:polygon(1560px 652px,1380px 610px,1380px 630px,1560px 674px);background:#efe9da;opacity:.8;filter:blur(.6px)"></div>
+    <div class="st-walk-l"></div>
+    <div class="st-walk-r"></div>
+    <div class="st-road"></div>
+    <!-- wet reflections of signs and the far glow -->
+    <div class="refl" style="left:880px;top:650px;width:160px;height:330px;background:linear-gradient(180deg,rgb(255 160 90 / .9),transparent)"></div>
+    <div class="refl" style="left:600px;top:700px;width:26px;height:220px;background:linear-gradient(180deg,rgb(80 150 255 / .9),transparent)"></div>
+    <div class="refl" style="left:462px;top:720px;width:40px;height:300px;background:linear-gradient(180deg,rgb(255 60 50 / .9),transparent)"></div>
+    <div class="refl" style="left:1272px;top:700px;width:28px;height:220px;background:linear-gradient(180deg,rgb(40 200 140 / .8),transparent)"></div>
+    <div class="refl" style="left:1398px;top:720px;width:44px;height:300px;background:linear-gradient(180deg,rgb(255 214 60 / .9),transparent)"></div>
+    <div class="refl" style="left:1760px;top:820px;width:70px;height:260px;background:linear-gradient(180deg,rgb(255 70 100 / .9),transparent)"></div>
+    <div class="st-lane"></div>
+    <div class="st-stopline"></div>
+    <div class="st-box"></div>
+    <div class="st-box-text">機車停等區</div>
+    <div class="puddle" style="left:640px;top:930px;width:420px;height:70px"></div>
+    <div class="puddle" style="left:1180px;top:780px;width:260px;height:40px"></div>
+    <!-- vertical signs (直立招牌) -->
+    <div class="sign glow-w" style="left:70px;top:250px;width:78px;height:300px;background:#f2efe6;color:#d0202a;font-size:54px">休息住宿</div>
+    <div class="sign glow-y" style="left:285px;top:330px;width:54px;height:210px;background:#ffd400;color:#1a1a1a;font-size:40px">當舖</div>
+    <div class="sign glow-r" style="left:470px;top:392px;width:38px;height:140px;background:#d71920;color:#fff;font-size:26px">牛肉麵</div>
+    <div class="sign glow-b" style="left:610px;top:440px;width:26px;height:96px;background:#1d5fb0;color:#fff;font-size:18px">眼鏡</div>
+    <div class="sign" style="left:180px;top:205px;width:62px;height:250px;background:#2a1416;color:#ff5a72;font-size:40px;text-shadow:0 0 12px #ff3355;box-shadow:0 0 0 4px #ff5a72,0 0 50px 12px rgb(255 60 90 / .45)">歡唱KTV</div>
+    <div class="sign glow-w" style="left:1786px;top:232px;width:76px;height:330px;background:#f2efe6;color:#c8102e;font-size:50px">觀光旅社</div>
+    <div class="sign glow-w" style="left:1580px;top:320px;width:56px;height:220px;background:#f2efe6;color:#c8102e;font-size:40px">冰菓室</div>
+    <div class="sign glow-y" style="left:1410px;top:390px;width:40px;height:150px;background:#ffd21f;color:#1a1a1a;font-size:28px">機車行</div>
+    <div class="sign glow-b" style="left:1282px;top:440px;width:28px;height:100px;background:#11845b;color:#fff;font-size:19px">藥局</div>
+    <!-- parked scooters under the arcades + the one we can ride -->
+    <svg style="left:250px;top:830px;width:120px;height:80px;color:#141113;opacity:.95" viewBox="0 0 48 48"><use href="#i-scooter"/></svg>
+    <svg style="left:330px;top:800px;width:104px;height:70px;color:#171315;opacity:.95" viewBox="0 0 48 48"><use href="#i-scooter"/></svg>
+    <svg style="left:450px;top:752px;width:80px;height:54px;color:#191416" viewBox="0 0 48 48"><use href="#i-scooter"/></svg>
+    <svg style="left:1560px;top:800px;width:104px;height:70px;color:#171315;transform:scaleX(-1)" viewBox="0 0 48 48"><use href="#i-scooter"/></svg>
+    <svg style="left:1660px;top:840px;width:120px;height:80px;color:#141113;transform:scaleX(-1)" viewBox="0 0 48 48"><use href="#i-scooter"/></svg>
+    <svg style="left:1262px;top:770px;width:176px;height:118px;color:#2a2c33" viewBox="0 0 48 48"><use href="#i-scooter"/></svg>
+    <div style="left:1268px;top:820px;width:16px;height:9px;border-radius:3px;background:#ff3b30;box-shadow:0 0 22px 8px rgb(255 50 40 / .55)"></div>
+  </div>
+
+  <!-- ================================ HUD ================================ -->
+  <div class="hud">
+
+    <!-- (i) character switch -->
+    <section class="chars" aria-label="角色切換 Character switch">
+      <div class="char on">
+        <span class="code">凱</span>
+        <span><span class="zh">阿凱</span><span class="en caps">Kai · 外送員 Rider</span></span>
+      </div>
+      <div class="char off">
+        <span class="code">芸</span>
+        <span><span class="zh">小芸</span><span class="en caps">Yun · 攤販 Vendor</span></span>
+      </div>
+      <div class="char-key"><span class="key sm wide">Tab</span><span class="en caps">切換</span></div>
+    </section>
+
+    <!-- (g) clock + weather -->
+    <section class="clock" aria-label="時間與天氣 Clock and weather">
+      <div class="time"><span class="num">21:04</span><span class="day"><span>週五</span><span class="en caps">Fri</span></span></div>
+      <div class="wx">
+        <span class="picto"><svg class="ic"><use href="#i-rain"/></svg></span>
+        <span><span class="zh">雨後 · 路面濕滑</span><span class="en caps">After rain · Wet roads</span></span>
+      </div>
+    </section>
+
+    <!-- (c) wanted level -->
+    <section class="wanted" aria-label="通緝等級 2/3 Wanted level 2 of 3">
+      <div class="pursuit"><i class="dot"></i><span><span class="zh">追捕中</span><span class="en caps">Pursuit</span></span></div>
+      <div class="label"><span class="zh">通緝</span><span class="en caps">Wanted</span></div>
+      <div class="blk on"><svg class="ic"><use href="#i-beacon"/></svg></div>
+      <div class="blk on"><svg class="ic"><use href="#i-beacon"/></svg></div>
+      <div class="blk off"><svg class="ic"><use href="#i-beacon"/></svg></div>
+    </section>
+
+    <!-- (e) money / debt -->
+    <section class="money" aria-label="現金與債務 Cash and debt">
+      <div class="row cash"><span class="lbl"><span class="zh">現金</span><span class="en caps">Cash</span></span><span class="num"><span class="cur">NT$</span>3,560</span></div>
+      <div class="row debt"><span class="lbl"><span class="zh">債務</span><span class="en caps">Debt</span></span><span class="num"><span class="cur">NT$</span>1,280,000</span></div>
+    </section>
+
+    <!-- (d) objective receipt -->
+    <section class="receipt obj" aria-label="任務明細 Mission receipt">
+      <div class="head">
+        <span class="logo"><svg class="ic"><use href="#i-allday"/></svg></span>
+        <span class="brand"><span class="zh">全日便利</span><span class="en">ALLDAY</span></span>
+        <span class="h24">24H</span>
+      </div>
+      <div class="rule"></div>
+      <div class="row meta"><span>任務明細 <span class="muted">MISSION SLIP</span></span><span class="num">飽嗝 #0420</span></div>
+      <div class="rule"></div>
+      <div class="items">
+        <div class="item done">
+          <span class="box"><svg class="ic"><use href="#i-check"/></svg></span>
+          <span><span class="t"><span class="no">01</span>取餐 西門町 峨眉街</span><span class="en">Pick up · Emei St.</span></span>
+          <span class="r">完成</span>
+        </div>
+        <div class="item now">
+          <span class="box"><svg class="ic" viewBox="0 0 48 48"><path d="M14 8l22 16-22 16z" fill="currentColor"/></svg></span>
+          <span><span class="t"><span class="no">02</span>送達 萬華 西園路一段</span><span class="en">Drop off · Xiyuan Rd. Sec. 1</span></span>
+          <span class="r num">750 m</span>
+        </div>
+        <div class="item opt">
+          <span class="box"></span>
+          <span><span class="t"><span class="no">03</span>別被警察攔下</span><span class="en">Avoid the police · bonus</span></span>
+          <span class="r">選做</span>
+        </div>
+      </div>
+      <div class="rule"></div>
+      <div class="timer">
+        <span class="lbl"><svg class="ic"><use href="#i-timer"/></svg>限時 <span class="en caps" style="display:inline;color:var(--tr-paper-ink-2)">Time left</span></span>
+        <span class="num">04:32</span>
+      </div>
+      <div class="rule solid"></div>
+      <div class="row total"><span>合計 <span class="en caps">Payout</span></span><span class="num">NT$ 380</span></div>
+      <div class="row fee"><span>運費 260 ＋ 雨天加給 60 ＋ 小費 60</span></div>
+      <div class="barcode"></div>
+      <div class="foot"><span class="num" style="font-weight:700">KX-0420-2104</span><span>謝謝光臨</span></div>
+    </section>
+
+    <!-- (a) minimap -->
+    <section class="mm" aria-label="小地圖 Minimap">
+      <div class="mm-head">
+        <span class="picto"><svg class="ic"><use href="#i-turn-r"/></svg></span>
+        <span class="dist num">250<small>m</small></span>
+        <span class="what"><span class="zh">右轉 桂林路</span><span class="en">Turn right · Guilin Rd.</span></span>
+      </div>
+      <div class="mm-body">
+        <div class="stage">
+          <img src="assets/map-minimap.svg" alt="">
+          <svg class="mm-ov" viewBox="0 0 456 420" aria-hidden="true">
+            <!-- plain street labels -->
+            <text class="lbl v" x="441" y="218">中華路一段</text>
+            <text class="lbl" transform="translate(272 103) rotate(14)">成都路</text>
+            <text class="lbl" transform="translate(306 42) rotate(15)">峨眉街</text>
+            <text class="lbl" transform="translate(300 17) rotate(14)">武昌街二段</text>
+            <text class="lbl v" x="332" y="168">西寧南路</text>
+            <text class="lbl v" x="424" y="40">漢中街</text>
+            <text class="lbl v" x="300" y="290">昆明街</text>
+            <text class="lbl" x="186" y="345">廣州街</text>
+            <text class="lbl" x="190" y="402">和平西路三段</text>
+            <text class="lbl" transform="translate(112 132) rotate(-57)">環河南路一段</text>
+            <text class="lbl dim" x="66" y="402">龍福寺站</text>
+            <!-- travelled part of the route (grey, like passed stations on the MRT train display) -->
+            <path class="rt-done" d="M288.5 54.5L257.4 46.3L247.9 87.9L232.3 184.8"/>
+            <!-- GPS route ahead: MRT-style line with stations at each turn -->
+            <path class="rt-case" d="M232.3 184.8L229.8 199.4L227.9 220.6L222.1 262.6L157.3 259.9L146.2 312.1L144.7 322.5L143.4 325.7L142.9 353.8"/>
+            <path class="rt-line" d="M232.3 184.8L229.8 199.4L227.9 220.6L222.1 262.6L157.3 259.9L146.2 312.1L144.7 322.5L143.4 325.7L142.9 353.8"/>
+            <circle class="rt-stn" cx="222.1" cy="262.6" r="6"/>
+            <circle class="rt-stn" cx="157.3" cy="259.9" r="6"/>
+            <!-- MRT station (BL) -->
+            <circle class="mrt" cx="151.3" cy="378" r="7"/>
+            <!-- police: unit + vision cone -->
+            <path class="cop-cone" d="M238.2 146.8L227 178L249 178Z"/>
+            <circle class="cop" cx="238.2" cy="146.8" r="7.5"/>
+            <path class="cop-cone" d="M260.6 270.3L232 259L232 281Z"/>
+            <circle class="cop" cx="260.6" cy="270.3" r="7.5"/>
+            <circle class="cop" cx="339.3" cy="103.1" r="7.5"/>
+            <!-- player -->
+            <circle class="player-halo" cx="232.3" cy="184.8" r="19"/>
+            <path class="player" transform="translate(232.3 184.8) rotate(190)" d="M0 -18L13 14L0 7L-13 14Z"/>
+          </svg>
+          <!-- markers -->
+          <span class="sn v" style="left:198px;top:84px">康定路</span>
+          <span class="sn h" style="left:166px;top:226px">桂林路</span>
+          <span class="sn v" style="left:131px;top:158px">西園路一段</span>
+          <span class="mk done" style="left:288.5px;top:54.5px">取</span>
+          <span class="mk dest" style="left:142.9px;top:353.8px">送</span>
+          <span class="mk poi" style="left:178px;top:300px"><svg class="ic"><use href="#i-temple"/></svg></span>
+          <span class="mk poi" style="left:384px;top:124px"><svg class="ic"><use href="#i-octagon"/></svg></span>
+          <span class="mk xm" style="left:436px;top:110px"><i style="background:var(--tr-line-bl)"></i><i style="background:var(--tr-line-g)"></i></span>
+          <span class="mm-tl"><span class="mm-north"><svg class="ic"><use href="#i-north"/></svg>N</span><span class="mm-scale">100 m<i></i></span></span>
+          <span class="mm-here"><span class="zh">康定路</span><span class="en">Kangding Rd.</span></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- (b) speed + vehicle -->
+    <section class="ride" aria-label="載具與時速 Vehicle and speed">
+      <div class="veh plate">
+        <div class="kind">
+          <span class="picto"><svg class="ic"><use href="#i-scooter"/></svg></span>
+          <span><span class="zh">勁步 125</span><span class="en caps">Scooter · 機車</span></span>
+        </div>
+        <span class="plateno">MKA-0420</span>
+        <div class="cond"><span><span class="zh">車況</span><span class="en caps">Condition</span></span><span class="num">72%</span></div>
+        <div class="bar"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i><i></i></div>
+      </div>
+      <div class="badge" aria-label="時速 54 km/h">
+        <div class="band"><span class="zh">時速</span><span class="code">KM/H</span></div>
+        <div class="field"><span class="num">054</span></div>
+        <div class="gear"><span>雨天抓地 <span class="en caps">Grip</span></span><span class="num" style="font-weight:900">−15%</span></div>
+      </div>
+    </section>
+
+    <!-- (f) subtitle -->
+    <section class="sub" aria-label="字幕 Subtitle">
+      <span class="spk bg-r"><span class="zh">彪哥</span><span class="en caps">Biao</span></span>
+      <p>「阿凱，錢咧？今天再不還，<br>你那台機車就別想騎了啦。」</p>
+    </section>
+
+    <!-- (h) interaction prompt, anchored to the parked scooter -->
+    <section class="prompt" style="left:1196px;top:676px" aria-label="互動提示 Interaction prompt">
+      <span class="keyzone">按<span class="key">F</span></span>
+      <span class="act"><span class="zh">上車</span><span class="en caps">[F] Ride</span></span>
+      <i class="tail"></i>
+    </section>
+
+  </div>
+</main>
+</body>
+</html>

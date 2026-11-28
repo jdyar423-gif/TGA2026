@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920">
+<title>芭樂機 手機 — 台北狂飆 UI mockup (M0-UI-002)</title>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="phone.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-scooter" viewBox="0 0 48 48"><path d="M4 33c0-7.5 5.2-12 12.6-12H25l3.2 8h3.6l2.6-15H31v-4h11v4h-2.2L37.6 33z"/><rect x="8" y="15" width="15" height="4.6" rx="2.3"/><circle cx="12" cy="37" r="5.6"/><circle cx="37.6" cy="37" r="5.6"/></symbol>
+  <symbol id="i-map" viewBox="0 0 48 48"><path d="M3 11l12-5v32L3 43zM18 6l12 5v32l-12-5zM33 11l12-5v32l-12 5z"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 48 48"><path d="M7 6h34a4 4 0 0 1 4 4v22a4 4 0 0 1-4 4H21l-11 9v-9H7a4 4 0 0 1-4-4V10a4 4 0 0 1 4-4z"/></symbol>
+  <symbol id="i-board" viewBox="0 0 48 48"><path fill-rule="evenodd" d="M5 4h38v40H5zm7 8v5h24v-5zm0 10v5h24v-5zm0 10v5h15v-5z"/></symbol>
+  <symbol id="i-bowl" viewBox="0 0 48 48"><path d="M4 22h40c0 10.5-7.2 17.6-16 18.7V44h-8v-3.3C11.2 39.6 4 32.5 4 22z"/><path d="M15 17c-3-3 3-6 0-10M24 17c-3-3 3-6 0-10M33 17c-3-3 3-6 0-10" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-north" viewBox="0 0 48 48"><path d="M24 2l15 40-15-9.5L9 42z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 48 48"><path d="M5 25.5l5.6-5.6 8.4 8.4L37.4 9.9 43 15.5 19 39.5z"/></symbol>
+  <symbol id="i-temple" viewBox="0 0 48 48"><path d="M2 21c7 0 12-3.5 15-9h14c3 5.5 8 9 15 9v4H2z"/><path d="M17 6h14l2 4H15z"/><rect x="8" y="27" width="32" height="3.5"/><rect x="10" y="31" width="5.5" height="10"/><rect x="32.5" y="31" width="5.5" height="10"/><rect x="20" y="32" width="8" height="9"/><rect x="5" y="41" width="38" height="4"/></symbol>
+  <symbol id="i-brick" viewBox="0 0 48 48"><path d="M4 8h18v8H4zm22 0h18v8H26zM4 20h8v8H4zm12 0h16v8H16zm20 0h8v8h-8zM4 32h18v8H4zm22 0h18v8H26z"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 48 48"><path d="M14 4c2 0 3 1 4 3l3 7c1 2 0 4-1 5l-3 3c2 4 6 8 10 10l3-3c1-1 3-2 5-1l7 3c2 1 3 2 3 4v6c0 3-2 5-5 5C21 46 2 27 2 9c0-3 2-5 5-5z"/></symbol>
+  <symbol id="i-nav" viewBox="0 0 48 48"><path d="M44 4L4 21l17 6 6 17z"/></symbol>
+  <symbol id="i-guava" viewBox="0 0 48 48"><path d="M24 12c9 0 18 7 18 17s-8 15-18 15S6 39 6 29s9-17 18-17z"/><path d="M25 12c1-5 5-9 11-9-1 6-5 9-11 9z"/></symbol>
+</svg>
+
+<main class="frame" aria-label="Phone mockup 1920×1080">
+  <!-- dimmed street behind the phone (same painted backdrop as hud.html) -->
+  <div class="street" aria-hidden="true">
+    <div class="st-sky"></div><div class="st-far-glow"></div><div class="st-far"></div>
+    <div class="st-wall st-wall-l"></div><div class="st-wall st-wall-r"></div>
+    <div class="st-win st-win-l"></div><div class="st-win st-win-r"></div>
+    <div class="st-arcade st-arcade-l"></div><div class="st-arcade st-arcade-r"></div>
+    <div class="st-walk-l"></div><div class="st-walk-r"></div><div class="st-road"></div>
+    <div class="refl" style="left:880px;top:650px;width:160px;height:330px;background:linear-gradient(180deg,rgb(255 160 90 / .9),transparent)"></div>
+    <div class="refl" style="left:462px;top:720px;width:40px;height:300px;background:linear-gradient(180deg,rgb(255 60 50 / .9),transparent)"></div>
+    <div class="refl" style="left:1398px;top:720px;width:44px;height:300px;background:linear-gradient(180deg,rgb(255 214 60 / .9),transparent)"></div>
+    <div class="st-lane"></div><div class="st-stopline"></div><div class="st-box"></div>
+    <div class="sign glow-w" style="left:70px;top:250px;width:78px;height:300px;background:#f2efe6;color:#d0202a;font-size:54px">休息住宿</div>
+    <div class="sign glow-y" style="left:285px;top:330px;width:54px;height:210px;background:#ffd400;color:#1a1a1a;font-size:40px">當舖</div>
+    <div class="sign glow-r" style="left:470px;top:392px;width:38px;height:140px;background:#d71920;color:#fff;font-size:26px">牛肉麵</div>
+    <div class="sign glow-w" style="left:1580px;top:320px;width:56px;height:220px;background:#f2efe6;color:#c8102e;font-size:40px">冰菓室</div>
+    <div class="sign glow-y" style="left:1410px;top:390px;width:40px;height:150px;background:#ffd21f;color:#1a1a1a;font-size:28px">機車行</div>
+  </div>
+  <div class="dim"></div>
+
+  <header class="sheet-head">
+    <div class="title"><span class="picto bg-g" style="width:40px;height:40px"><svg class="ic"><use href="#i-guava"/></svg></span><span class="zh">芭樂機</span><span class="en caps">Guava Phone</span></div>
+    <div class="note">按<span class="key sm">P</span>拿出手機 · 世界照常運轉，通緝中仍可被抓 · 21:04 雨後</div>
+  </header>
+
+  <div class="phones">
+
+    <!-- ============ 01 地圖 MAP ============ -->
+    <div>
+      <div class="cap"><span class="chip bg-bl">01</span>地圖<span class="en caps">Map</span><span class="st">街名 · 任務標記 · GPS</span></div>
+      <article class="phone"><div class="screen">
+        <div class="status"><span class="num">21:04</span><span class="cam"><i></i></span><span class="sys"><span class="sig"><i></i><i></i><i></i><i></i></span>4G<span class="bat"><i style="width:9px"></i></span></span></div>
+        <header class="apphead bg-bl">
+          <span class="picto"><svg class="ic"><use href="#i-map"/></svg></span>
+          <span><span class="zh">地圖</span><span class="en caps">Map</span></span>
+          <span class="right">萬華區<span class="en caps">Wanhua</span></span>
+        </header>
+        <div class="content">
+          <div class="filters"><span class="on">全部 <b class="bg-plate3" style="background:#17191d;color:#fff">6</b></span><span><b class="bg-y">主</b>主線</span><span><b class="bg-o">送</b>外送</span><span><b class="bg-br">支</b>支線</span></div>
+          <div class="pmap">
+            <img src="assets/map-phone.svg" alt="">
+            <svg class="pm-ov" viewBox="0 0 384 420" aria-hidden="true">
+              <text class="lbl v" x="338" y="152">中華路一段</text>
+              <text class="lbl" transform="translate(198 26) rotate(14)">武昌街二段</text>
+              <text class="lbl v" x="213" y="190">昆明街</text>
+              <text class="lbl" x="98" y="350">和平西路三段</text>
+              <text class="lbl" transform="translate(27 200) rotate(-58)">環河南路</text>
+              <text class="lbl lm" x="232" y="160">八角紅樓</text>
+              <text class="lbl lm" x="106" y="278">龍福寺</text>
+              <text class="lbl lm" x="191" y="291">紅磚寮</text>
+              <text class="lbl lm" x="12" y="216">廣華夜市</text>
+              <text class="lbl" x="332" y="122" style="font-size:15px">西門</text>
+              <text class="lbl" x="10" y="376" style="font-size:15px">龍福寺站</text>
+              <path class="rt-done" d="M187.4 66.9L162 60.2L154.3 94.3L141.4 173.6"/>
+              <path class="rt-case" d="M141.4 173.6L139.4 185.6L137.9 202.9L133.1 237.3L80 235.2L71 277.9L69.8 286.4L68.7 289L68.2 312"/>
+              <path class="rt-line" d="M141.4 173.6L139.4 185.6L137.9 202.9L133.1 237.3L80 235.2L71 277.9L69.8 286.4L68.7 289L68.2 312"/>
+              <circle class="rt-stn" cx="133.1" cy="237.3" r="5"/>
+              <circle class="rt-stn" cx="80" cy="235.2" r="5"/>
+              <circle class="mrt" cx="75.2" cy="331" r="6"/>
+              <circle class="player-halo" cx="141.4" cy="173.6" r="15"/>
+              <path class="player" transform="translate(141.4 173.6) rotate(190)" d="M0 -14L10 11L0 5.5L-10 11Z"/>
+            </svg>
+            <span class="pm-sn v" style="left:160px;top:96px">康定路</span>
+            <span class="pm-sn" style="left:84px;top:205px">桂林路</span>
+            <span class="pmk y" style="left:113px;top:186px">主1</span>
+            <span class="pmk y" style="left:45px;top:238px">主2</span>
+            <span class="pmk y" style="left:262px;top:124px">主3</span>
+            <span class="pmk br" style="left:66px;top:128px">賽</span>
+            <span class="pmk br" style="left:246px;top:48px">夾</span>
+            <span class="pmk done" style="left:187.4px;top:66.9px">取</span>
+            <span class="pmk o" style="left:68.2px;top:312px">送</span>
+            <span class="pmk br" style="left:92px;top:268px;padding:0 2px"><svg class="ic"><use href="#i-temple"/></svg></span>
+            <span class="pmk br" style="left:176px;top:285px;padding:0 2px"><svg class="ic"><use href="#i-brick"/></svg></span>
+            <span class="pmk xm" style="left:314px;top:112px"><i style="background:var(--tr-line-bl)"></i><i style="background:var(--tr-line-g)"></i></span>
+            <span class="callout" style="left:92px;top:298px">送達 西園路一段</span>
+            <span class="pm-tl"><span><svg class="ic"><use href="#i-north"/></svg>N</span><span>100 m<i class="sc"></i></span></span>
+            <span class="pm-attr">© OpenStreetMap contributors</span>
+          </div>
+          <div class="legend">
+            <div class="cur">
+              <span class="pmk o">送</span>
+              <span><span class="zh">送達 西園路一段</span><span class="en">750 m · 約 2 分</span></span>
+              <span class="num big">04:32</span>
+            </div>
+            <div class="rule"></div>
+            <div class="keys">
+              <span><b class="pmk y">主</b>主線 Story<em class="num">3</em></span>
+              <span><b class="pmk o">送</b>外送 BURP<em class="num">1</em></span>
+              <span><b class="pmk br">賽</b>街頭競速<em class="num">1</em></span>
+              <span><b class="pmk br">夾</b>夾娃娃機<em class="num">1</em></span>
+            </div>
+          </div>
+        </div>
+        <nav class="dock"><a class="on" style="color:#fff"><span class="t bg-bl"><svg class="ic"><use href="#i-map"/></svg></span>地圖</a><a><span class="t bg-g"><svg class="ic"><use href="#i-chat"/></svg></span>訊息</a><a><span class="t bg-br"><svg class="ic"><use href="#i-board"/></svg></span>鄉民</a><a><span class="t bg-o"><svg class="ic"><use href="#i-bowl"/></svg></span>外送</a></nav>
+        <i class="home-ind"></i>
+      </div></article>
+    </div>
+
+    <!-- ============ 02 訊息 MESSAGES ============ -->
+    <div>
+      <div class="cap"><span class="chip bg-g">02</span>訊息<span class="en caps">Messages</span><span class="st">劇情對話 · 快速回覆</span></div>
+      <article class="phone"><div class="screen">
+        <div class="status"><span class="num">21:04</span><span class="cam"><i></i></span><span class="sys"><span class="sig"><i></i><i></i><i></i><i></i></span>4G<span class="bat"><i style="width:9px"></i></span></span></div>
+        <header class="apphead bg-g">
+          <span class="picto"><svg class="ic"><use href="#i-chat"/></svg></span>
+          <span><span class="zh">訊息</span><span class="en caps">Messages</span></span>
+          <span class="right"><span class="chip bg-r" style="height:28px">3 未讀</span></span>
+        </header>
+        <div class="content">
+          <div class="notif">
+            <span class="av bg-g">芸</span>
+            <span><span class="who">小芸 <small>現在 · Now</small></span><p>凱，你在哪？雨停了人潮都回來，<br>攤子忙不過來啦！</p></span>
+          </div>
+          <div class="convo-head">
+            <span class="av bg-r">彪</span>
+            <span><span class="zh">彪哥</span><span class="en">債主 · 21:02 上線</span></span>
+            <span class="call"><svg class="ic"><use href="#i-phone"/></svg></span>
+          </div>
+          <div class="msgs">
+            <div class="b in">阿凱，這禮拜的利息咧？<br>五萬，一塊都不能少，聽有沒有？<time>20:42</time></div>
+            <div class="b out">彪哥，再給我三天啦，<br>今天跑完單先匯一點。<time>20:50 已讀</time></div>
+            <div class="b in">三天？你當我在做慈善喔。<br>機車停在康定路，我都看到了。<time>21:02</time></div>
+            <div class="receipt due">
+              <div class="row big"><span>本週應繳</span><span class="num">NT$ 50,000</span></div>
+              <div class="rule"></div>
+              <div class="row"><span>期限 今天 23:59</span><span>已繳 <span class="num">NT$ 0</span></span></div>
+            </div>
+          </div>
+          <div class="quick"><span class="on">好啦好啦</span><span>再給我三天</span><span>已讀不回</span></div>
+        </div>
+        <nav class="dock"><a><span class="t bg-bl"><svg class="ic"><use href="#i-map"/></svg></span>地圖</a><a class="on" style="color:#fff"><span class="t bg-g"><svg class="ic"><use href="#i-chat"/></svg></span>訊息</a><a><span class="t bg-br"><svg class="ic"><use href="#i-board"/></svg></span>鄉民</a><a><span class="t bg-o"><svg class="ic"><use href="#i-bowl"/></svg></span>外送</a></nav>
+        <i class="home-ind"></i>
+      </div></article>
+    </div>
+
+    <!-- ============ 03 鄉民夜市 BBS ============ -->
+    <div>
+      <div class="cap"><span class="chip bg-br">03</span>鄉民夜市<span class="en caps">BBS</span><span class="st">即時反應玩家行為</span></div>
+      <article class="phone"><div class="screen">
+        <div class="status"><span class="num">21:04</span><span class="cam"><i></i></span><span class="sys"><span class="sig"><i></i><i></i><i></i><i></i></span>4G<span class="bat"><i style="width:9px"></i></span></span></div>
+        <header class="apphead bg-br">
+          <span class="picto"><svg class="ic"><use href="#i-board"/></svg></span>
+          <span><span class="zh">鄉民夜市</span><span class="en caps">BBS · 西門板</span></span>
+          <span class="right">線上 <span class="num">1,204</span><span class="en caps">online</span></span>
+        </header>
+        <div class="content bbs">
+          <div class="boards"><span>八卦<span class="en caps">Gossip</span></span><span>萬華<span class="en caps">Wanhua</span></span><span class="on"><span>西門<b>新</b></span><span class="en caps">Ximen</span></span></div>
+          <div class="posts">
+            <div class="post sel"><span class="n bao">爆</span><span><span class="tt"><b>[爆卦]</b> 西門町有外送員騎上騎樓還逆向</span><span class="by">milktea0915 · 11/28 21:03</span></span></div>
+            <div class="post"><span class="n y">56</span><span><span class="tt"><b>[問卦]</b> 成都路今晚怎麼一直有警車在繞</span><span class="by">chengdu_ahbo · 11/28 20:58</span></span></div>
+            <div class="post"><span class="n y">31</span><span><span class="tt"><b>[情報]</b> 八角紅樓前雨停了，街頭藝人開唱</span><span class="by">redbrick_cat · 11/28 20:40</span></span></div>
+            <div class="post"><span class="n x">X3</span><span><span class="tt"><b>[黑特]</b> 西門町夾娃娃機店又變多了</span><span class="by">rice_noodle99 · 11/28 18:05</span></span></div>          </div>
+          <div class="thread">
+            <div class="meta"><span>作者 <b>milktea0915</b></span><span>推 128 · 噓 9</span></div>
+            <p>剛剛峨眉街口一台飽嗝外送衝上騎樓還逆向，<br>阿伯的雞排差點飛走，有人拍到嗎？</p>
+            <div class="push"><span class="tag up">推</span><span class="id">neonrain0412</span><span class="tx">有拍到！車牌 MKA 開頭<time>21:04</time></span></div>
+            <div class="push"><span class="tag dn">噓</span><span class="id">ximen_guard</span><span class="tx">騎樓是給人走的好嗎<time>21:04</time></span></div>
+            <div class="push"><span class="tag up">推</span><span class="id">boba_lin</span><span class="tx">外送員也是被逼的啦<time>21:04</time></span></div>
+            <div class="push"><span class="tag ar">→</span><span class="id">oldwanhua</span><span class="tx">警察往康定路追了<time>21:04</time></span></div>
+          </div>
+          <div class="bbs-foot"><span><span class="key sm">X</span>推</span><span><span class="key sm">Z</span>噓</span><span><span class="key sm">C</span>→ 回應</span></div>
+        </div>
+        <nav class="dock"><a><span class="t bg-bl"><svg class="ic"><use href="#i-map"/></svg></span>地圖</a><a><span class="t bg-g"><svg class="ic"><use href="#i-chat"/></svg></span>訊息</a><a class="on" style="color:#fff"><span class="t bg-br"><svg class="ic"><use href="#i-board"/></svg></span>鄉民</a><a><span class="t bg-o"><svg class="ic"><use href="#i-bowl"/></svg></span>外送</a></nav>
+        <i class="home-ind"></i>
+      </div></article>
+    </div>
+
+    <!-- ============ 04 飽嗝外送 BURP ============ -->
+    <div>
+      <div class="cap"><span class="chip bg-o">04</span>飽嗝外送<span class="en caps">BURP</span><span class="st">外送支線 · 訂單卡</span></div>
+      <article class="phone"><div class="screen">
+        <div class="status"><span class="num">21:04</span><span class="cam"><i></i></span><span class="sys"><span class="sig"><i></i><i></i><i></i><i></i></span>4G<span class="bat"><i style="width:9px"></i></span></span></div>
+        <header class="apphead bg-o">
+          <span class="picto"><svg class="ic"><use href="#i-bowl"/></svg></span>
+          <span><span class="zh">飽嗝外送</span><span class="en caps">BURP Rider</span></span>
+          <span class="right"><span class="chip" style="background:#17191d;color:#fff;height:28px">● 上線中</span></span>
+        </header>
+        <div class="content">
+          <div class="burp-earn"><span>今日收入 · 9 單</span><span class="num">NT$ 1,240</span></div>
+          <div class="receipt order">
+            <div class="top"><span>訂單 <span class="num">#0420</span></span><span class="state">配送中 ON THE WAY</span></div>
+            <div class="clock"><span class="num">04:32</span><span class="lbl">剩餘時間<span class="en caps">Time left</span></span></div>
+            <div class="prog"><i></i></div>
+            <div class="rule"></div>
+            <div class="stops">
+              <div class="stop done"><span class="dot"><svg class="ic"><use href="#i-check"/></svg></span><span><span class="k">取餐 PICK UP · 21:01</span><span class="v" style="display:block">阿娥滷肉飯</span><span class="s">西門町 峨眉街</span></span><span class="r">完成</span></div>
+              <div class="stop"><span class="dot"></span><span><span class="k">送達 DROP OFF</span><span class="v" style="display:block">西園路一段 3 樓</span><span class="s">林小姐 · 請放門口</span></span><span class="r num">750 m</span></div>
+            </div>
+            <div class="rule"></div>
+            <div class="lines">
+              <div class="row"><span>滷肉飯（大）× 2</span><span>貢丸湯 × 1</span></div>
+              <div class="row muted"><span>運費 260 · 雨天加給 60 · 小費 60</span></div>
+            </div>
+            <div class="rule solid"></div>
+            <div class="row sum"><span>合計 Payout</span><span class="num">NT$ 380</span></div>
+            <div class="barcode"></div>
+          </div>
+          <div class="burp-btns"><span class="go"><svg class="ic"><use href="#i-nav"/></svg>導航 Navigate</span><span class="alt"><svg class="ic"><use href="#i-phone"/></svg>聯絡</span></div>
+          <div class="next-order"><span class="picto bg-plate3" style="width:36px;height:36px;color:var(--tr-ink)"><svg class="ic"><use href="#i-scooter"/></svg></span><span>下一單 · 廣州街 → 康定路<br>1.1 km · 加碼中</span><span class="num">NT$ 145</span></div>
+        </div>
+        <nav class="dock"><a><span class="t bg-bl"><svg class="ic"><use href="#i-map"/></svg></span>地圖</a><a><span class="t bg-g"><svg class="ic"><use href="#i-chat"/></svg></span>訊息</a><a><span class="t bg-br"><svg class="ic"><use href="#i-board"/></svg></span>鄉民</a><a class="on" style="color:#fff"><span class="t bg-o"><svg class="ic"><use href="#i-bowl"/></svg></span>外送</a></nav>
+        <i class="home-ind"></i>
+      </div></article>
+    </div>
+
+  </div>
+</main>
+</body>
+</html>

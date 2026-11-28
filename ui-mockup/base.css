@@ -1,0 +1,182 @@
+/* =====================================================================
+   TAIPEI RUSH — shared mockup components (portable to src/ui).
+   Requires tokens.css. Class names are short on purpose; the game can
+   namespace them (e.g. .tr-hud .plate) when porting.
+   ===================================================================== */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: #0c0d10;
+  color: var(--tr-ink);
+  font-family: var(--tr-font);
+  font-weight: var(--tr-fw-body);
+  font-variant-numeric: tabular-nums; /* Noto Sans TC digits are fixed-width already */
+  font-kerning: normal;
+  -webkit-font-smoothing: antialiased;
+  line-height: var(--tr-lh-body);
+}
+.frame { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: #16181d; isolation: isolate; }
+.layer { position: absolute; inset: 0; }
+
+/* ---------- typography helpers ---------- */
+.zh { font-weight: var(--tr-fw-display); letter-spacing: var(--tr-track-zh); }
+.en {
+  display: block; font-size: var(--tr-fs-sub); font-weight: var(--tr-fw-label);
+  letter-spacing: var(--tr-track-en); line-height: 1.2; color: var(--tr-ink-2);
+}
+.en.caps { text-transform: uppercase; }
+.num { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; font-weight: var(--tr-fw-display); letter-spacing: 0; }
+.cur { font-size: .62em; font-weight: var(--tr-fw-label); margin-right: .18em; letter-spacing: .02em; }
+
+/* ---------- plates & chips ---------- */
+.plate { background: var(--tr-plate); color: var(--tr-ink); border-radius: var(--tr-r-m); }
+.plate-2 { background: var(--tr-plate-2); }
+.chip {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--tr-sp-1);
+  height: calc(30 * var(--tr-u)); min-width: calc(30 * var(--tr-u)); padding: 0 var(--tr-sp-2);
+  border-radius: var(--tr-r-s); font-weight: var(--tr-fw-display); font-size: var(--tr-fs-body-s); line-height: 1;
+}
+.bg-bl { background: var(--tr-line-bl); color: var(--tr-on-bl); }
+.bg-r  { background: var(--tr-line-r);  color: var(--tr-on-r); }
+.bg-g  { background: var(--tr-line-g);  color: var(--tr-on-g); }
+.bg-o  { background: var(--tr-line-o);  color: var(--tr-on-o); }
+.bg-br { background: var(--tr-line-br); color: var(--tr-on-br); }
+.bg-y  { background: var(--tr-line-y);  color: var(--tr-on-y); }
+.bg-plate3 { background: var(--tr-plate-3); color: var(--tr-ink-2); }
+
+/* ---------- keycap (MRT exit-sign yellow) ---------- */
+.key {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: calc(44 * var(--tr-u)); height: calc(44 * var(--tr-u)); padding: 0 var(--tr-sp-2);
+  background: var(--tr-action); color: var(--tr-on-y); border-radius: var(--tr-r-s);
+  font-weight: var(--tr-fw-display); font-size: var(--tr-fs-body-l); line-height: 1;
+  box-shadow: inset 0 calc(-4 * var(--tr-u)) 0 rgb(0 0 0 / .28);
+}
+.key.sm { min-width: calc(34 * var(--tr-u)); height: calc(34 * var(--tr-u)); font-size: var(--tr-fs-body-s); box-shadow: inset 0 calc(-3 * var(--tr-u)) 0 rgb(0 0 0 / .28); }
+.key.paper { background: var(--tr-paper); color: var(--tr-paper-ink); }
+.key.wide { padding: 0 var(--tr-sp-3); }
+
+/* ---------- pictograms (inline SVG symbols, flat, currentColor) ---------- */
+.ic { width: 1em; height: 1em; fill: currentColor; flex: none; display: block; }
+.picto {
+  display: grid; place-items: center; flex: none;
+  width: calc(48 * var(--tr-u)); height: calc(48 * var(--tr-u)); border-radius: var(--tr-r-s);
+}
+.picto .ic { width: 72%; height: 72%; }
+
+/* ---------- receipt ---------- */
+.receipt {
+  position: relative; background: var(--tr-paper); color: var(--tr-paper-ink);
+  padding: var(--tr-sp-4) var(--tr-sp-5); font-weight: var(--tr-fw-body);
+  filter: drop-shadow(0 calc(6 * var(--tr-u)) 0 rgb(0 0 0 / .35));
+}
+.receipt::before, .receipt::after {
+  content: ""; position: absolute; left: 0; right: 0; height: var(--tr-zigzag);
+  background: var(--tr-paper);
+  -webkit-mask: var(--zz) repeat-x left / calc(2 * var(--tr-zigzag)) 100%;
+          mask: var(--zz) repeat-x left / calc(2 * var(--tr-zigzag)) 100%;
+}
+.receipt::before { top: calc(-1 * var(--tr-zigzag) + 1px); --zz: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 10' preserveAspectRatio='none'%3E%3Cpath d='M0 10L10 0L20 10Z'/%3E%3C/svg%3E"); }
+.receipt::after  { bottom: calc(-1 * var(--tr-zigzag) + 1px); --zz: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 10' preserveAspectRatio='none'%3E%3Cpath d='M0 0L10 10L20 0Z'/%3E%3C/svg%3E"); }
+.receipt .rule { height: calc(2 * var(--tr-u)); background: var(--tr-dash); margin: var(--tr-sp-3) 0; }
+.receipt .rule.solid { background: var(--tr-paper-ink); }
+.receipt .row { display: flex; align-items: baseline; justify-content: space-between; gap: var(--tr-sp-3); }
+.receipt .row .en { color: var(--tr-paper-ink-2); }
+.receipt .muted { color: var(--tr-paper-ink-2); }
+.barcode { height: calc(44 * var(--tr-u)); background: var(--tr-barcode); }
+
+/* ---------- settings controls ---------- */
+.seg { display: flex; gap: calc(4 * var(--tr-u)); }
+.seg > span {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-height: calc(56 * var(--tr-u)); padding: var(--tr-sp-1) var(--tr-sp-2);
+  background: var(--tr-plate-3); color: var(--tr-ink-2); border-radius: var(--tr-r-s);
+  font-weight: var(--tr-fw-display); font-size: var(--tr-fs-body); line-height: 1.15; text-align: center;
+}
+.seg > span .en { font-size: var(--tr-fs-sub); color: inherit; opacity: .92; }
+.seg > span.on { background: var(--tr-ink); color: var(--tr-plate); }
+.seg > span.on.bl { background: var(--tr-line-bl); color: var(--tr-on-bl); }
+.seg > span.on.g { background: var(--tr-line-g); color: var(--tr-on-g); }
+.focus { outline: calc(4 * var(--tr-u)) solid var(--tr-action); outline-offset: calc(3 * var(--tr-u)); }
+
+/* =====================================================================
+   CSS-painted backdrop: wet neon night street, one-point perspective,
+   vanishing point (960, 560). Only for judging HUD contrast.
+   ===================================================================== */
+.street { position: absolute; inset: 0; overflow: hidden; background: #16181d; }
+.street > * { position: absolute; }
+.st-sky { inset: 0; background:
+  radial-gradient(60% 28% at 50% 50%, rgb(214 140 96 / .55), transparent 70%),
+  linear-gradient(180deg, #3e3338 0%, #4a3d44 26%, #6b5550 47%, #7d6152 52%, #4a3d44 64%); }
+.st-far { left: 700px; top: 250px; width: 520px; height: 420px;
+  background:
+    radial-gradient(18px 10px at 22% 52%, rgb(255 200 130 / .7), transparent),
+    radial-gradient(16px 9px at 63% 41%, rgb(255 210 150 / .6), transparent),
+    radial-gradient(14px 8px at 78% 60%, rgb(255 180 110 / .6), transparent),
+    repeating-linear-gradient(90deg, transparent 0 23px, rgb(255 198 120 / .10) 23px 28px, transparent 28px 41px),
+    repeating-linear-gradient(180deg, transparent 0 19px, rgb(0 0 0 / .22) 19px 27px),
+    linear-gradient(180deg, #4a3b40, #3c3035 70%, #4a3a36);
+  clip-path: polygon(0 34%, 9% 34%, 9% 18%, 21% 18%, 21% 40%, 31% 40%, 31% 8%, 44% 8%, 44% 30%, 57% 30%, 57% 0, 70% 0, 70% 26%, 80% 26%, 80% 14%, 92% 14%, 92% 36%, 100% 36%, 100% 100%, 0 100%);
+  filter: blur(2.2px); opacity: .8; }
+.st-far-glow { left: 760px; top: 420px; width: 400px; height: 200px; background: radial-gradient(50% 50% at 50% 60%, rgb(255 150 80 / .55), transparent 70%); filter: blur(18px); }
+.st-wall { inset: 0; }
+.st-wall-l { clip-path: polygon(0 0, 400px 0, 760px 360px, 760px 652px, 0 1000px);
+  background:
+    linear-gradient(90deg, rgb(0 0 0 / .0) 0, rgb(0 0 0 / .35) 760px),
+    repeating-linear-gradient(180deg, transparent 0 58px, rgb(0 0 0 / .32) 58px 64px),
+    linear-gradient(180deg, #2f2629 0%, #3b2f31 60%, #4a3a35 100%); }
+.st-wall-r { clip-path: polygon(1920px 0, 1520px 0, 1160px 360px, 1160px 652px, 1920px 1000px);
+  background:
+    linear-gradient(270deg, rgb(0 0 0 / .0) 0, rgb(0 0 0 / .35) 760px),
+    repeating-linear-gradient(180deg, transparent 0 58px, rgb(0 0 0 / .32) 58px 64px),
+    linear-gradient(180deg, #2b2427 0%, #382d30 60%, #463833 100%); }
+/* lit windows (warm), clipped to each wall */
+.st-win { inset: 0; mix-blend-mode: screen; opacity: .75; }
+.st-win-l { clip-path: polygon(0 40px, 360px 40px, 700px 380px, 700px 560px, 0 760px);
+  background:
+    repeating-linear-gradient(90deg, transparent 0 70px, rgb(255 190 120 / .0) 70px 96px, transparent 96px 140px),
+    radial-gradient(40px 26px at 120px 120px, rgb(255 196 128 / .8), transparent),
+    radial-gradient(34px 22px at 250px 230px, rgb(255 220 170 / .7), transparent),
+    radial-gradient(30px 20px at 90px 330px, rgb(255 176 104 / .7), transparent),
+    radial-gradient(26px 18px at 420px 330px, rgb(255 206 150 / .6), transparent),
+    radial-gradient(20px 14px at 560px 430px, rgb(255 190 120 / .6), transparent); }
+.st-win-r { clip-path: polygon(1920px 40px, 1560px 40px, 1220px 380px, 1220px 560px, 1920px 760px);
+  background:
+    radial-gradient(40px 26px at 1800px 140px, rgb(255 196 128 / .75), transparent),
+    radial-gradient(34px 22px at 1660px 250px, rgb(190 230 255 / .45), transparent),
+    radial-gradient(30px 20px at 1840px 360px, rgb(255 176 104 / .7), transparent),
+    radial-gradient(26px 18px at 1500px 330px, rgb(255 206 150 / .6), transparent),
+    radial-gradient(20px 14px at 1370px 430px, rgb(255 190 120 / .6), transparent); }
+/* arcades (騎樓): lit ground floors under the facades */
+.st-arcade { inset: 0; }
+.st-arcade-l { clip-path: polygon(0 800px, 760px 560px, 760px 652px, 0 1000px);
+  background: linear-gradient(90deg, #8a5a32 0%, #6e4a30 45%, #4a3a33 100%); }
+.st-arcade-r { clip-path: polygon(1920px 800px, 1160px 560px, 1160px 652px, 1920px 1000px);
+  background: linear-gradient(270deg, #96633a 0%, #73502f 45%, #4a3a33 100%); }
+.st-pillars { inset: 0; background:
+  repeating-linear-gradient(90deg, transparent 0 150px, #241d1f 150px 176px); clip-path: polygon(0 790px, 760px 556px, 760px 652px, 0 1000px); opacity: .9; }
+.st-pillars.r { transform: scaleX(-1); }
+/* sidewalks + road */
+.st-walk-l { inset: 0; clip-path: polygon(0 1000px, 760px 652px, 760px 700px, 220px 1080px, 0 1080px); background: linear-gradient(180deg, #3a3030, #241f22); }
+.st-walk-r { inset: 0; clip-path: polygon(1920px 1000px, 1160px 652px, 1160px 700px, 1700px 1080px, 1920px 1080px); background: linear-gradient(180deg, #3a3030, #241f22); }
+.st-road { inset: 0; clip-path: polygon(220px 1080px, 760px 700px, 760px 640px, 1160px 640px, 1160px 700px, 1700px 1080px);
+  background:
+    radial-gradient(30% 12% at 50% 66%, rgb(255 160 90 / .22), transparent 70%),
+    linear-gradient(180deg, #2a2526 0%, #1b1b1f 40%, #16181d 100%); }
+.st-lane { left: 955px; top: 600px; width: 10px; height: 480px;
+  background: repeating-linear-gradient(180deg, rgb(235 235 225 / .55) 0 34px, transparent 34px 70px);
+  clip-path: polygon(48% 0, 52% 0, 100% 100%, 0 100%); }
+.st-box { left: 360px; top: 860px; width: 1200px; height: 300px; transform-origin: 50% 0; transform: perspective(700px) rotateX(58deg);
+  border: 6px solid rgb(240 240 230 / .55); border-bottom: 0; }
+.st-box-text { left: 360px; top: 892px; width: 1200px; height: 200px; transform-origin: 50% 0; transform: perspective(700px) rotateX(58deg);
+  text-align: center; font-weight: 900; font-size: 92px; letter-spacing: .5em; color: rgb(236 236 226 / .30); line-height: 1; }
+.st-stopline { left: 300px; top: 850px; width: 1320px; height: 10px; background: rgb(240 240 230 / .55); clip-path: polygon(3% 0, 97% 0, 100% 100%, 0 100%); }
+/* vertical signs (直立招牌) + glows */
+.sign { display: grid; place-items: center; writing-mode: vertical-rl; text-orientation: upright;
+  font-weight: 900; line-height: 1; letter-spacing: .08em; border-radius: 3px; filter: blur(.5px); }
+.sign.glow-w { box-shadow: 0 0 40px 8px rgb(255 240 220 / .35); }
+.sign.glow-r { box-shadow: 0 0 46px 10px rgb(255 60 60 / .45); }
+.sign.glow-y { box-shadow: 0 0 40px 8px rgb(255 214 60 / .35); }
+.sign.glow-b { box-shadow: 0 0 36px 6px rgb(80 160 255 / .30); }
+.refl { filter: blur(9px); mix-blend-mode: screen; opacity: .55; border-radius: 40%; }
+.puddle { border-radius: 50%; background: radial-gradient(closest-side, rgb(10 12 16 / .55), transparent); }
