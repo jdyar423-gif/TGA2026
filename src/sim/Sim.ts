@@ -120,7 +120,9 @@ export class Sim {
     const wet = this.clock.weather.wetness;
     for (const v of this.vehicles.values()) {
       if (v === p.vehicle) v.preStep({ throttle: input.throttle, brake: input.brake, steer: input.steer, handbrake: input.handbrake }, wet);
-      else if (v.driver !== 'ai') v.preStep({ throttle: 0, brake: 0.6, steer: 0, handbrake: true }, wet);
+      // parked: handbrake only (brake input at a standstill means "reverse" to Vehicle.preStep, which made parked cars
+      // back away on their own); with no pedal input preStep applies its hold-still brake
+      else if (v.driver !== 'ai') v.preStep({ throttle: 0, brake: 0, steer: 0, handbrake: true }, wet);
     }
     if (hornEdge && p.vehicle) { const vp = p.vehicle.position(); this.emit({ type: 'horn', source: 'player', x: vp.x, z: vp.z, vehicleId: p.vehicle.id }); }
     for (const s of this.systems) s.step(this, input);
