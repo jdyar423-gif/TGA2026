@@ -79,3 +79,7 @@ ADRs: `docs/DECISIONS.md`. Done-contract: `features.json`. Session log: `PROGRES
 - OSM temples: only the main hall has amenity=place_of_worship; halls are building=temple. Treat both as temple.
 - three r18x: on an InstancedMesh, material.positionNode runs AFTER the instance transform (positionLocal is already
   instanced). Animate from positionGeometry and add a heading-rotated delta (crowd.ts). Per-instance data: DataTexture+instanceIndex.
+- Rapier 0.21: castRay/LOS only see colliders after a world.step(); Physics primes the broad phase once at build.
+- Parked vehicles: handbrake only — brake input at a standstill means reverse. Never save settled physics heights.
+- CJK font subset is built from world names: tools/lib/server.ts runs ensure.ts so shots/e2e never miss glyphs.
+- Concave footprints can push arcade ground rings outside the building (walls across lanes): groundRing() validates.
