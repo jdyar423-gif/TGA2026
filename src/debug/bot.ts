@@ -41,12 +41,16 @@ export class MissionBot {
       if (v) { const q = v.position(); if (Math.hypot(q.x - p.pos.x, q.z - p.pos.z) > 2.6) return this.ap.walk(q.x, q.z); return { ...neutralInput(), interact: (sim.tick & 7) < 4 }; }
       return neutralInput();
     }
-    // evade like a local: duck into alleys away from the police (cars can't follow), break line of sight, lie low
+    // evade like a local: duck into an alley away from the police (cars can't follow), then lie low out of sight
+    // until the heat fades; only run again if a unit comes close
     if (sim.wanted.level > 0) {
+      const pos = p.pos;
+      const cops = sim.wanted.police.filter((a) => !a.dead);
+      const nearest = cops.length ? Math.min(...cops.map((c) => Math.hypot(c.x - pos.x, c.z - pos.z))) : Infinity;
       this.evadeT -= 1 / 60;
-      if (this.evadeT <= 0 || this.ap.distToGoal() < 12) {
-        const pos = p.pos;
-        const cops = sim.wanted.police.filter((a) => !a.dead);
+      const hiding = this.ap.distToGoal() < 14;
+      if (hiding && nearest > 70 && sim.wanted.sinceSeen > 2) return { ...neutralInput(), brake: 1 };
+      if (this.evadeT <= 0 || (hiding && nearest <= 70)) {
         let ax = 0, az = 0; for (const c of cops) { ax += c.x - pos.x; az += c.z - pos.z; }
         const away = cops.length ? Math.atan2(-ax, -az) : p.vehicle!.heading();
         let best: [number, number] | null = null, score = -Infinity;
@@ -54,17 +58,19 @@ export class MissionBot {
           if (sg.cls !== 'alley' || sg.len < 30) continue;
           const mpt = sg.pts[Math.floor(sg.pts.length / 2)];
           const d = Math.hypot(mpt[0] - pos.x, mpt[1] - pos.z);
-          if (d < 90 || d > 420) continue;
+          if (d < 120 || d > 450) continue;
           let da = Math.abs(Math.atan2(mpt[0] - pos.x, mpt[1] - pos.z) - away); if (da > Math.PI) da = 2 * Math.PI - da;
           if (da > 1.6) continue;
           const copD = cops.length ? Math.min(...cops.map((c) => Math.hypot(c.x - mpt[0], c.z - mpt[1]))) : 300;
-          const sc = copD - da * 60 - Math.abs(d - 220) * 0.3;
+          const sc = copD - da * 60 - Math.abs(d - 250) * 0.3;
           if (sc > score) { score = sc; best = [mpt[0], mpt[1]]; }
         }
         if (!best) { const b = sim.world.manifest.bounds; best = [Math.min(b.maxX - 60, Math.max(b.minX + 60, pos.x + Math.sin(away) * 300)), Math.min(b.maxZ - 60, Math.max(b.minZ + 60, pos.z + Math.cos(away) * 300))]; }
-        this.ap.goTo(best[0], best[1], { obeySignals: false, maxSpeed: 13, arriveR: 10 });
-        this.evadeT = 14; this.lastTarget = '';
+        // ignore lights only while a unit is close behind; otherwise ride lawfully (no new crimes, no crashes)
+        this.ap.goTo(best[0], best[1], { obeySignals: nearest > 90, maxSpeed: 15, arriveR: 10 });
+        this.evadeT = 20; this.lastTarget = '';
       }
+      this.ap.opts.obeySignals = nearest > 90;
       return this.ap.drive();
     }
     if (!o.target) return { ...neutralInput(), brake: 1 };
