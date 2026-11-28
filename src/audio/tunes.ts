@@ -156,7 +156,7 @@ export const TUNES: Readonly<Record<'elise' | 'prayer', Tune>> = {
     bpm: 190, beatsPerBar: 3, unitsPerBeat: 2, transpose: 12, ...collect(ELISE_BARS),
   }),
   prayer: buildTune({
-    id: 'prayer', title: "A Maiden's Prayer (Modlitwa dziewicy)", composer: 'Tekla Bądarzewska-Baranowska', year: 1856,
+    id: 'prayer', title: "A Maiden's Prayer (Modlitwa dziewicy)", composer: 'Tekla Badarzewska-Baranowska', year: 1856,
     bpm: 88, beatsPerBar: 4, unitsPerBeat: 24, transpose: 0, ...collect(P_BARS),
   }),
 };

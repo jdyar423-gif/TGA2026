@@ -23,12 +23,13 @@ async function makeSim(hours: number, spawn: string, seed = 21): Promise<Sim> {
 }
 
 /** Walk the player to a mission's start marker (on foot) — mirrors a player walking into the marker. */
-function walkToStart(sim: Sim, id: string, bot: MissionBot, maxS = 120): boolean {
+function walkToStart(sim: Sim, id: string, bot: MissionBot, maxS = 120, events?: SimEvent[]): boolean {
   const def = sim.missions.defs.find((d) => d.id === id)!;
   const [sx, sz] = sim.missions.startPos(def);
   for (let i = 0; i < maxS * 60 && !sim.missions.active; i++) {
     const pos = sim.player.pos;
     sim.step(Math.hypot(pos.x - sx, pos.z - sz) > 2 ? bot.ap.walk(sx, sz, false) : { ...neutralInput(), interact: (i & 7) < 4 });
+    if (events) for (const e of sim.events) events.push(e); // the first lines are spoken on the tick the mission starts
   }
   return sim.missions.active?.def.id === id;
 }
@@ -63,9 +64,11 @@ describe('missions', () => {
   it('M1-MIS-002: 〈最後一單〉 completes with scripted input (pickup, timed delivery, 彪哥 call subtitles)', async () => {
     const sim = await makeSim(21, 'ximending', 31);
     const bot = new MissionBot(sim);
-    expect(walkToStart(sim, 'lastOrder', bot)).toBe(true);
+    const startEvents: SimEvent[] = [];
     const money0 = sim.player.chars.kai.money;
-    const { events, t } = play(sim, bot, 900);
+    expect(walkToStart(sim, 'lastOrder', bot, 120, startEvents)).toBe(true);
+    const played = play(sim, bot, 900); const t = played.t;
+    const events = [...startEvents, ...played.events];
     const subs = events.filter((e) => e.type === 'subtitle').map((e) => (e as { key: string }).key);
     const fails = events.filter((e) => e.type === 'missionFail').map((e) => (e as { reason: string }).reason);
     console.log(`[mis002] complete=${sim.missions.completed.has('lastOrder')} t=${t.toFixed(0)}s steps=${bot.log.join('>')} fails=${fails.join(',') || 'none'} money ${money0}->${sim.player.chars.kai.money} subs=${subs.filter((k) => k.startsWith('mis.')).length}`);

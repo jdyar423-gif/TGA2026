@@ -59,6 +59,17 @@ function attrs(s: string): Record<string, string> {
   return o;
 }
 
+// Japanese shinjitai forms that turn up in OSM names around the slice (e.g. 華西街観光夜市) -> Taiwan standard forms.
+// Taipei signage never uses them (VISION avoid list: no JP street conventions).
+const SHINJITAI: Record<string, string> = {
+  観: '觀', 広: '廣', 鉄: '鐵', 戸: '戶', 歩: '步', 黒: '黑', 売: '賣', 楽: '樂', 円: '圓', 図: '圖', 浜: '濱', 稲: '稻', 将: '將',
+  晩: '晚', 恵: '惠', 寿: '壽', 齢: '齡', 頼: '賴', 徳: '德', 薬: '藥', 県: '縣', 沢: '澤', 竜: '龍', 亀: '龜', 様: '樣', 栄: '榮',
+  営: '營', 経: '經', 総: '總', 縁: '緣', 戦: '戰', 浅: '淺', 銭: '錢', 桜: '櫻', 発: '發', 変: '變', 対: '對', 帯: '帶', 単: '單',
+  拡: '擴', 湾: '灣', 斎: '齋', 豊: '豐', 舗: '鋪', 蔵: '藏', 権: '權', 歓: '歡', 険: '險', 験: '驗', 塩: '鹽', 霊: '靈',
+  伝: '傳', 価: '價', 気: '氣', 体: '體', 来: '來', 両: '兩', 国: '國', 学: '學', 当: '當', 関: '關', 庁: '廳', 応: '應',
+};
+export function toTraditional(s: string): string { let o = ''; for (const ch of s) o += SHINJITAI[ch] ?? ch; return o; }
+
 export function parseOsmXml(xml: string, into: OsmData): void {
   // Elements are either self-closing (<node .../>) or have children until </node>.
   const re = /<(node|way|relation)\b([^>]*?)(\/>|>([\s\S]*?)<\/\1>)/g;
@@ -68,7 +79,7 @@ export function parseOsmXml(xml: string, into: OsmData): void {
     const tags: Record<string, string> = {};
     if (body) {
       const tr = /<tag\s+k="([^"]*)"\s+v="([^"]*)"\s*\/>/g; let t: RegExpExecArray | null;
-      while ((t = tr.exec(body))) tags[unescapeXml(t[1])] = unescapeXml(t[2]);
+      while ((t = tr.exec(body))) { const k = unescapeXml(t[1]); tags[k] = /^name(:zh.*)?$/.test(k) ? toTraditional(unescapeXml(t[2])) : unescapeXml(t[2]); }
     }
     const id = Number(a.id);
     if (kind === 'node') {

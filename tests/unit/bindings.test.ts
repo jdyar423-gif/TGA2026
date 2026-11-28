@@ -58,3 +58,33 @@ describe('key rebinding', () => {
     expect(g.paused).toBe(true);
   });
 });
+
+describe('keyboard + gamepad together (M1-VEH-019)', () => {
+  it('a held key and a connected standard gamepad both drive the same frame', () => {
+    // capture the window key listeners the InputManager installs
+    const listeners: Record<string, ((e: { code: string; preventDefault(): void }) => void)[]> = {};
+    const win = { addEventListener: (t: string, f: (e: { code: string; preventDefault(): void }) => void) => { (listeners[t] ??= []).push(f); } };
+    const g = globalThis as { window?: unknown; navigator?: unknown };
+    const prevWin = g.window, prevNav = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+    g.window = win;
+    const btn = (v: number) => ({ value: v, pressed: v > 0.5 });
+    const buttons = Array.from({ length: 17 }, () => btn(0)); buttons[7] = btn(0.6); // right trigger: throttle 0.6
+    Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { getGamepads: () => [{ mapping: 'standard', axes: [0.9, 0, 0, 0], buttons }] } });
+    try {
+      const input = new InputManager(noop as unknown as HTMLElement);
+      const key = (t: string, code: string) => { for (const f of listeners[t] ?? []) f({ code, preventDefault() {} }); };
+      key('keydown', 'KeyW'); key('keydown', 'KeyH'); // throttle on the keyboard, horn on the keyboard
+      let f = input.sample(1 / 60, 0);
+      for (let i = 0; i < 30; i++) f = input.sample(1 / 60, 0);
+      expect(f.throttle).toBeCloseTo(1, 5);          // keyboard ramp reached full throttle (beats the pad's 0.6)
+      expect(f.steer).toBeGreaterThan(0.8);          // steering from the pad's left stick at the same time
+      expect(f.horn).toBe(true);                     // keyboard button still registers
+      key('keyup', 'KeyW');
+      for (let i = 0; i < 30; i++) f = input.sample(1 / 60, 0);
+      expect(f.throttle).toBeCloseTo(0.6, 5);        // the pad's trigger takes over when the key is released
+    } finally {
+      g.window = prevWin;
+      if (prevNav) Object.defineProperty(globalThis, 'navigator', prevNav); else delete g.navigator;
+    }
+  });
+});

@@ -12,6 +12,7 @@ export class OffenseSystem implements SimSystem {
   readonly name = 'offenses';
   onArcade = false;
   private wrongT = 0;
+  private tan = { x: 0, z: 0, h: 0 };
   private lastLane = -1; private lastS = 0;
   private prevAction = false;
   private hintT = 0;
@@ -87,12 +88,13 @@ export class OffenseSystem implements SimSystem {
       if (nl) {
         const lane = nl.lane;
         const h = v.heading();
-        const a = lane.pts[Math.max(0, Math.min(lane.pts.length - 2, 0))], bpt = lane.pts[lane.pts.length - 1];
-        const lh = Math.atan2(bpt[0] - a[0], bpt[1] - a[1]);
+        sim.traffic.paths.lane[lane.id].sample(nl.s, this.tan); // local direction (long lanes bend)
+        const lh = this.tan.h;
         const dot = Math.sin(h) * Math.sin(lh) + Math.cos(h) * Math.cos(lh);
-        // wrong way: heading against this lane and no same-direction lane nearby
-        const other = sim.query.nearestLane(pos.x, pos.z, 2.2, (l) => l.seg === lane.seg && l.dir !== lane.dir);
-        if (dot < -0.6 && !(other && other.d < nl.d)) this.wrongT += DT; else this.wrongT = Math.max(0, this.wrongT - DT * 2);
+        // wrong way: heading against the nearest lane and clearly on its side of the road — straddling the centre
+        // line on a narrow two-way street (passing a parked car) is tolerated by up to 1 m
+        const other = sim.query.nearestLane(pos.x, pos.z, nl.d + 1.2, (l) => l.seg === lane.seg && l.dir !== lane.dir);
+        if (dot < -0.6 && !(other && other.d < nl.d + 1.0)) this.wrongT += DT; else this.wrongT = Math.max(0, this.wrongT - DT * 2);
         if (this.wrongT > 2.5) sim.wanted.commit('wrongWay', pos.x, pos.z);
         // red light: crossing the stop line of the lane we ride along
         const stop = sim.traffic.stopLine(lane.id);

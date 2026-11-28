@@ -104,6 +104,44 @@ describe('audio engine on a strict fake WebAudio context', () => {
     expect(ctx.state).toBe('closed');
   });
 
+  it('M1-AUD-003: ambience layers follow AudioFrame.ambience (crowd, market, temple, cicadas, rain)', async () => {
+    const { ctx, a } = setup(21);
+    await a.resume();
+    const quiet = makeFrame({ clock: { hours: 14 } });
+    drive(a, ctx, 6, () => quiet);
+    const off = a.debugInfo().layers;
+    const busy = makeFrame({ clock: { hours: 14 }, weather: { rain: 1, wind: 0.3 }, ambience: { traffic: 0.8, crowd: 1, market: 1, temple: 1, cicadas: 1 } });
+    drive(a, ctx, 6, () => busy);
+    const on = a.debugInfo().layers;
+    drive(a, ctx, 8, () => quiet);
+    const back = a.debugInfo().layers;
+    const names = ['crowd', 'market', 'temple', 'cicadas', 'rain'];
+    console.log(`[aud003] ${names.map((n) => `${n} ${off[n]}→${on[n]}→${back[n]}`).join(' | ')}`);
+    for (const n of names) {
+      expect(on[n], n).toBeGreaterThan(off[n] + 0.3);
+      expect(back[n], n).toBeLessThan(on[n] - 0.3);
+    }
+    expect(ctx.warnings).toEqual([]);
+    a.dispose();
+  });
+
+  it('M1-AUD-004: every AudioEventType is synthesized (creates sound nodes)', async () => {
+    const { ctx, a } = setup(22);
+    await a.resume();
+    drive(a, ctx, 1, () => makeFrame());
+    const silent: string[] = [];
+    for (const type of EVENT_TYPES) {
+      const before = ctx.created;
+      a.trigger({ type, x: 4, y: 0, z: -3, intensity: 0.8, variant: 1 });
+      if (ctx.created <= before) silent.push(type);
+      drive(a, ctx, 3.5, () => makeFrame()); // let it finish: stingers are voice-limited (2 at a time) by design
+    }
+    console.log(`[aud004] event types=${EVENT_TYPES.length} silent=${silent.join(',') || 'none'}`);
+    expect(EVENT_TYPES.length).toBeGreaterThanOrEqual(20);
+    expect(silent).toEqual([]);
+    a.dispose();
+  });
+
   it('runs a long busy city session with every system and event without errors or range warnings', async () => {
     const { ctx, a } = setup(11);
     a.setVolumes({ master: 0.8, music: 0.6 });

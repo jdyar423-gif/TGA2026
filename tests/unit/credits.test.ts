@@ -41,4 +41,26 @@ describe('credits', () => {
       expect(md, `${dep} version`).toContain(meta.version);
     }
   });
+  it('the in-game list shows every entry of CREDITS.md (both directions stay in sync)', () => {
+    const shown = (['zh-TW', 'en'] as const).map((l) => { setLang(l); return CREDITS.map((c) => `${c.name ?? t(c.nameKey!)} ${t(c.licKey)}`).join('\n'); }).join('\n');
+    setLang('zh-TW');
+    let mode = '', rows = 0;
+    for (const line of md.split('\n')) {
+      if (!line.startsWith('|') || /^\|\s*-/.test(line)) continue;
+      const cells = line.split('|').slice(1, -1).map((c) => c.trim());
+      if (['Source', 'Font', 'Package', 'Work'].includes(cells[0])) { mode = cells[0]; continue; }
+      rows++;
+      const aliases = [...cells[0].matchAll(/\(([^)]*)\)/g)].map((m) => m[1].trim());
+      const base = cells[0].replace(/\([^)]*\)/g, '').trim();
+      // a package row may list several packages; other rows name one thing (the rest is description)
+      const parts = mode === 'Package' ? base.split(',').map((x) => x.trim()).filter(Boolean) : [base.split(',')[0].trim()];
+      const last = cells[cells.length - 1].replace(/\([^)]*\)/g, '').trim();
+      for (const part of parts) {
+        const covered = shown.includes(part) || part.split(/\s+/).some((w) => /[\u3400-\u9fff]/.test(w) && shown.includes(w))
+          || aliases.some((a) => shown.includes(a)) || (mode === 'Source' && shown.includes(last));
+        expect(covered, `CREDITS.md "${part}" is shown in game`).toBe(true);
+      }
+    }
+    expect(rows).toBeGreaterThanOrEqual(18);
+  });
 });

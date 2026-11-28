@@ -1,0 +1,165 @@
+
+ RUN  v5.1.1 /home/user
+
+ ✓ tests/unit/audio.sequencer.test.ts > music theory > parses roman-numeral chord symbols 12ms
+ ✓ tests/unit/audio.sequencer.test.ts > music theory > resolves chords in a key 3ms
+ ✓ tests/unit/audio.sequencer.test.ts > music theory > voices chords rootless and in range 1ms
+ ✓ tests/unit/audio.sequencer.test.ts > music theory > snaps and steps inside a scale 3ms
+ ✓ tests/unit/audio.sequencer.test.ts > generative sequencer > station 0 (FM 91.3) > is deterministic per seed 148ms
+ ✓ tests/unit/audio.sequencer.test.ts > generative sequencer > station 0 (FM 91.3) > different seeds give different songs (non-repeating) 80ms
+ ✓ tests/unit/audio.sequencer.test.ts > generative sequencer > station 0 (FM 91.3) > plans contiguous sections with full chord coverage 12ms
+ ✓ tests/unit/audio.sequencer.test.ts > generative sequencer > station 0 (FM 91.3) > renders valid events for every bar 340ms
+ ✓ tests/unit/audio.sequencer.test.ts > generative sequencer > station 0 (FM 91.3) > keeps the melody in the station scale with chord tones on strong beats 78ms
+ ✓ tests/unit/audio.sequencer.test.ts > generative sequencer > station 0 (FM 91.3) > repeated sections reuse their motif (coherence) 17ms
+ ✓ tests/unit/audio.sequencer.test.ts > generative sequencer > station 1 (AM 1062) > is deterministic per seed 79ms
+ ✓ tests/unit/audio.sequencer.test.ts > generative sequencer > station 1 (AM 1062) > different seeds give different songs (non-repeating) 118ms
+ ✓ tests/unit/audio.sequencer.test.ts > generative sequencer > station 1 (AM 1062) > plans contiguous sections with full chord coverage 5ms
+ ✓ tests/unit/audio.sequencer.test.ts > generative sequencer > station 1 (AM 1062) > renders valid events for every bar 356ms
+ ✓ tests/unit/audio.sequencer.test.ts > generative sequencer > station 1 (AM 1062) > keeps the melody in the station scale with chord tones on strong beats 115ms
+ ✓ tests/unit/audio.sequencer.test.ts > generative sequencer > station 1 (AM 1062) > repeated sections reuse their motif (coherence) 1ms
+ ✓ tests/unit/audio.sequencer.test.ts > generative sequencer > city-pop uses seventh-chord colour and a swung-or-straight soft groove 1ms
+ ✓ tests/unit/audio.sequencer.test.ts > generative sequencer > night-market station has four-on-the-floor kicks and bright arps 22ms
+ ✓ tests/unit/audio.sequencer.test.ts > jingles and programme > jingles are deterministic, short and valid 21ms
+ ✓ tests/unit/audio.sequencer.test.ts > jingles and programme > FM 91.3 jingle spells 9-1-3 and AM 1062 spells 1-(0)-6-2 0ms
+ ✓ tests/unit/audio.sequencer.test.ts > jingles and programme > alternates songs and jingles deterministically 2ms
+stdout | tests/unit/fonts.test.ts > font subsets > M1-I18N-003: every character in strings and world names has a glyph in each shipped woff2
+Medium: 1802 glyphs, missing 0
+
+stdout | tests/unit/fonts.test.ts > font subsets > M1-I18N-003: every character in strings and world names has a glyph in each shipped woff2
+Bold: 1802 glyphs, missing 0
+
+stdout | tests/unit/fonts.test.ts > font subsets > M1-I18N-003: every character in strings and world names has a glyph in each shipped woff2
+Black: 1802 glyphs, missing 0
+[i18n003] chars used=1471 | Medium: 1802 glyphs, missing 0 | Bold: 1802 glyphs, missing 0 | Black: 1802 glyphs, missing 0
+
+ ✓ tests/unit/fonts.test.ts > font subsets > M1-I18N-003: every character in strings and world names has a glyph in each shipped woff2 1577ms
+stdout | tests/unit/audio.engine.test.ts > audio engine on a strict fake WebAudio context > M1-AUD-003: ambience layers follow AudioFrame.ambience (crowd, market, temple, cicadas, rain)
+[aud003] crowd 0→0.999→0.005 | market 0→0.999→0.005 | temple 0→0.982→0.018 | cicadas 0→0.999→0.005 | rain 0→0.993→0.04
+
+stdout | tests/unit/audio.engine.test.ts > audio engine on a strict fake WebAudio context > M1-AUD-004: every AudioEventType is synthesized (creates sound nodes)
+[aud004] event types=30 silent=none
+
+ ✓ tests/unit/audio.engine.test.ts > audio engine on a strict fake WebAudio context > M1-AUD-003: ambience layers follow AudioFrame.ambience (crowd, market, temple, cicadas, rain) 182ms
+ ✓ tests/unit/audio.engine.test.ts > audio engine on a strict fake WebAudio context > M1-AUD-004: every AudioEventType is synthesized (creates sound nodes) 154ms
+ ✓ tests/unit/audio.engine.test.ts > audio engine without an AudioContext (Node / before the first user gesture) > starts suspended and every method is a safe no-op 3ms
+ ✓ tests/unit/audio.engine.test.ts > audio engine without an AudioContext (Node / before the first user gesture) > lists the two original stations with i18n keys and display fallbacks 1ms
+ ✓ tests/unit/audio.engine.test.ts > audio engine without an AudioContext (Node / before the first user gesture) > remembers settings before audio starts 1ms
+ ✓ tests/unit/audio.engine.test.ts > audio engine on a strict fake WebAudio context > creates the context lazily in resume() and reports running 1757ms
+ ✓ tests/unit/audio.dsp.test.ts > seeded RNG and hashing > is deterministic and uniform-ish 9ms
+ ✓ tests/unit/audio.dsp.test.ts > seeded RNG and hashing > hashes argument lists stably 6ms
+ ✓ tests/unit/audio.dsp.test.ts > noise generators > white noise is bounded, centred and seeded 10ms
+ ✓ tests/unit/audio.dsp.test.ts > noise generators > pink noise is bounded, centred and seeded 12ms
+ ✓ tests/unit/audio.dsp.test.ts > noise generators > brown noise is bounded, centred and seeded 4ms
+ ✓ tests/unit/audio.dsp.test.ts > noise generators > makes a seamless loop (the sample after the end continues the waveform) 1ms
+ ✓ tests/unit/audio.dsp.test.ts > waveshaper curves > soft curve is monotonic, bounded and passes near zero at the centre 9ms
+ ✓ tests/unit/audio.dsp.test.ts > waveshaper curves > speaker curve is monotonic, bounded and passes near zero at the centre 9ms
+ ✓ tests/unit/audio.dsp.test.ts > waveshaper curves > hard curve is monotonic, bounded and passes near zero at the centre 54ms
+ ✓ tests/unit/audio.dsp.test.ts > waveshaper curves > safety curve is monotonic, bounded and passes near zero at the centre 14ms
+ ✓ tests/unit/audio.dsp.test.ts > waveshaper curves > safety curve is transparent below the knee 1ms
+ ✓ tests/unit/audio.dsp.test.ts > periodic engine waves > Fourier series of a sine recovers its single partial 2ms
+ ✓ tests/unit/audio.dsp.test.ts > periodic engine waves > inline-4 wave concentrates energy at the firing order (4th harmonic of the cycle) 13ms
+ ✓ tests/unit/audio.dsp.test.ts > periodic engine waves > diesel wave fires six times per cycle and the single once 22ms
+ ✓ tests/unit/audio.dsp.test.ts > impulse response > is a stereo, decaying street-canyon tail 7ms
+ ✓ tests/unit/audio.dsp.test.ts > pre-rendered textures > sizzle is finite, normalised and audible 8ms
+ ✓ tests/unit/audio.dsp.test.ts > pre-rendered textures > tin rain is finite, normalised and audible 7ms
+ ✓ tests/unit/audio.dsp.test.ts > pre-rendered textures > rain drops is finite, normalised and audible 3ms
+ ✓ tests/unit/audio.dsp.test.ts > pre-rendered textures > vinyl is finite, normalised and audible 3ms
+ ✓ tests/unit/audio.dsp.test.ts > pre-rendered textures > firecrackers is finite, normalised and audible 20ms
+ ✓ tests/unit/audio.dsp.test.ts > pre-rendered textures > thunder near is finite, normalised and audible 49ms
+ ✓ tests/unit/audio.dsp.test.ts > pre-rendered textures > thunder far is finite, normalised and audible 24ms
+ ✓ tests/unit/audio.dsp.test.ts > pre-rendered textures > crash debris is finite, normalised and audible 9ms
+ ✓ tests/unit/audio.dsp.test.ts > pre-rendered textures > firecracker strings get longer with intensity 19ms
+ ✓ tests/unit/audio.dsp.test.ts > formant tables > has ordered formants and five tone contours 0ms
+ ✓ tests/unit/audio.engine.test.ts > audio engine on a strict fake WebAudio context > runs a long busy city session with every system and event without errors or range warnings 1287ms
+ ✓ tests/unit/audio.engine.test.ts > audio engine on a strict fake WebAudio context > voices nearby traffic positionally, with sirens for police and the garbage truck positioned 305ms
+ ✓ tests/unit/i18n.test.ts > i18n tables > zh-TW and en have identical key sets 5ms
+ ✓ tests/unit/i18n.test.ts > i18n tables > every entry is non-empty and uses the same {placeholders} in both languages 143ms
+stderr | tests/unit/i18n.test.ts > i18n runtime > interpolates vars, groups digits and resolves @key vars; switches language with listeners
+[i18n] missing key no.such.key
+
+ ✓ tests/unit/audio.engine.test.ts > audio engine on a strict fake WebAudio context > never voices the player vehicle twice when vehicleId is given 50ms
+ ✓ tests/unit/audio.engine.test.ts > audio engine on a strict fake WebAudio context > implies gear shifts for cars and reports rpm/gear 188ms
+ ✓ tests/unit/audio.tunes.test.ts > garbage-truck tune tables > parses note names 3ms
+ ✓ tests/unit/audio.tunes.test.ts > garbage-truck tune tables > rejects bars that do not add up to the meter 1ms
+ ✓ tests/unit/audio.tunes.test.ts > garbage-truck tune tables > Für Elise > has valid, sorted, in-range notes inside the loop 29ms
+ ✓ tests/unit/audio.tunes.test.ts > garbage-truck tune tables > Für Elise > lead voice is monophonic 14ms
+ ✓ tests/unit/audio.tunes.test.ts > garbage-truck tune tables > Für Elise > accompaniment and long melody notes fit the annotated harmony 9ms
+ ✓ tests/unit/audio.tunes.test.ts > garbage-truck tune tables > Für Elise > flattens all voices in time order 4ms
+ ✓ tests/unit/audio.tunes.test.ts > garbage-truck tune tables > A Maiden's Prayer (Modlitwa dziewicy) > has valid, sorted, in-range notes inside the loop 12ms
+ ✓ tests/unit/audio.tunes.test.ts > garbage-truck tune tables > A Maiden's Prayer (Modlitwa dziewicy) > lead voice is monophonic 0ms
+ ✓ tests/unit/audio.tunes.test.ts > garbage-truck tune tables > A Maiden's Prayer (Modlitwa dziewicy) > accompaniment and long melody notes fit the annotated harmony 2ms
+ ✓ tests/unit/audio.tunes.test.ts > garbage-truck tune tables > A Maiden's Prayer (Modlitwa dziewicy) > flattens all voices in time order 1ms
+ ✓ tests/unit/audio.tunes.test.ts > garbage-truck tune tables > Für Elise opens with the recognisable E-D#-E-D#-E-B-D-C-A motif 8ms
+ ✓ tests/unit/audio.tunes.test.ts > garbage-truck tune tables > A Maiden's Prayer opens with the rising E-flat arpeggio to a long G6 0ms
+ ✓ tests/unit/audio.engine.test.ts > audio engine on a strict fake WebAudio context > schedules radio notes only while the player is in a vehicle 145ms
+ ✓ tests/unit/audio.engine.test.ts > audio engine on a strict fake WebAudio context > ducks the music under mission stingers and recovers 88ms
+ ✓ tests/unit/audio.engine.test.ts > audio engine on a strict fake WebAudio context > releases every one-shot (no node leaks) and stops idle beds 137ms
+ ✓ tests/unit/i18n.test.ts > i18n tables > zh-TW contains no Simplified-only characters 4ms
+ ✓ tests/unit/i18n.test.ts > i18n tables > covers the mockup vocabulary (characters, prompts, phone apps, boards, wanted, weather) 1ms
+ ✓ tests/unit/i18n.test.ts > i18n runtime > interpolates vars, groups digits and resolves @key vars; switches language with listeners 3ms
+ ✓ tests/unit/i18n.test.ts > UI source uses the string tables > has no hard-coded CJK text in UI/boot code 524ms
+ ✓ tests/unit/i18n.test.ts > UI source uses the string tables > every literal i18n key in UI/boot code exists in the tables 182ms
+ ✓ tests/unit/audio.engine.test.ts > audio engine on a strict fake WebAudio context > limits concurrent one-shots under event spam 55ms
+ ✓ tests/unit/audio.engine.test.ts > audio engine on a strict fake WebAudio context > keeps per-frame automation traffic bounded (main-thread cost) 253ms
+ ✓ tests/unit/audio.engine.test.ts > audio engine on a strict fake WebAudio context > pauses world sound but keeps UI, and survives volume edge cases 141ms
+ ✓ tests/unit/bindings.test.ts > key rebinding > swaps a conflicting key and reports which action lost it 3ms
+ ✓ tests/unit/bindings.test.ts > key rebinding > persists through settings and re-applies to a fresh game 1ms
+ ✓ tests/unit/bindings.test.ts > key rebinding > applies comfort/look settings and waypoints within the slice 0ms
+ ✓ tests/unit/bindings.test.ts > keyboard + gamepad together (M1-VEH-019) > a held key and a connected standard gamepad both drive the same frame 2ms
+ ✓ tests/unit/audio.engine.test.ts > audio engine on a strict fake WebAudio context > suspends while the page is hidden and resumes when visible again 33ms
+ ✓ tests/unit/audio.engine.test.ts > audio engine on a strict fake WebAudio context > tolerates junk in frames (NaN, missing sources, unknown kinds) 128ms
+ ✓ tests/unit/credits.test.ts > credits > CREDITS.md names every in-game credit and its licence 40ms
+ ✓ tests/unit/credits.test.ts > credits > includes the attributions the data licences require 0ms
+ ✓ tests/unit/credits.test.ts > credits > CREDITS.md lists every runtime dependency with its declared licence and version 0ms
+ ✓ tests/unit/credits.test.ts > credits > the in-game list shows every entry of CREDITS.md (both directions stay in sync) 1ms
+ ✓ tests/unit/audio.vehicle.test.ts > engine models > has a spec for every vehicle kind 10ms
+ ✓ tests/unit/audio.vehicle.test.ts > engine models > scooter idles at ~1100 rpm = ~9 Hz firing pulses (4-stroke single) 1ms
+ ✓ tests/unit/audio.vehicle.test.ts > engine models > virtual gearbox implies upshifts with audible rpm drops under acceleration 65ms
+ ✓ tests/unit/audio.vehicle.test.ts > engine models > virtual gearbox idles when stopped and stays deterministic 6ms
+ ✓ tests/unit/audio.vehicle.test.ts > engine models > scooter CVT rises fast then plateaus while speed builds, and falls off-throttle 4ms
+ ✓ tests/unit/audio.vehicle.test.ts > engine models > burbles on a throttle snap at high rpm, not under steady throttle 1ms
+ ✓ tests/unit/audio.vehicle.test.ts > engine models > detects each stop once (bus air brakes) 0ms
+ ✓ tests/unit/audio.vehicle.test.ts > original siren pattern > alternates two tones a fifth apart, then whoops 18ms
+ ✓ tests/unit/audio.vehicle.test.ts > voice allocation > voices the nearest sources and keeps them stable 1ms
+ ✓ tests/unit/audio.vehicle.test.ts > voice allocation > never assigns a source twice and respects max distance 7ms
+ ✓ tests/unit/audio.vehicle.test.ts > voice allocation > does not thrash when two sources swap ranks at almost the same distance 1ms
+ ✓ tests/unit/audio.vehicle.test.ts > voice allocation > steals from a clearly farther source and frees voices that leave the keep window 0ms
+ ✓ tests/unit/audio.vehicle.test.ts > spatial helpers > doppler raises approaching and lowers receding sources, clamped 0ms
+ ✓ tests/unit/audio.vehicle.test.ts > spatial helpers > distance filtering and attenuation fall off monotonically 0ms
+ ✓ tests/unit/audio.vehicle.test.ts > spatial helpers > uses the game heading convention forward = (sin h, 0, cos h) 0ms
+ ✓ tests/unit/ui.test.ts > settings > sanitizes untrusted stored data (ranges, enums, bindings) 6ms
+ ✓ tests/unit/ui.test.ts > settings > round-trips through localStorage and survives blocked storage 1ms
+ ✓ tests/unit/ui.test.ts > format > formats clock, timers, money, distances, weekdays 1ms
+ ✓ tests/unit/ui.test.ts > format > abbreviates OSM English street names for map labels 1ms
+ ✓ tests/unit/ui.test.ts > format > scores BBS posts like the boards do (爆 / number / X) 1ms
+ ✓ tests/unit/ui.test.ts > GPS route guidance > detects left/right turns with x = east, z = south 6ms
+ ✓ tests/unit/ui.test.ts > GPS route guidance > simplifies jittery polylines but keeps corners 0ms
+ ✓ tests/unit/ui.test.ts > street-name labels > skips lanes, places one label per street, never overlapping 1ms
+ ✓ tests/unit/ui.test.ts > street-name labels > uses abbreviated English names in English and never stacks Latin vertically 0ms
+ ✓ tests/unit/core.test.ts > rng > is deterministic per seed and uniform-ish 9ms
+ ✓ tests/unit/core.test.ts > rng > state round-trips 0ms
+ ✓ tests/unit/core.test.ts > heading convention > h=0 faces south (+z), PI/2 east (+x), quaternion agrees 1ms
+ ✓ tests/unit/core.test.ts > geometry > triangulates and insets polygons 1ms
+ ✓ tests/unit/core.test.ts > geometry > offsets polylines to the right of travel (x east, z south) 0ms
+ ✓ tests/unit/core.test.ts > input mapping > maps a standard gamepad with dead zones (M1-VEH-019) 8ms
+ ✓ tests/unit/audio.mixer.test.ts > mixer math > maps sliders to gain with a perceptual square law 5ms
+ ✓ tests/unit/audio.mixer.test.ts > mixer math > merges partial volume updates, clamping and ignoring junk 1ms
+ ✓ tests/unit/audio.mixer.test.ts > mixer math > pauses world buses but not UI 1ms
+ ✓ tests/unit/audio.mixer.test.ts > mixer math > ducks music under stingers and recovers 2ms
+ ✓ tests/unit/audio.mixer.test.ts > mixer math > extends and deepens an active duck 1ms
+ ✓ tests/unit/audio.mixer.test.ts > mixer math > muffles the world inside closed vehicles only 0ms
+ ✓ tests/unit/audio.mixer.test.ts > mixer math > colours the radio per vehicle and only plays it in a vehicle 0ms
+stdout | tests/unit/barks.test.ts > barks > has ≥ 40 bark lines in zh-TW with English counterparts
+[ped017] barks=50 groups=hit,shove,steal,scared,honk,rain,queue,film,show,pickup,dropoff,dropoffBad,dropoffLate missingEn=0 e.g. 夭壽喔！騎那麼快是要去哪啦！ / Whoa! Where are you rushing off to?!
+
+ ✓ tests/unit/barks.test.ts > barks > has ≥ 40 bark lines in zh-TW with English counterparts 9ms
+
+ Test Files  13 passed (13)
+      Tests  130 passed (130)
+   Start at  11:10:05
+   Duration  6.20s (tests 77%, import 15%, transform 7%, worker 1%)
+
+    Isolate  13 workers spawned · ~425ms startup each (spawn + environment, per file)
+             at least ~1.42s faster with isolate: false — reuses workers across files instead of one per file
+
+exit 0

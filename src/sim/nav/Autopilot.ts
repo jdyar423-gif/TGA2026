@@ -22,6 +22,7 @@ export class Autopilot {
   opts: Required<AutopilotOpts> = { obeySignals: true, maxSpeed: 16, arriveR: 5 };
   /** debug: what limited the target speed this tick */
   limit = '';
+  private noRouteT = 0;
 
   constructor(private sim: Sim) { this.gps = new Gps(sim.world.roads, sim.query); }
 
@@ -49,10 +50,18 @@ export class Autopilot {
     const dGoal = Math.hypot(this.goal[0] - pos.x, this.goal[1] - pos.z);
     if (dGoal < this.opts.arriveR) { inp.brake = 1; return inp; }
     this.replanT -= 1 / 60;
+    const hold = (): InputFrame => { this.limit = 'noroute'; inp.brake = Math.abs(sp) > 0.5 ? 1 : 0; inp.handbrake = Math.abs(sp) <= 0.5; return inp; };
+    if (!this.route && this.noRouteT > 0) { this.noRouteT -= 1 / 60; return hold(); }
     if (!this.route || this.replanT <= 0) {
       this.route = this.gps.route(pos.x, pos.z, h, this.goal[0], this.goal[1]);
       this.idx = 0; this.replanT = 6;
-      if (!this.route) this.route = { pts: [[pos.x, pos.z], this.goal], lanes: [], length: dGoal };
+      if (!this.route) {
+        // no lane route: only go straight for the last few metres with a clear line; otherwise hold and re-ask soon
+        const gx = this.goal[0] - pos.x, gz = this.goal[1] - pos.z;
+        const clear = sim.phys.rayStatic(pos.x, pos.y + 0.3, pos.z, gx / (dGoal || 1), 0, gz / (dGoal || 1), dGoal) >= dGoal;
+        if (dGoal > 30 || !clear) { this.noRouteT = 1; return hold(); }
+        this.route = { pts: [[pos.x, pos.z], this.goal], lanes: [], length: dGoal };
+      }
     }
     const pts = this.route.pts;
     // advance along the route
@@ -88,27 +97,38 @@ export class Autopilot {
     lim(Math.sqrt(2 * 3.5 * Math.max(0, dGoal - this.opts.arriveR * 0.5)) + 1, 'arrive');
     const fx = Math.sin(h), fz = Math.cos(h);
     const halfW = v.def.half[0] + 0.5;
+    // static obstacles along the steering direction (corner clipping into an alley, dead ends)
+    const wallD = sim.phys.rayStatic(pos.x, pos.y + 0.2, pos.z, Math.sin(want), 0, Math.cos(want), 14);
+    if (wallD < 14) lim(Math.max(0.8, (wallD - 1.2) * 0.9), 'wall');
+    // traffic in our corridor — along the current heading and, while turning, along where we are steering to
+    const dirs: [number, number][] = [[fx, fz]];
+    if (Math.abs(dh) > 0.3) dirs.push([Math.sin(want), Math.cos(want)]);
     for (const a of sim.traffic.agents) {
       if (a.dead) continue;
       const dx = a.x - pos.x, dz = a.z - pos.z;
       if (Math.abs(dx) > 30 || Math.abs(dz) > 30) continue;
-      const ahead = dx * fx + dz * fz, lat = Math.abs(dx * fz - dz * fx);
-      const gap = ahead - a.spec.len / 2 - v.def.half[2];
       // overtaking a stalled vehicle: ignore it while we swing past on the left
       if (this.overtakeT > 0 && a.v < 1) continue;
-      if (ahead > 0 && gap < 20 && lat < halfW + a.spec.halfW) lim(Math.max(0, a.v * 0.9 + (gap - 3) * 0.6), 'traffic:' + a.kind + (a.scripted ? '*' : ''));
+      for (const [ux, uz] of dirs) {
+        const ahead = dx * ux + dz * uz, lat = Math.abs(dx * uz - dz * ux);
+        const gap = ahead - a.spec.len / 2 - v.def.half[2];
+        if (ahead > 0 && gap < 20 && lat < halfW + a.spec.halfW) lim(Math.max(0, a.v * 0.9 + (gap - 3) * 0.6), 'traffic:' + a.kind + (a.scripted ? '*' : ''));
+      }
     }
+    const pedLook = 10 + Math.abs(sp) * 1.3;
     for (const p of sim.peds.peds) {
       if (p.state === 'fall') continue;
-      // where will this pedestrian be in ~1.2 s?
+      // where will this pedestrian be in ~0.8 / 1.6 s? (fleeing people dart across the street)
       const pv = p.state === 'walk' || p.state === 'flee' ? p.speed : 0;
-      const qx = p.x + Math.sin(p.heading) * pv * 1.2, qz = p.z + Math.cos(p.heading) * pv * 1.2;
-      for (const [x, z] of [[p.x, p.z], [qx, qz]]) {
+      const pts2: [number, number][] = [[p.x, p.z]];
+      for (const tt of [0.8, 1.6]) pts2.push([p.x + Math.sin(p.heading) * pv * tt, p.z + Math.cos(p.heading) * pv * tt]);
+      for (const [x, z] of pts2) {
         const dx = x - pos.x, dz = z - pos.z;
-        if (Math.abs(dx) > 18 || Math.abs(dz) > 18) continue;
+        if (Math.abs(dx) > pedLook || Math.abs(dz) > pedLook) continue;
         const ahead = dx * fx + dz * fz, lat = Math.abs(dx * fz - dz * fx);
-        // creep (≤ 2 m/s) through crowds: pedestrians step aside for slow scooters; stop only when someone is right there
-        if (ahead > 0 && ahead < 14 && lat < halfW + 0.8) lim(ahead < 1.6 ? 0 : Math.max(Math.min(2.0, ahead * 0.6), (ahead - 4) * 0.8), 'ped:' + p.state);
+        // never faster than we can stop short of them (4.5 m/s²); creep (≤ 2 m/s) through crowds — pedestrians step aside
+        // for slow scooters; stop only when someone is right there
+        if (ahead > 0 && ahead < pedLook && lat < halfW + 0.8) lim(ahead < 1.6 ? 0 : Math.max(Math.min(2.0, ahead * 0.6), Math.sqrt(2 * 4.5 * Math.max(0, ahead - 3))), 'ped:' + p.state);
       }
     }
     if (this.opts.obeySignals) {

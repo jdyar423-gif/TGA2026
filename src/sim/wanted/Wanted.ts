@@ -210,6 +210,8 @@ export class WantedSystem implements SimSystem {
       const p = lane.pts[Math.floor(lane.pts.length / 2)];
       const d = Math.hypot(p[0] - target[0], p[1] - target[1]);
       if (d < 110 || d > 240) continue;
+      // never pop a unit in next to the player (the last-seen point can be far behind where they are now)
+      if (Math.hypot(p[0] - sim.player.pos.x, p[1] - sim.player.pos.z) < 90) continue;
       cands.push({ lane: lane.id, x: p[0], z: p[1], alley: seg.cls === 'alley' });
     }
     for (let tries = 0; tries < 40 && cands.length; tries++) {
@@ -237,6 +239,7 @@ export class WantedSystem implements SimSystem {
     const pp = sim.player.pos;
     for (let i = this.police.length - 1; i >= 0; i--) if (this.police[i].dead) { this.routes.delete(this.police[i].id); this.losT.delete(this.police[i].id); this.police.splice(i, 1); }
     const rain = sim.clock.weather.rain > 0.5 ? 0.85 : 1;
+    const pv = sim.player.mode === 'vehicle' ? sim.player.vehicle : null;
     for (const a of this.police) {
       if (a.dead || !a.scripted) continue;
       a.px = a.x; a.pz = a.z; a.ph = a.h;
@@ -303,7 +306,12 @@ export class WantedSystem implements SimSystem {
       a.h = wrapAngle(a.h + clamp(dh, -turnRate * DT, turnRate * DT));
       const vmax = (a.kind === 'policeScooter' ? 17 : 19) * rain * (this.level >= 3 ? 1.1 : 1);
       const close = dist < 7 ? Math.max(0, (dist - 3.5) / 3.5) : 1;
-      const vt = Math.min(follow, vmax * close * cornerSlow * (Math.abs(dh) > 1.2 ? 0.4 : 1));
+      // pull up behind the suspect instead of ramming: never faster than we can stop in the gap (6 m/s²), plus however
+      // fast the suspect is pulling away from us
+      const ux = (tgt[0] - a.x) / (dist || 1), uz = (tgt[1] - a.z) / (dist || 1);
+      const away = pv ? Math.max(0, pv.preVx * ux + pv.preVz * uz) : 0;
+      const stopV = Math.sqrt(2 * 6 * Math.max(0, dist - 4.5)) + away;
+      const vt = Math.min(follow, stopV, vmax * close * cornerSlow * (Math.abs(dh) > 1.2 ? 0.4 : 1));
       a.v += clamp(vt - a.v, -8 * DT, 4.5 * DT);
       const nx = a.x + Math.sin(a.h) * a.v * DT, nz = a.z + Math.cos(a.h) * a.v * DT;
       if (!sim.query.buildingAt(nx, nz)) { a.x = nx; a.z = nz; }

@@ -29,7 +29,9 @@ export interface Agent {
   lat: number; latT: number;
   x: number; z: number; h: number; px: number; pz: number; ph: number;
   state: 'drive' | 'hit';
-  waitT: number; reaction: number; honkT: number;
+  waitT: number; reaction: number; honkT: number; bumpTick: number;
+  /** temporary lateral target while swinging around a pedestrian in the lane (passT > 0) */
+  passLat: number; passT: number;
   two: { box: WaitBox; phase: 'toBox' | 'wait' | 'go'; path: PathGeom; s: number; outLane: number } | null;
   boxSlot: number;          // scooter slot index in a stop box (-1 none)
   body: RAPIER.RigidBody | null;
@@ -124,7 +126,7 @@ export class TrafficSystem implements SimSystem {
     const rng = this.sim.rng;
     const a: Agent = {
       id: this.nextId++, kind, spec, onConn: false, elem: laneId, s, nextConn: -1, v: lane.speed * 0.7, v0: Math.min(spec.vMax, lane.speed * spec.vFactor * rng.range(0.88, 1.12)),
-      lat: 0, latT: 0, x: 0, z: 0, h: 0, px: 0, pz: 0, ph: 0, state: 'drive' as const, waitT: 0, reaction: 0, honkT: rng.range(2, 6), two: null, boxSlot: -1, body: null,
+      lat: 0, latT: 0, x: 0, z: 0, h: 0, px: 0, pz: 0, ph: 0, state: 'drive' as const, waitT: 0, reaction: 0, honkT: rng.range(2, 6), bumpTick: -1e9, passLat: 0, passT: 0, two: null, boxSlot: -1, body: null,
       color: rng.int(0, 15), braking: false, hitT: 0, scripted, greenSeen: false, dead: false, lastConn: -1, ghostT: 0, committed: -1, swarmT: 0,
     };
     if (kind === 'scooter' || kind === 'policeScooter') { a.lat = a.latT = lane.width * 0.5 - 0.55 + rng.range(-0.35, 0.2); }
@@ -280,6 +282,7 @@ export class TrafficSystem implements SimSystem {
       // scooters keep to the lane centre inside / just after junctions (edge riding only on straight stretches)
       let latGoal = a.latT;
       if (a.kind === 'scooter' && (a.onConn || a.s < this.net.nodes[this.lane(a.elem).from].r + 8 || (a.boxSlot < 0 && this.paths.lane[a.elem].len - a.s < 10 && !this.redAhead(a, sim)))) latGoal = clamp(a.latT, -0.35, 0.35);
+      if (a.passT > 0) { a.passT -= DT; latGoal = a.passLat; }
       a.lat += clamp(latGoal - a.lat, -1.6 * DT, 1.6 * DT);
       // element transitions
       let guard = 0;
@@ -397,7 +400,19 @@ export class TrafficSystem implements SimSystem {
       const dx = p.x - a.x, dz = p.z - a.z;
       if (Math.abs(dx) > 14 || Math.abs(dz) > 14) continue;
       const ahead = dx * fx + dz * fz, side = Math.abs(dx * fz - dz * fx);
-      if (ahead > 0 && ahead < 10 && side < sp.halfW + 0.4) consider(ahead - sp.len / 2 - 0.8, 0);
+      if (ahead > 0 && ahead < 10 && side < sp.halfW + 0.4) {
+        // someone walking in the lane (old streets without sidewalks): swing around them when the lane leaves room,
+        // like a Taipei rider would, instead of crawling behind at walking pace. Until we are clear of them they stay
+        // our leader (we slow while moving over).
+        if (!a.onConn && ahead > sp.len / 2 + 1.2) {
+          const lw = this.lane(a.elem).width, edge = lw / 2 - sp.halfW - 0.15;
+          const pedLat = a.lat - (dx * fz - dz * fx); // pedestrian offset from the lane centre (right of travel = +)
+          const need = sp.halfW + 0.75;
+          const cand = [pedLat - need, pedLat + need].filter((l) => Math.abs(l) <= edge).sort((p, q) => Math.abs(p - a.lat) - Math.abs(q - a.lat));
+          if (cand.length) { a.passLat = cand[0]; a.passT = 1.2; }
+        }
+        consider(ahead - sp.len / 2 - 0.8, 0);
+      } else if (ahead > 0 && ahead < 8 && side < sp.halfW + 1.1 && a.v > 5) consider(ahead + 4, 3); // ease off passing close
     }
     // IDM
     const v = a.v, v0 = a.v0 * (sim.clock.weather.rain > 0.5 ? 0.85 : 1);
@@ -562,6 +577,13 @@ export class TrafficSystem implements SimSystem {
   }
 
   // ------------------------------------------------------------------ impacts (player rams an agent)
+  /** A low-speed nudge from the player: the driver leans on the horn (at most every 2 s), nothing breaks. */
+  bumped(a: Agent): void {
+    if (a.state === 'hit' || this.sim.tick - a.bumpTick < 120) return;
+    a.bumpTick = this.sim.tick;
+    this.sim.emit({ type: 'horn', source: 'ai', x: a.x, z: a.z, vehicleId: a.id });
+  }
+
   onImpact(a: Agent, fx: number, fz: number, force: number): void {
     if (a.state === 'hit' || !a.body) return;
     a.state = 'hit'; a.hitT = 6; a.v = 0;

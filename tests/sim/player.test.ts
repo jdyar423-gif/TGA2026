@@ -237,13 +237,27 @@ describe('navigation and traffic around the player', () => {
   });
 
   it('M1-TRF-012: 10–20% of the cars are yellow taxis', async () => {
-    const sim = await makeSim(21, 'zhonghua', 23);
+    // count distinct vehicles (not the same cars in repeated snapshots) over two neighbourhoods
     let car = 0, taxi = 0;
-    for (let k = 0; k < 5; k++) { sim.traffic.prewarm(); for (let t = 0; t < 600; t++) sim.step(inp); for (const a of sim.traffic.agents) { if (a.kind === 'car') car++; if (a.kind === 'taxi') taxi++; } }
+    for (const [spawn, seed] of [['zhonghua', 23], ['kunming', 24]] as [string, number][]) {
+      const sim = await makeSim(21, spawn, seed);
+      sim.traffic.prewarm();
+      // ride across town so the population turns over (more independent samples)
+      const s0 = laneSpot(sim, sim.player.pos.x, sim.player.pos.z, 100);
+      const v = sim.spawnVehicle('scooter', s0.x, s0.z, s0.h); sim.player.teleport(s0.x, 1, s0.z, s0.h); sim.player.mount(v);
+      const ap = new MissionBot(sim).ap; const far = W.manifest.places.find((p) => p.id === (spawn === 'zhonghua' ? 'longfu' : 'ximending'))!;
+      ap.goTo(far.x, far.z);
+      const seen = new Set<number>();
+      for (let t = 0; t < 120 * 60; t++) {
+        sim.step(ap.drive());
+        if (t % 30 === 0) for (const a of sim.traffic.agents) if (!a.scripted && !seen.has(a.id)) { seen.add(a.id); if (a.kind === 'car') car++; if (a.kind === 'taxi') taxi++; }
+      }
+    }
     const share = taxi / (car + taxi);
     console.log(`[trf012] samples car=${car} taxi=${taxi} taxi share=${(share * 100).toFixed(1)}%`);
+    expect(car + taxi).toBeGreaterThan(120); // distinct vehicles (21:00 is off-peak: ~1 in 3 vehicles is a car)
     expect(share).toBeGreaterThanOrEqual(0.1); expect(share).toBeLessThanOrEqual(0.2);
-  });
+  }, 200000);
 
   it('M1-TRF-013: AI brakes and honks at a player blocking the lane', async () => {
     const sim = await makeSim(18, 'zhonghua', 29);

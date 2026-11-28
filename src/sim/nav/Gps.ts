@@ -8,38 +8,48 @@ export interface GpsRoute { pts: Vec2[]; lanes: number[]; length: number }
 export class Gps {
   constructor(private net: RoadNetwork, private query: WorldQuery) {}
 
-  private nearestLane(x: number, z: number, heading: number | null): { lane: Lane; s: number } | null {
-    // prefer a lane whose direction agrees with the current heading (so we don't U-turn through a median)
-    let best: { lane: Lane; s: number; score: number } | null = null;
+  /** Candidate start lanes near (x,z) with an initial cost: distance to the lane plus a heading penalty, so we prefer
+   *  the lane we are on but can still start on the other side of the street (U-turn) when ours is a dead end. */
+  private startLanes(x: number, z: number, heading: number | null): { lane: Lane; s: number; cost: number }[] {
     for (const r of [25, 60, 150]) {
+      const out: { lane: Lane; s: number; cost: number }[] = [];
       for (const c of this.query.lanesNear(x, z, r)) {
         const sgc = this.net.segments[c.lane.seg];
         if (sgc.pedOnly || sgc.cls === 'service') continue;
-        let score = c.d;
+        let cost = c.d * 3;
         if (heading !== null) {
           const a = c.lane.pts[0], b = c.lane.pts[c.lane.pts.length - 1];
           const lh = Math.atan2(b[0] - a[0], b[1] - a[1]);
           let dh = Math.abs(lh - heading) % (Math.PI * 2); if (dh > Math.PI) dh = Math.PI * 2 - dh;
-          score += dh > Math.PI / 2 ? 12 : dh * 2;
+          cost += dh > Math.PI / 2 ? 60 : dh * 6;
         }
-        if (!best || score < best.score) best = { lane: c.lane, s: c.s, score };
+        out.push({ lane: c.lane, s: c.s, cost });
       }
-      if (best) break;
+      if (out.length) return out.sort((p, q) => p.cost - q.cost).slice(0, 8);
     }
-    return best ? { lane: best.lane, s: best.s } : null;
+    return [];
   }
 
   /** Route from (fx,fz) facing `heading` to (tx,tz). Returns a polyline along lanes and junction connections. */
   route(fx: number, fz: number, heading: number | null, tx: number, tz: number): GpsRoute | null {
-    const net = this.net;
-    const A = this.nearestLane(fx, fz, heading);
-    // any drivable lane close to the target can be the last lane (either side of a two-way street)
+    const starts = this.startLanes(fx, fz, heading);
+    if (!starts.length) return null;
+    // any drivable lane close to the target can be the last lane (either side of a two-way street); if the closest ones
+    // cannot be reached (dead-end alley, wrong way into a one-way stub) widen the circle
     const goals = new Map<number, number>();
+    let tried = 0;
     for (const r of [15, 40, 120]) {
-      for (const c of this.query.lanesNear(tx, tz, r)) { const sg = net.segments[c.lane.seg]; if (!sg.pedOnly && sg.cls !== 'service') goals.set(c.lane.id, c.s); }
-      if (goals.size) break;
+      for (const c of this.query.lanesNear(tx, tz, r)) { const sg = this.net.segments[c.lane.seg]; if (!sg.pedOnly && sg.cls !== 'service' && !goals.has(c.lane.id)) goals.set(c.lane.id, c.s); }
+      if (goals.size === tried) continue;
+      tried = goals.size;
+      const r0 = this.search(starts, goals, fx, fz, tx, tz);
+      if (r0) return r0;
     }
-    if (!A || !goals.size) return null;
+    return null;
+  }
+
+  private search(starts: { lane: Lane; s: number; cost: number }[], goals: Map<number, number>, fx: number, fz: number, tx: number, tz: number): GpsRoute | null {
+    const net = this.net;
     const n = net.lanes.length;
     const dist = new Float64Array(n).fill(Infinity), prev = new Int32Array(n).fill(-1), prevConn = new Int32Array(n).fill(-1);
     const heap: [number, number][] = [];
@@ -47,9 +57,14 @@ export class Gps {
     const pop = (): [number, number] => { const top = heap[0]; const last = heap.pop()!; if (heap.length) { heap[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
     // cost to reach lane u's START is dist[u]; finishing on a goal lane costs its arc position (+ the walk to the target)
     let bestEnd = -1, bestCost = Infinity, bestS = 0;
-    const gA = goals.get(A.lane.id);
-    if (gA !== undefined && gA >= A.s) { bestEnd = A.lane.id; bestCost = gA - A.s; bestS = gA; }
-    dist[A.lane.id] = -A.s; push(dist[A.lane.id], A.lane.id);
+    const startS = new Map<number, number>();
+    for (const A of starts) {
+      const d0 = A.cost - A.s;
+      if (d0 >= dist[A.lane.id]) continue;
+      dist[A.lane.id] = d0; startS.set(A.lane.id, A.s); push(d0, A.lane.id);
+      const gA = goals.get(A.lane.id);
+      if (gA !== undefined && gA >= A.s && A.cost + gA - A.s < bestCost) { bestEnd = A.lane.id; bestCost = A.cost + gA - A.s; bestS = gA; }
+    }
     while (heap.length) {
       const [d, u] = pop();
       if (d > dist[u] || d >= bestCost) continue;
@@ -58,7 +73,7 @@ export class Gps {
         if (!goals.has(c.to) && net.segments[net.lanes[c.to].seg].cls === 'service') continue;
         const nd = d + net.lanes[u].len + c.len + (c.turn === 'U' ? 40 : 0);
         if (nd < dist[c.to]) {
-          dist[c.to] = nd; prev[c.to] = u; prevConn[c.to] = ci; push(nd, c.to);
+          dist[c.to] = nd; prev[c.to] = u; prevConn[c.to] = ci; startS.delete(c.to); push(nd, c.to);
           const gs = goals.get(c.to);
           if (gs !== undefined && nd + gs < bestCost) { bestCost = nd + gs; bestEnd = c.to; bestS = gs; }
         }
@@ -66,10 +81,10 @@ export class Gps {
     }
     if (bestEnd < 0) return null;
     const B = { lane: net.lanes[bestEnd], s: bestS };
-    const same = bestEnd === A.lane.id && prev[bestEnd] < 0;
     const chain: number[] = [B.lane.id];
-    if (!same) while (prev[chain[chain.length - 1]] >= 0 && chain.length <= n) chain.push(prev[chain[chain.length - 1]]);
+    while (prev[chain[chain.length - 1]] >= 0 && chain.length <= n) chain.push(prev[chain[chain.length - 1]]);
     chain.reverse();
+    const s0First = startS.get(chain[0]) ?? 0;
     const pts: Vec2[] = [[fx, fz]];
     const addLane = (l: Lane, s0: number, s1: number) => {
       let acc = 0;
@@ -85,7 +100,7 @@ export class Gps {
     };
     for (let k = 0; k < chain.length; k++) {
       const l = net.lanes[chain[k]];
-      const s0 = k === 0 ? A.s : 0, s1 = k === chain.length - 1 ? B.s : l.len;
+      const s0 = k === 0 ? s0First : 0, s1 = k === chain.length - 1 ? B.s : l.len;
       if (k > 0) { const c = net.connections[prevConn[chain[k]]]; for (const p of c.pts) pts.push(p); }
       addLane(l, s0, s1);
     }

@@ -607,8 +607,8 @@
    "按鍵與手把可同時使用"
   ],
   "verify": "sim:input_mapping",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/unit-20261128-1110.log: core.test \"maps a standard gamepad with dead zones (M1-VEH-019)\" + bindings.test \"a held key and a connected standard gamepad both drive the same frame\""
  },
  {
   "id": "M1-VEH-020",
@@ -1884,8 +1884,8 @@
    "CREDITS.md 涵蓋所有 dependencies 與字型、資料來源"
   ],
   "verify": "sim:credits",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/unit-20261128-1110.log: credits.test 4/4 incl. \"the in-game list shows every entry of CREDITS.md\" and \"CREDITS.md lists every runtime dependency with its declared licence and version\""
  },
  {
   "id": "M1-UI-008",
@@ -1957,8 +1957,8 @@
    "設定持久化"
   ],
   "verify": "sim:bindings",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/unit-20261128-1110.log: bindings.test \"swaps a conflicting key and reports which action lost it\", \"persists through settings and re-applies to a fresh game\""
  },
  {
   "id": "M1-SET-003",
@@ -2029,8 +2029,8 @@
    "zh-TW 與 en 字串表鍵值一致，無缺漏"
   ],
   "verify": "sim:i18n_coverage",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/unit-20261128-1110.log: i18n.test \"zh-TW and en have identical key sets\", \"every entry is non-empty and uses the same {placeholders}\", \"every literal i18n key in UI/boot code exists\""
  },
  {
   "id": "M1-I18N-002",
@@ -2053,8 +2053,8 @@
    "所有字串與店名、街名的字元都在 woff2 子集中"
   ],
   "verify": "sim:font_coverage",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/unit-20261128-1110.log: fonts.test \"[i18n003] chars used=1471 | Medium: 1802 glyphs, missing 0 | Bold … missing 0 | Black … missing 0\""
  },
  {
   "id": "M1-I18N-004",
@@ -2114,8 +2114,8 @@
    "引擎聲隨 rpm 與油門變化；單元測試涵蓋參數對映"
   ],
   "verify": "sim:audio_engine",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/unit-20261128-1110.log: audio.vehicle.test engine models: scooter idle ~1100 rpm, CVT rises then plateaus and falls off-throttle, burble on throttle snap"
  },
  {
   "id": "M1-AUD-002",
@@ -2126,8 +2126,8 @@
    "各載具種類有不同引擎聲；警笛為原創雙音"
   ],
   "verify": "sim:audio_engine",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/unit-20261128-1110.log: audio.vehicle.test \"has a spec for every vehicle kind\" (single/diesel6 waves) + \"original siren pattern alternates two tones a fifth apart, then whoops\""
  },
  {
   "id": "M1-AUD-003",
@@ -2138,8 +2138,8 @@
    "環境音依 AudioFrame.ambience 混音"
   ],
   "verify": "sim:audio_engine",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/unit-20261128-1110.log: audio.engine.test M1-AUD-003 \"[aud003] crowd 0→0.999→0.005 | market 0→0.999→0.005 | temple 0→0.982→0.018 | cicadas 0→0.999→0.005 | rain 0→0.993→0.04\""
  },
  {
   "id": "M1-AUD-004",
@@ -2150,8 +2150,8 @@
    "所有 AudioEventType 都有對應合成音"
   ],
   "verify": "sim:audio_engine",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/unit-20261128-1110.log: audio.engine.test M1-AUD-004 \"[aud004] event types=30 silent=none\""
  },
  {
   "id": "M1-AUD-005",
@@ -2162,8 +2162,8 @@
    "種子化生成、可連續播放不重複"
   ],
   "verify": "sim:audio_radio",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/unit-20261128-1110.log: audio.sequencer.test station 0 (FM 91.3): deterministic per seed, different seeds give different songs, contiguous sections; programme alternates songs and jingles"
  },
  {
   "id": "M1-AUD-006",
@@ -2174,8 +2174,8 @@
    "種子化生成、風格與電台一明顯不同"
   ],
   "verify": "sim:audio_radio",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/unit-20261128-1110.log: audio.sequencer.test station 1 (AM 1062) deterministic/non-repeating + \"night-market station has four-on-the-floor kicks and bright arps\" vs \"city-pop uses seventh-chord colour\""
  },
  {
   "id": "M1-AUD-007",
@@ -2186,8 +2186,8 @@
    "兩首音符表正確且為公有領域曲目"
   ],
   "verify": "sim:audio_tunes",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/unit-20261128-1110.log: audio.tunes.test Für Elise (Beethoven) and A Maiden's Prayer (Bądarzewska, 1856): valid in-range notes, monophonic lead, harmony fits, recognisable opening motifs"
  },
  {
   "id": "M1-AUD-008",
@@ -2198,8 +2198,8 @@
    "master/music/sfx/ambience/voice 可調，任務音效時音樂閃避"
   ],
   "verify": "sim:audio_engine",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/unit-20261128-1110.log: audio.mixer.test sliders→gain, partial volume updates, pause world not UI, \"ducks music under stingers and recovers\"; audio.engine.test \"ducks the music under mission stingers and recovers\""
  },
  {
   "id": "M1-AUD-009",

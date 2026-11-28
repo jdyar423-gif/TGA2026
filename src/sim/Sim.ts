@@ -181,16 +181,20 @@ export class Sim {
         const pv = this.player.vehicle;
         if (pv && (pv.collider.handle === h1 || pv.collider.handle === h2)) {
           const f = ev.totalForceMagnitude();
-          if (f > pv.def.mass * 9.81 * 3) {
-            // push with the pre-impact velocity: by the time the contact is reported the solver has already stopped us
+          // closing speed from the pre-impact velocity: by the time the contact is reported the solver has already stopped us
+          const rel = Math.hypot(pv.preVx - Math.sin(ag.h) * ag.v, pv.preVz - Math.cos(ag.h) * ag.v);
+          if (f > pv.def.mass * 9.81 * 3 && rel > 2.5) {
             this.traffic.onImpact(ag, pv.preVx * 0.7, pv.preVz * 0.7, f);
             pv.damage = Math.min(1, pv.damage + Math.min(0.2, f / (pv.def.mass * 2000)));
             const p = pv.position();
             const force = Math.min(1, f / (pv.def.mass * 400));
             this.emit({ type: 'crash', x: p.x, y: p.y, z: p.z, force, vehicleId: pv.id, other: 'vehicle' });
             if (pv.age > 1.5) this.hurt(Math.min(1, pv.impactLoss / 9));
-            this.wanted.commit('hitVehicle', p.x, p.z);
-          }
+            // a real collision the player drove into (≥ ~15 km/h towards the other car) is a crime witnesses report;
+            // a nudge in a jam, or an AI car running into us, is not
+            const dx = ag.x - p.x, dz = ag.z - p.z, dl = Math.hypot(dx, dz) || 1;
+            if ((pv.preVx * dx + pv.preVz * dz) / dl > 4.2) this.wanted.commit('hitVehicle', p.x, p.z);
+          } else if (f > pv.def.mass * 9.81 * 3) this.traffic.bumped(ag);
         }
         return;
       }
