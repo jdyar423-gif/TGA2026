@@ -22,7 +22,9 @@ export function installDebugApi(game: Game, version: string): Record<string, unk
     setWeather: (k: WeatherKind, i?: number) => { game.sim.clock.setWeather(k, i ?? 1); game.sim.clock.weatherLocked = true; },
     pause: (p: boolean) => { game.paused = p; },
     step: (n: number) => game.stepTicks(Math.max(0, Math.floor(n))),
-    teleport: (x: number, z: number, opts?: { heading?: number }) => {
+    teleport: (x0: number, z0: number, opts?: { heading?: number }) => {
+      // never into a building (a point picked from a place + offset can land inside walls after a world rebuild)
+      const [x, z] = game.sim.clearSpot(x0, z0);
       const from = game.sim.player.pos, far = Math.hypot(x - from.x, z - from.z) > 150;
       game.sim.player.teleport(x, 1, z, opts?.heading);
       if (game.gfx) { game.gfx.rig.mode = 'follow'; game.gfx.rig.snapBehind(opts?.heading ?? game.sim.player.heading); }

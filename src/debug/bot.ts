@@ -55,6 +55,8 @@ export class MissionBot {
     const p = sim.player;
     if (!o) return neutralInput();
     if (o.key === 'mis.temple.obj.switch') { this.sw = !this.sw; return { ...neutralInput(), switchChar: this.sw }; }
+    // story beats (the hand-over at the door, the temple finale): stand and watch, don't wander off to the bike
+    if (o.key.endsWith('.obj.handover') || o.key.endsWith('.obj.finale')) return neutralInput();
     const onFoot = p.mode === 'foot';
     if (o.key.endsWith('obj.ride') || o.key.endsWith('obj.car')) {
       if (!o.target) return neutralInput();

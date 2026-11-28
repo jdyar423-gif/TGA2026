@@ -40,12 +40,50 @@ export class Autopilot {
 
   distToGoal(): number { if (!this.goal) return Infinity; const p = this.sim.player.pos; return Math.hypot(p.x - this.goal[0], p.z - this.goal[1]); }
 
-  /** Walk straight toward a point (short distances: to a vehicle, a marker on the pavement). */
+  /** Walk toward a point (short distances: to a vehicle, a marker on the pavement), feeling round walls and building
+   *  corners: when the straight line is blocked, take the nearest clear heading, keeping to the side picked last time
+   *  so it does not dither at a corner. */
   walk(x: number, z: number, sprint = true): InputFrame {
     const p = this.sim.player.pos; const inp = neutralInput();
-    if (Math.hypot(x - p.x, z - p.z) < 0.8) return inp;
-    inp.lookYaw = Math.atan2(x - p.x, z - p.z); inp.moveY = 1; inp.sprint = sprint;
+    const d = Math.hypot(x - p.x, z - p.z);
+    if (d < 0.8) return inp;
+    // no straight line (a building in between): follow the pedestrian graph — sidewalks, 騎樓, crossings
+    let gx = x, gz = z;
+    if (d > 6 && !this.sim.phys.lineOfSight(p.x, 1.0, p.z, x, 1.0, z)) {
+      let r = this.wr;
+      if (!r || Math.hypot(r.tx - x, r.tz - z) > 2 || r.t <= 0) {
+        const a = this.pedNodeNear(p.x, p.z), b = this.pedNodeNear(x, z);
+        const path = a >= 0 && b >= 0 ? this.sim.peds.router.route(a, b, { maxExpand: 20000 }) : null;
+        const nodes = this.sim.world.roads.pedNodes;
+        r = this.wr = { tx: x, tz: z, pts: path ? path.map((i) => [nodes[i].x, nodes[i].z] as [number, number]) : [], i: 0, t: 6 };
+      }
+      r.t -= 1 / 60;
+      // the furthest route point still in sight (cuts corners the graph draws square)
+      for (let k = Math.min(r.pts.length - 1, r.i + 6); k > r.i; k--) if (this.sim.phys.lineOfSight(p.x, 1.0, p.z, r.pts[k][0], 1.0, r.pts[k][1])) { r.i = k; break; }
+      while (r.i < r.pts.length && Math.hypot(r.pts[r.i][0] - p.x, r.pts[r.i][1] - p.z) < 1.2) r.i++;
+      if (r.i < r.pts.length) { gx = r.pts[r.i][0]; gz = r.pts[r.i][1]; }
+    } else this.wr = null;
+    let yaw = Math.atan2(gx - p.x, gz - p.z);
+    const look = Math.min(2, d);
+    const clear = (a: number) => this.sim.phys.rayStatic(p.x, p.y, p.z, Math.sin(a), 0, Math.cos(a), look) >= look - 0.05;
+    // (only on the way: right at a marker or a vehicle, bumping into something is how a walker knows to stop)
+    if (d > 4 && !clear(yaw)) {
+      const order = this.walkSide >= 0 ? [1, -1] : [-1, 1];
+      search: for (const step of [0.35, 0.7, 1.05, 1.4, 1.75, 2.1]) for (const sgn of order) if (clear(yaw + sgn * step)) { yaw += sgn * step; this.walkSide = sgn; break search; }
+    }
+    inp.lookYaw = yaw; inp.moveY = 1; inp.sprint = sprint;
     return inp;
+  }
+  private walkSide = 1;
+  private wr: { tx: number; tz: number; pts: [number, number][]; i: number; t: number } | null = null;
+
+  /** The nearest pedestrian-graph node we can walk to in a straight line (not one behind a wall). */
+  private pedNodeNear(x: number, z: number): number {
+    const nodes = this.sim.world.roads.pedNodes; const cand: [number, number][] = [];
+    for (let i = 0; i < nodes.length; i++) { const dx = nodes[i].x - x, dz = nodes[i].z - z; if (Math.abs(dx) < 40 && Math.abs(dz) < 40) cand.push([Math.hypot(dx, dz), i]); }
+    cand.sort((a, b) => a[0] - b[0]);
+    for (const [, i] of cand.slice(0, 24)) if (this.sim.phys.lineOfSight(x, 1.0, z, nodes[i].x, 1.0, nodes[i].z)) return i;
+    return cand.length ? cand[0][1] : -1;
   }
 
   /** Sideways shift (+ = left, metres) that passes the nearest pedestrian walking/standing in our lane with

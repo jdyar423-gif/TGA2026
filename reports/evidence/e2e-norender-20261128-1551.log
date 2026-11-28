@@ -1,0 +1,6 @@
+e2e 2026-11-28T15:49:50.760Z
+[m1_norender] ok: ?norender=1: no renderer, sim + UI view live (renderer=none)
+[m1_norender] ok: bot core: walked 75 m to the marker, got on the scooter, rode the routes, finished 〈最後一單〉 in 159 s game time (11 s wall, 14.9× real time)
+[m1_norender] ok: bot core: never below ground (min y 0.59), finished inside 15 game minutes
+[m1_norender] ok: bot core: never stuck > 5 s (longest unexplained stop 1 s; longest stop 25 s; stopped seconds by reason: traffic:scooter 3, ?zone 1, signal 24, traffic:car 1, counter 1, story 13, ?arrive 1)
+[m1_norender] ok: norender: no console errors ()

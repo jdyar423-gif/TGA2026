@@ -23,10 +23,12 @@ export async function run(ctx: E2EContext): Promise<string> {
       minY = Math.min(minY, p.y);
       if (p.mode === 'vehicle') mounted = true; else if (!mounted) walked += Math.hypot(p.x - prev.x, p.z - prev.z);
       const moved = Math.hypot(p.x - prev.x, p.z - prev.z);
-      // a stop is explained when the bot waits at a red light, in a queue, for a pedestrian, or at the counter for the food
+      // a stop is explained when the bot waits at a red light, in a queue, for a pedestrian, at the counter for the food,
+      // or stands through a scripted dialogue beat (the hand-over at the customer's door; ADR-030)
       const b = (await page.evaluate('__game.bot.state()')) as { limit: string; objective: string };
-      const legit = b.limit === 'signal' || b.limit.startsWith('traffic:') || b.limit.startsWith('ped:') || /\.obj\.wait$/.test(b.objective);
-      if (moved < 0.1) { still++; stuck = legit ? 0 : stuck + 1; const k = legit ? (/wait$/.test(b.objective) ? 'counter' : b.limit) : `?${b.limit}`; why.set(k, (why.get(k) ?? 0) + 1); }
+      const story = /\.obj\.(handover|finale)$/.test(b.objective);
+      const legit = b.limit === 'signal' || b.limit.startsWith('traffic:') || b.limit.startsWith('ped:') || /\.obj\.wait$/.test(b.objective) || story;
+      if (moved < 0.1) { still++; stuck = legit ? 0 : stuck + 1; const k = legit ? (/wait$/.test(b.objective) ? 'counter' : story ? 'story' : b.limit) : `?${b.limit}`; why.set(k, (why.get(k) ?? 0) + 1); }
       else { still = 0; stuck = 0; }
       worstStill = Math.max(worstStill, still); worstStuck = Math.max(worstStuck, stuck);
       prev = p;

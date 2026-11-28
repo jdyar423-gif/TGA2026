@@ -1,0 +1,211 @@
+{
+ "at": "2026-11-28T15:49:44.622Z",
+ "results": [
+  {
+   "name": "boot",
+   "ok": true,
+   "ms": 45432,
+   "detail": "draws=109 tris=2925955 peds=656",
+   "evidence": [
+    "renderer is webgl (got webgl)",
+    "frame not blank (mean 80.3, distinct 1804)",
+    "reports/e2e/boot-first-frame.png",
+    "player above ground (y=0.86)",
+    "no console errors ()",
+    "loading screen: progress bar moves (7 samples between 0 and 100%), step messages (載入城市資料… / 載入街區 5/84 / 載入街區 24/84), tip (\"小提示：路口的監視器會拍下闖紅燈。\")"
+   ]
+  },
+  {
+   "name": "build_size",
+   "ok": true,
+   "ms": 633,
+   "detail": "raw 23.1 MB, gzip 6.4 MB",
+   "evidence": [
+    "dist raw 23.1 MB ≤ 25 MB"
+   ]
+  },
+  {
+   "name": "camera_modes",
+   "ok": true,
+   "ms": 48580,
+   "detail": "ok",
+   "evidence": [
+    "free camera moves",
+    "follow camera stays outside buildings (0 samples inside)",
+    "no console errors"
+   ]
+  },
+  {
+   "name": "debug_api",
+   "ok": true,
+   "ms": 26459,
+   "detail": "methods=40 missing=none calls ok=27",
+   "evidence": [
+    "M0 core methods present (missing: none)",
+    "setTime works (time=8.5)",
+    "setWeather works (rain)",
+    "teleportTo moves the player",
+    "telemetry fields complete",
+    "telemetry types",
+    "all documented __game methods present (missing: none)",
+    "documented calls succeed (27 ok; failed: none)",
+    "telemetry field types match DEBUG_API.md (wrong: none)",
+    "no console errors ()"
+   ]
+  },
+  {
+   "name": "m0_ride",
+   "ok": true,
+   "ms": 116970,
+   "detail": "vmax=61.27",
+   "evidence": [
+    "mounted scooter",
+    "throttle accelerates (max 61.27 km/h)",
+    "never below ground while accelerating",
+    "travelled > 40 m",
+    "steering turns (dh=-0.79)",
+    "scooter leans into the turn",
+    "brakes to a stop (min 0.1 km/h while braking from 61.27 km/h)",
+    "reports/e2e/m0_ride-ride.png",
+    "no console errors ()"
+   ]
+  },
+  {
+   "name": "m1_bench",
+   "ok": true,
+   "ms": 101143,
+   "detail": "bench draws=229",
+   "evidence": [
+    "?bench=1 produced __game.benchReport (fpsAvg=1 frameMsP50=716 frameMsP95=1010 frameMsP99=2735 maxDrawCalls=229 maxTriangles=1158388)",
+    "bench: no console errors ()"
+   ]
+  },
+  {
+   "name": "m1_camera",
+   "ok": true,
+   "ms": 60527,
+   "detail": "fov 62→70, detail≤8",
+   "evidence": [
+    "follow camera widens FOV with speed (62.0° → 69.7° at 62.02 km/h)",
+    "follow camera recentres behind the vehicle after idle (offset 1.40 → 0.00 rad)",
+    "mouse/stick look orbits the walk camera (yaw -0.25 → -1.45)",
+    "walking turns the character toward the camera-relative direction (heading -1.45, camera -1.45)",
+    "streaming: detail chunks load around every corner of the slice, the rest stay low-LOD (-600,-600: detail 3/84 visible 57 | 600,-600: detail 3/84 visible 61 | 600,600: detail 5/84 visible 70 | -600,600: detail 8/84 visible 62 | 0,0: detail 4/84 visible 84)",
+    "cameras/streaming: no console errors ()"
+   ]
+  },
+  {
+   "name": "m1_norender",
+   "ok": false,
+   "ms": 51125,
+   "detail": "bot core: walked 3 m to the marker, got on the scooter, rode the routes, finished 〈最後一單〉 in 900 s game time (48 s wall, 18.6× real time)",
+   "evidence": [
+    "?norender=1: no renderer, sim + UI view live (renderer=none)"
+   ]
+  },
+  {
+   "name": "m1_play",
+   "ok": true,
+   "ms": 121476,
+   "detail": "mission1=done@160s claw=沒夾到，再來一次？ wanted level=2 searching=true police=1",
+   "evidence": [
+    "reports/e2e/m1_play-mission1_done.png",
+    "bot completed 〈最後一單〉 in the production build (160 s game time)",
+    "mission run: no console errors ()",
+    "claw game started from the arcade (activity=claw)",
+    "reports/e2e/m1_play-claw_aim.png",
+    "claw result toast shown (沒夾到，再來一次？)",
+    "claw: no console errors ()",
+    "HUD view shows wanted level (2)",
+    "HUD wanted blocks lit (2) and the minimap draws the search circle while police search (searching=true, circle=true, police dots 1)",
+    "reports/e2e/m1_play-wanted_hud.png",
+    "reports/e2e/m1_play-phone_open.png",
+    "Tab opens and closes the phone (true → false)",
+    "ui: no console errors ()"
+   ]
+  },
+  {
+   "name": "m1_soak",
+   "ok": true,
+   "ms": 80987,
+   "detail": "heap max 342 MB",
+   "evidence": [
+    "heap over 10 game minutes ≤ 600 MB (342, 342, 342, 342, 342, 342, 342, 342, 342, 342 MB)",
+    "no sustained heap growth (min 3–4 max 342 MB vs min 8–10 max 342 MB)",
+    "soak: no console errors ()"
+   ]
+  },
+  {
+   "name": "m1_ui",
+   "ok": true,
+   "ms": 260917,
+   "detail": "minimap labels=1 | drawCalls low=97 high=122 | quality ok",
+   "evidence": [
+    "title: 新遊戲/設定/製作名單 shown, no 繼續 without a save (true,false,true,true)",
+    "reports/e2e/m1_ui-title.png",
+    "title → 新遊戲 starts the game (screen=hud)",
+    "HUD: minimap, clock+weather, cash+debt, mission receipt (clock=\"21:00 週三 WED 晴 CLEAR\")",
+    "HUD: speed badge on the scooter (\"時速 KM/H 000 路面乾燥\")",
+    "HUD: one wanted block lit at level 1 (1)",
+    "reports/e2e/m1_ui-hud_vehicle.png",
+    "minimap: real street names drawn (on foot: 峨眉街、中華路一段、衡陽路、武昌街二段; on the scooter: 中華路一段)",
+    "minimap rotates with the player (rot -1.74 → -2.96)",
+    "toast on wanted change / mission start (通緝升到 2 級)",
+    "mission line shown as a subtitle with the speaker label (\"彪哥 BROTHER BIAO 阿凱，最後一單送完，今晚利息就先饒你。別讓我等。\")",
+    "subtitle settings: off + size large ({\"quality\":\"medium\",\"lang\":\"zh-TW\",\"subtitles\":false,\"subtitleSize\":\"large\",\"fov)",
+    "subtitles hidden when turned off (\"\")",
+    "subtitles back on, drawn at the large size",
+    "prompt in the 〈最後一單〉 marker next to a scooter (prompt.mission)",
+    "prompt next to a parked scooter (prompt.ride, visible=true)",
+    "prompt at the convenience store door (prompt.store)",
+    "reports/e2e/m1_ui-prompt_store.png",
+    "Esc pauses and shows the pause menu",
+    "reports/e2e/m1_ui-pause.png",
+    "pause → 存檔 saves (已存檔)",
+    "title shows 繼續 once a save exists",
+    "繼續 resumes the saved game",
+    "quality presets: low/high shadows false/true, pixel ratio 0.85/1, draw calls 97/122",
+    "comfort: FOV slider 88°, shake off, speed-FOV off, motion blur off, applied to the camera rig ({\"fovBase\":88,\"shake\":false,\"speedFov\":false})",
+    "no console errors in the UI run, part 1 ()"
+   ]
+  },
+  {
+   "name": "m1_ui2",
+   "ok": true,
+   "ms": 233196,
+   "detail": "lang ok, phone ok, audio=running",
+   "evidence": [
+    "five separate volume sliders ({\"master\":0.5,\"music\":0.1,\"sfx\":0.75,\"ambience\":0.25,\"voice\":0.95})",
+    "language → English updates HUD (\"Cash\") and phone (\"Messages 訊息 3 unread\") immediately",
+    "reports/e2e/m1_ui2-english.png",
+    "settings survive a reload (lang=\"en\" quality=\"medium\" subtitles=true subtitleSize=\"medium\" fov=62 cameraShake=true speedFov=true)",
+    "phone map: real street names (中華路一段、和平西路三段、成都路、愛國西路、艋舺大道)",
+    "markers for side activities on the maps (temple,mrt,store,police,claw,mission,race,cctv,delivery; phone drew 17)",
+    "tapping the phone map sets a waypoint ([288.35120373680485,-236.55794642857146])",
+    "reports/e2e/m1_ui2-phone_map.png",
+    "BURP app lists offers (3)",
+    "accepting an order shows the current order and earnings (21:00 4G 飽嗝外送 BURP DELIVERY 上線中 今日收入 · 0 單 NT$ 0 訂單 #2049 前往)",
+    "reports/e2e/m1_ui2-phone_burp.png",
+    "audio running after a gesture: engine scooter, ambience layers Σ=2.35",
+    "no console errors in the UI run, part 2 ()"
+   ]
+  },
+  {
+   "name": "shots",
+   "ok": true,
+   "ms": 107818,
+   "detail": "ximending_rain_2100:88 arcade_xining_2100:85 longfu_1900:52",
+   "evidence": [
+    "ximending_rain_2100 renders (mean 88.1 distinct 1861)",
+    "reports/e2e/shots-ximending_rain_2100.png",
+    "ximending_rain_2100 no console errors",
+    "arcade_xining_2100 renders (mean 85.5 distinct 944)",
+    "reports/e2e/shots-arcade_xining_2100.png",
+    "arcade_xining_2100 no console errors",
+    "longfu_1900 renders (mean 51.9 distinct 730)",
+    "reports/e2e/shots-longfu_1900.png",
+    "longfu_1900 no console errors"
+   ]
+  }
+ ]
+}

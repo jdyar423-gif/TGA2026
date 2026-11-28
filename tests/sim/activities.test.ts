@@ -116,4 +116,22 @@ describe('claw machine', () => {
     expect(stingy.rate).toBeLessThan(normal.rate);
     expect(generous.rate).toBeLessThan(1);
   }, 200000);
+
+  it('M1-ACT-006: the stick / scripted input steers the claw and a button drops it — not only the arrow keys (playtest M1 r2 N-8)', async () => {
+    const sim = await makeSim(21, 'claw');
+    const [cx, cz] = sim.claw.spot();
+    sim.player.teleport(cx, 1, cz);
+    for (let i = 0; i < 10; i++) sim.step(neutralInput());
+    sim.player.chars[sim.player.active].money = 1000;
+    sim.step({ ...neutralInput(), interact: true }); sim.step(neutralInput());
+    const r = sim.claw.active!; expect(r).toBeTruthy();
+    const p0 = { ...sim.player.pos }, x0 = r.x, y0 = r.y;
+    for (let i = 0; i < 60; i++) sim.step({ ...neutralInput(), moveX: 1, moveY: -1 });   // right + down for 1 s
+    const walked = Math.hypot(sim.player.pos.x - p0.x, sim.player.pos.z - p0.z);
+    console.log(`[act006b] claw ${x0.toFixed(2)},${y0.toFixed(2)} -> ${r.x.toFixed(2)},${r.y.toFixed(2)} player moved ${walked.toFixed(3)} m`);
+    expect(r.x).toBeGreaterThan(x0 + 0.3); expect(r.y).toBeGreaterThan(y0 + 0.3);
+    expect(walked).toBeLessThan(0.05);   // the stick drives the claw, not the player
+    sim.step({ ...neutralInput(), jump: true });
+    expect(r.phase).toBe('drop');
+  }, 120000);
 });

@@ -8,6 +8,8 @@ import { Player, type CharacterId } from './player/Player';
 import { Clock, type WeatherKind } from './clock/Clock';
 import type { InputFrame } from './input';
 import { neutralInput } from './input';
+import { groundRing } from './world/buildingGeom';
+import { pointInPolygon } from '../core/geom';
 import type { SimEvent } from './events';
 import { Rng } from '../core/rng';
 import { SignalSystem } from './traffic/Signals';
@@ -109,6 +111,29 @@ export class Sim {
     v.dispose(); this.vehicles.delete(id);
   }
 
+  /** Is (x,z) inside a building's walls (an arcade's covered walkway counts as outside)? */
+  insideWalls(x: number, z: number): boolean {
+    const b = this.query.buildingAt(x, z);
+    return !!b && (b.arcade.length === 0 || pointInPolygon(x, z, groundRing(b)));
+  }
+
+  /** Nearest point to (x,z) that is not inside walls and has room to stand — teleports never drop anyone into (or
+   *  against) a building (rings of 0.75 m out to 30 m; falls back to the point itself). */
+  clearSpot(x: number, z: number): [number, number] {
+    // outside the footprints AND physically roomy: a capsule spawned against a wall collider sticks in it for good
+    const roomy = (px: number, pz: number): boolean => {
+      if (this.insideWalls(px, pz)) return false;
+      for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; if (this.phys.rayStatic(px, 0.9, pz, Math.sin(a), 0, Math.cos(a), 0.65) < 0.65) return false; }
+      return true;
+    };
+    if (roomy(x, z)) return [x, z];
+    for (let r = 0.75; r <= 30; r += 0.75) {
+      const n = Math.max(8, Math.round(r * 6));
+      for (let k = 0; k < n; k++) { const a = (k / n) * Math.PI * 2, px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r; if (roomy(px, pz)) return [px, pz]; }
+    }
+    return [x, z];
+  }
+
   nearestVehicle(x: number, z: number, maxD: number): Vehicle | null {
     let best: Vehicle | null = null, bd = maxD;
     for (const v of this.vehicles.values()) {
@@ -167,7 +192,8 @@ export class Sim {
     }
     if (hornEdge && p.vehicle) { const vp = p.vehicle.position(); this.emit({ type: 'horn', source: 'player', x: vp.x, z: vp.z, vehicleId: p.vehicle.id }); }
     for (const s of this.systems) s.step(this, input);
-    if (p.mode === 'foot') p.stepFoot(input);
+    // at the claw machine the stick drives the claw, not the player
+    if (p.mode === 'foot') p.stepFoot(this.claw.active ? neutralInput() : input);
     this.softEdge();
     this.phys.step();
     for (const v of this.vehicles.values()) v.postStep();

@@ -331,8 +331,8 @@
    "dist/ 中首次載入所需檔案總和 ≤ 25 MB"
   ],
   "verify": "e2e:build_size",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "e2e build_size (reports/evidence/e2e-20261128-1549.log): dist raw 23.1 MB ≤ 25 MB (gzip 6.4 MB)"
  },
  {
   "id": "M0-GATE-001",
@@ -557,8 +557,8 @@
    "停止操作 2 s 後自動回到車後"
   ],
   "verify": "e2e:camera_follow",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "e2e m1_camera + camera_modes (reports/evidence/e2e-20261128-1549.log): FOV 62.0°→69.7° at 62 km/h; recentres behind the vehicle after idle (1.40→0.00 rad); follow camera stays outside buildings (0 samples inside)"
  },
  {
   "id": "M1-VEH-016",
@@ -729,8 +729,8 @@
    "滑鼠／右搖桿可環繞鏡頭，角色朝移動方向轉身"
   ],
   "verify": "e2e:walk_camera",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "e2e m1_camera (reports/evidence/e2e-20261128-1549.log): mouse/stick look orbits the walk camera (yaw -0.25→-1.45); walking turns the character toward the camera-relative direction"
  },
  {
   "id": "M1-TRF-001",
@@ -1103,8 +1103,8 @@
    "行人撐傘"
   ],
   "verify": "sim:ped_rain",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/peds.test.ts M1-PED-012 ✓ (reports/evidence/sim-20261128-1530-full.log): [ped012] dry peds=109.8 inArcades=29% umbrellas=0% | storm peds=53.0 (−52%) inArcades=39% umbrellasInTheOpen=69%"
  },
  {
   "id": "M1-PED-013",
@@ -1445,8 +1445,8 @@
    "通緝時 HUD 顯示等級方塊，小地圖顯示搜索圈"
   ],
   "verify": "e2e:hud",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "e2e m1_play (reports/evidence/e2e-20261128-1549.log): HUD wanted blocks lit (2) and the minimap draws the search circle while police search (searching=true, circle=true, police dots 1)"
  },
  {
   "id": "M1-WNT-015",
@@ -1703,8 +1703,8 @@
    "地圖上顯示外送、競速、夾娃娃機圖示"
   ],
   "verify": "e2e:phone",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "e2e m1_ui2 (reports/evidence/e2e-20261128-1549.log): markers for side activities on the maps (claw, race, delivery …; phone drew 17)"
  },
  {
   "id": "M1-PHN-001",
@@ -1727,8 +1727,8 @@
    "全圖顯示街名與任務標記，點擊可設導航點"
   ],
   "verify": "e2e:phone",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "e2e m1_ui2 (reports/evidence/e2e-20261128-1549.log): phone map shows real street names (中華路一段、和平西路三段、成都路…), activity markers, tapping sets a waypoint"
  },
  {
   "id": "M1-PHN-003",
@@ -1787,8 +1787,8 @@
    "接單、目前訂單、收入紀錄"
   ],
   "verify": "e2e:phone",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "e2e m1_ui2 (reports/evidence/e2e-20261128-1549.log): BURP app lists 3 offers; accepting shows the current order and today's earnings"
  },
  {
   "id": "M1-PHN-008",
@@ -1811,8 +1811,8 @@
    "遊戲內 HUD 顯示小地圖、速度、通緝、目標收據、金錢債務、時間天氣"
   ],
   "verify": "e2e:hud",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "e2e m1_ui (reports/evidence/e2e-20261128-1549.log): HUD minimap, clock+weather, cash+debt, mission receipt; speed badge on the scooter; wanted block at level 1"
  },
  {
   "id": "M1-UI-002",
@@ -1823,8 +1823,8 @@
    "小地圖隨玩家旋轉並顯示附近街名"
   ],
   "verify": "e2e:hud",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "e2e m1_ui + m1_play (reports/evidence/e2e-20261128-1549.log): minimap draws real street names and rotates with the player (-1.74→-2.96); police dots shown"
  },
  {
   "id": "M1-UI-003",
@@ -1835,8 +1835,8 @@
    "任務台詞以字幕顯示；設定可關閉與調大小"
   ],
   "verify": "e2e:subtitles",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "e2e m1_ui (reports/evidence/e2e-20261128-1549.log): mission line as a subtitle with the speaker label (彪哥 BROTHER BIAO …); setting off hides it, back on at the large size"
  },
  {
   "id": "M1-UI-004",
@@ -1847,8 +1847,8 @@
    "靠近載具／商店顯示按鍵提示"
   ],
   "verify": "e2e:hud",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "e2e m1_ui (reports/evidence/e2e-20261128-1549.log): ride prompt next to a parked scooter, store prompt at the convenience store door, 開始〈最後一單〉 inside the marker"
  },
  {
   "id": "M1-UI-005",
@@ -1859,8 +1859,8 @@
    "標題畫面有新遊戲、繼續（有存檔時）、設定、製作名單"
   ],
   "verify": "e2e:title",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "e2e m1_ui (reports/evidence/e2e-20261128-1549.log): title shows 新遊戲/設定/製作名單 (no 繼續 without a save), 繼續 once a save exists and it resumes the game"
  },
  {
   "id": "M1-UI-006",
@@ -1871,8 +1871,8 @@
    "Esc 暫停並顯示選單"
   ],
   "verify": "e2e:title",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "e2e m1_ui (reports/evidence/e2e-20261128-1549.log): Esc pauses and shows the pause menu; 存檔 saves"
  },
  {
   "id": "M1-UI-007",
@@ -1896,8 +1896,8 @@
    "載入世界時顯示進度條與提示"
   ],
   "verify": "e2e:boot",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "e2e boot (reports/evidence/e2e-20261128-1549.log): loading progress bar moves (7 samples 0–100%), step messages (載入城市資料… / 載入街區 n/84), tip shown"
  },
  {
   "id": "M1-UI-009",
@@ -1944,8 +1944,8 @@
    "切換預設改變渲染解析度、陰影、可視距離、後製，draw calls 隨之變化"
   ],
   "verify": "e2e:settings",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "e2e m1_ui (reports/evidence/e2e-20261128-1549.log): quality presets low/high: shadows false/true, pixel ratio 0.85/1, draw calls 97/122"
  },
  {
   "id": "M1-SET-002",
@@ -1969,8 +1969,8 @@
    "字幕開關與三種大小"
   ],
   "verify": "e2e:settings",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "e2e m1_ui (reports/evidence/e2e-20261128-1549.log): subtitles off hides them; size large applied (s-large)"
  },
  {
   "id": "M1-SET-004",
@@ -1981,8 +1981,8 @@
    "FOV 滑桿、關閉鏡頭震動、關閉動態模糊、減少速度 FOV"
   ],
   "verify": "e2e:settings",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "e2e m1_ui (reports/evidence/e2e-20261128-1549.log): FOV slider 88°, shake off, speed-FOV off, motion blur off applied to the camera rig"
  },
  {
   "id": "M1-SET-005",
@@ -1993,8 +1993,8 @@
    "主音量、音樂、音效、環境、語音分別可調"
   ],
   "verify": "e2e:settings",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "e2e m1_ui2 (reports/evidence/e2e-20261128-1549.log): five separate volume sliders (master/music/sfx/ambience/voice)"
  },
  {
   "id": "M1-SET-006",
@@ -2005,8 +2005,8 @@
    "執行中切換語言，HUD 與手機立即更新"
   ],
   "verify": "e2e:lang",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "e2e m1_ui2 (reports/evidence/e2e-20261128-1549.log): switching to English updates HUD (Cash) and phone (Messages) immediately"
  },
  {
   "id": "M1-SET-007",
@@ -2017,8 +2017,8 @@
    "重新整理後設定保留（localStorage）"
   ],
   "verify": "e2e:settings",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "e2e m1_ui2 (reports/evidence/e2e-20261128-1549.log): settings survive a reload (lang, quality, subtitles, fov, shake, speedFov)"
  },
  {
   "id": "M1-I18N-001",
@@ -2210,8 +2210,8 @@
    "正式建置中 resume 後播放引擎與環境音，console 無錯誤"
   ],
   "verify": "e2e:audio",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "e2e m1_ui2 (reports/evidence/e2e-20261128-1549.log): production build, audio running after a gesture (engine scooter, ambience Σ=2.35), no console errors"
  },
  {
   "id": "M1-WLD-001",
@@ -2222,8 +2222,8 @@
    "全部區塊可載入；遠區塊以低 LOD 顯示"
   ],
   "verify": "e2e:streaming",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "e2e m1_camera (reports/evidence/e2e-20261128-1549.log): detail chunks load around every corner of the slice, the rest stay low-LOD (e.g. 600,600: detail 5/84 visible 70)"
  },
  {
   "id": "M1-WLD-002",
@@ -2475,8 +2475,8 @@
    "norender 模式 sim 與 UI 正常，機器人可加速遊玩"
   ],
   "verify": "e2e:bot_core",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "e2e m1_norender (reports/evidence/e2e-norender-20261128-1551.log): ?norender=1 no renderer, sim + UI view live; bot finished 〈最後一單〉 in 159 s game time (11 s wall, 14.9×)"
  },
  {
   "id": "M1-TOOL-001",
@@ -2499,8 +2499,8 @@
    "console 零錯誤、不低於地面、不卡住 > 5 s、完成時間在範圍內"
   ],
   "verify": "e2e:bot_core",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "e2e m1_norender (reports/evidence/e2e-norender-20261128-1551.log): walked 75 m, rode the routes, never below ground (min y 0.59), longest unexplained stop 1 s, no console errors"
  },
  {
   "id": "M1-TOOL-003",
@@ -2547,8 +2547,8 @@
    "正式建置首次載入資源總和 ≤ 25 MB"
   ],
   "verify": "e2e:build_size",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "e2e build_size (reports/evidence/e2e-20261128-1549.log): dist raw 23.1 MB ≤ 25 MB (gzip 6.4 MB)"
  },
  {
   "id": "M1-PRF-004",

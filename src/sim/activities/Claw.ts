@@ -48,9 +48,22 @@ export class ClawSystem implements SimSystem {
     r.x = clamp(r.x, 0.05, 0.95); r.y = clamp(r.y, 0.05, 0.95);
   }
 
-  step(sim: Sim, _input: InputFrame): void {
-    void _input; void this.held;
-    const r = this.active; if (!r) return;
+  private prevDrop = false;
+
+  step(sim: Sim, input: InputFrame): void {
+    void this.held;
+    const r = this.active;
+    // the stick / scripted input steers it too (keys arrive as commands from the UI): moveX/moveY slide the claw,
+    // jump / action / interact drops (playtest M1 r2 N-8: only the arrow keys worked)
+    const dropBtn = input.jump || input.action || input.interact;
+    const dropEdge = dropBtn && !this.prevDrop; this.prevDrop = dropBtn;
+    if (!r) return;
+    if (r.phase === 'aim') {
+      const sp = 0.45 * DT;
+      if (Math.abs(input.moveX) > 0.2) r.x = clamp(r.x + Math.sign(input.moveX) * sp, 0.05, 0.95);
+      if (Math.abs(input.moveY) > 0.2) r.y = clamp(r.y - Math.sign(input.moveY) * sp, 0.05, 0.95);
+      if (dropEdge && r.t < 11.8) this.input('drop');   // not the very press that put the coin in
+    }
     r.t -= DT;
     if (r.phase === 'aim' && r.t <= 0) { r.phase = 'drop'; r.t = 1.6; sim.emit({ type: 'activity', kind: 'claw', state: 'drop' }); }
     else if (r.phase === 'drop' && r.t <= 0) {

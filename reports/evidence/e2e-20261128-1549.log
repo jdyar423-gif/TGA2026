@@ -1,0 +1,88 @@
+e2e 2026-11-28T15:28:48.691Z
+[boot] ok: renderer is webgl (got webgl)
+[boot] ok: frame not blank (mean 80.3, distinct 1804)
+[boot] ok: player above ground (y=0.86)
+[boot] ok: no console errors ()
+[boot] ok: loading screen: progress bar moves (7 samples between 0 and 100%), step messages (載入城市資料… / 載入街區 5/84 / 載入街區 24/84), tip ("小提示：路口的監視器會拍下闖紅燈。")
+[build_size] ok: dist raw 23.1 MB ≤ 25 MB
+[camera_modes] ok: free camera moves
+[camera_modes] ok: follow camera stays outside buildings (0 samples inside)
+[camera_modes] ok: no console errors
+[debug_api] ok: M0 core methods present (missing: none)
+[debug_api] ok: setTime works (time=8.5)
+[debug_api] ok: setWeather works (rain)
+[debug_api] ok: teleportTo moves the player
+[debug_api] ok: telemetry fields complete
+[debug_api] ok: telemetry types
+[debug_api] ok: all documented __game methods present (missing: none)
+[debug_api] ok: documented calls succeed (27 ok; failed: none)
+[debug_api] ok: telemetry field types match DEBUG_API.md (wrong: none)
+[debug_api] ok: no console errors ()
+[m0_ride] ok: mounted scooter
+[m0_ride] ok: throttle accelerates (max 61.27 km/h)
+[m0_ride] ok: never below ground while accelerating
+[m0_ride] ok: travelled > 40 m
+[m0_ride] ok: steering turns (dh=-0.79)
+[m0_ride] ok: scooter leans into the turn
+[m0_ride] ok: brakes to a stop (min 0.1 km/h while braking from 61.27 km/h)
+[m0_ride] ok: no console errors ()
+[m1_bench] ok: ?bench=1 produced __game.benchReport (fpsAvg=1 frameMsP50=716 frameMsP95=1010 frameMsP99=2735 maxDrawCalls=229 maxTriangles=1158388)
+[m1_bench] ok: bench: no console errors ()
+[m1_camera] ok: follow camera widens FOV with speed (62.0° → 69.7° at 62.02 km/h)
+[m1_camera] ok: follow camera recentres behind the vehicle after idle (offset 1.40 → 0.00 rad)
+[m1_camera] ok: mouse/stick look orbits the walk camera (yaw -0.25 → -1.45)
+[m1_camera] ok: walking turns the character toward the camera-relative direction (heading -1.45, camera -1.45)
+[m1_camera] ok: streaming: detail chunks load around every corner of the slice, the rest stay low-LOD (-600,-600: detail 3/84 visible 57 | 600,-600: detail 3/84 visible 61 | 600,600: detail 5/84 visible 70 | -600,600: detail 8/84 visible 62 | 0,0: detail 4/84 visible 84)
+[m1_camera] ok: cameras/streaming: no console errors ()
+[m1_norender] ok: ?norender=1: no renderer, sim + UI view live (renderer=none)
+[m1_norender] FAIL bot core: walked 3 m to the marker, got on the scooter, rode the routes, finished 〈最後一單〉 in 900 s game time (48 s wall, 18.6× real time)
+[m1_play] ok: bot completed 〈最後一單〉 in the production build (160 s game time)
+[m1_play] ok: mission run: no console errors ()
+[m1_play] ok: claw game started from the arcade (activity=claw)
+[m1_play] ok: claw result toast shown (沒夾到，再來一次？)
+[m1_play] ok: claw: no console errors ()
+[m1_play] ok: HUD view shows wanted level (2)
+[m1_play] ok: HUD wanted blocks lit (2) and the minimap draws the search circle while police search (searching=true, circle=true, police dots 1)
+[m1_play] ok: Tab opens and closes the phone (true → false)
+[m1_play] ok: ui: no console errors ()
+[m1_soak] ok: heap over 10 game minutes ≤ 600 MB (342, 342, 342, 342, 342, 342, 342, 342, 342, 342 MB)
+[m1_soak] ok: no sustained heap growth (min 3–4 max 342 MB vs min 8–10 max 342 MB)
+[m1_soak] ok: soak: no console errors ()
+[m1_ui] ok: title: 新遊戲/設定/製作名單 shown, no 繼續 without a save (true,false,true,true)
+[m1_ui] ok: title → 新遊戲 starts the game (screen=hud)
+[m1_ui] ok: HUD: minimap, clock+weather, cash+debt, mission receipt (clock="21:00 週三 WED 晴 CLEAR")
+[m1_ui] ok: HUD: speed badge on the scooter ("時速 KM/H 000 路面乾燥")
+[m1_ui] ok: HUD: one wanted block lit at level 1 (1)
+[m1_ui] ok: minimap: real street names drawn (on foot: 峨眉街、中華路一段、衡陽路、武昌街二段; on the scooter: 中華路一段)
+[m1_ui] ok: minimap rotates with the player (rot -1.74 → -2.96)
+[m1_ui] ok: toast on wanted change / mission start (通緝升到 2 級)
+[m1_ui] ok: mission line shown as a subtitle with the speaker label ("彪哥 BROTHER BIAO 阿凱，最後一單送完，今晚利息就先饒你。別讓我等。")
+[m1_ui] ok: subtitle settings: off + size large ({"quality":"medium","lang":"zh-TW","subtitles":false,"subtitleSize":"large","fov)
+[m1_ui] ok: subtitles hidden when turned off ("")
+[m1_ui] ok: subtitles back on, drawn at the large size
+[m1_ui] ok: prompt in the 〈最後一單〉 marker next to a scooter (prompt.mission)
+[m1_ui] ok: prompt next to a parked scooter (prompt.ride, visible=true)
+[m1_ui] ok: prompt at the convenience store door (prompt.store)
+[m1_ui] ok: Esc pauses and shows the pause menu
+[m1_ui] ok: pause → 存檔 saves (已存檔)
+[m1_ui] ok: title shows 繼續 once a save exists
+[m1_ui] ok: 繼續 resumes the saved game
+[m1_ui] ok: quality presets: low/high shadows false/true, pixel ratio 0.85/1, draw calls 97/122
+[m1_ui] ok: comfort: FOV slider 88°, shake off, speed-FOV off, motion blur off, applied to the camera rig ({"fovBase":88,"shake":false,"speedFov":false})
+[m1_ui] ok: no console errors in the UI run, part 1 ()
+[m1_ui2] ok: five separate volume sliders ({"master":0.5,"music":0.1,"sfx":0.75,"ambience":0.25,"voice":0.95})
+[m1_ui2] ok: language → English updates HUD ("Cash") and phone ("Messages 訊息 3 unread") immediately
+[m1_ui2] ok: settings survive a reload (lang="en" quality="medium" subtitles=true subtitleSize="medium" fov=62 cameraShake=true speedFov=true)
+[m1_ui2] ok: phone map: real street names (中華路一段、和平西路三段、成都路、愛國西路、艋舺大道)
+[m1_ui2] ok: markers for side activities on the maps (temple,mrt,store,police,claw,mission,race,cctv,delivery; phone drew 17)
+[m1_ui2] ok: tapping the phone map sets a waypoint ([288.35120373680485,-236.55794642857146])
+[m1_ui2] ok: BURP app lists offers (3)
+[m1_ui2] ok: accepting an order shows the current order and earnings (21:00 4G 飽嗝外送 BURP DELIVERY 上線中 今日收入 · 0 單 NT$ 0 訂單 #2049 前往)
+[m1_ui2] ok: audio running after a gesture: engine scooter, ambience layers Σ=2.35
+[m1_ui2] ok: no console errors in the UI run, part 2 ()
+[shots] ok: ximending_rain_2100 renders (mean 88.1 distinct 1861)
+[shots] ok: ximending_rain_2100 no console errors
+[shots] ok: arcade_xining_2100 renders (mean 85.5 distinct 944)
+[shots] ok: arcade_xining_2100 no console errors
+[shots] ok: longfu_1900 renders (mean 51.9 distinct 730)
+[shots] ok: longfu_1900 no console errors
