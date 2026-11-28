@@ -72,9 +72,13 @@ export class Sim {
   }
 
   newId(): number { return this.nextId++; }
+  /** Entity id counter (vehicles, crimes); save games restore it so restored ids never collide with new ones. */
+  get nextEntityId(): number { return this.nextId; }
+  set nextEntityId(n: number) { this.nextId = n; }
 
-  spawnVehicle(kind: VehicleKind, x: number, z: number, heading: number): Vehicle {
-    const v = new Vehicle(this.newId(), kind, this.phys, x, z, heading);
+  /** `id` is only passed when restoring a saved vehicle (src/sim/save). */
+  spawnVehicle(kind: VehicleKind, x: number, z: number, heading: number, id = this.newId()): Vehicle {
+    const v = new Vehicle(id, kind, this.phys, x, z, heading);
     this.vehicles.set(v.id, v);
     return v;
   }

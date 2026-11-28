@@ -2,9 +2,12 @@
 import { RAPIER, IG_CHAR, groups, G_STATIC, G_VEHICLE, G_TRAFFIC, G_BOUNDS, type Physics } from '../physics/Physics';
 import type { InputFrame } from '../input';
 import type { Vehicle } from '../vehicles/Vehicle';
-import { clamp, damp, DT, wrapAngle } from '../../core/math';
+import { clamp, damp, DT, wrapAngle, roundCm, roundMrad } from '../../core/math';
 
 export type CharacterId = 'kai' | 'yun';
+export const CHARACTER_IDS: readonly CharacterId[] = ['kai', 'yun'];
+/** New-game wallet of each lead (阿凱 owes the loan sharks; 小芸 has savings). */
+export const CHARACTER_START: Record<CharacterId, { money: number; debt: number }> = { kai: { money: 820, debt: 1280000 }, yun: { money: 3200, debt: 0 } };
 export const WALK = 1.7, RUN = 3.6, SPRINT = 5.6;
 
 export interface CharacterState {
@@ -13,6 +16,13 @@ export interface CharacterState {
   money: number; debt: number; stamina: number; health: number;
   vehicleId: number | null;   // vehicle they were last riding (left parked when switching)
 }
+
+/** Saved character (save games). The active character carries the live pose, health and stamina. No height: on load a
+ *  character stands on whatever is under (x, z) (road, curb, arcade floor), so the save cannot depend on settling. */
+export interface CharacterSave { x: number; z: number; heading: number; money: number; debt: number; stamina: number; health: number; vehicleId: number | null }
+/** mode 'vehicle': the active character rides chars[active].vehicleId. hurtT is capped (only "> 6 s" matters). */
+export interface PlayerSave { active: CharacterId; mode: 'foot' | 'vehicle'; hurtT: number; chars: Record<CharacterId, CharacterSave> }
+export const HURT_SAVE_CAP = 30;
 
 export class Player {
   readonly body: RAPIER.RigidBody;
@@ -47,8 +57,8 @@ export class Player {
     this.kcc.setCharacterMass(70);
     this.heading = heading;
     this.chars = {
-      kai: { id: 'kai', x, y: 1, z, heading, money: 820, debt: 1280000, stamina: 1, health: 1, vehicleId: null },
-      yun: { id: 'yun', x: x + 3, y: 1, z: z + 3, heading, money: 3200, debt: 0, stamina: 1, health: 1, vehicleId: null },
+      kai: { id: 'kai', x, y: 1, z, heading, ...CHARACTER_START.kai, stamina: 1, health: 1, vehicleId: null },
+      yun: { id: 'yun', x: x + 3, y: 1, z: z + 3, heading, ...CHARACTER_START.yun, stamina: 1, health: 1, vehicleId: null },
     };
   }
 
@@ -114,6 +124,45 @@ export class Player {
     this.body.setTranslation({ x, y: Math.max(0.9, y), z }, true);
     this.body.setNextKinematicTranslation({ x, y: Math.max(0.9, y), z });
     this.vy = 0;
+  }
+
+  /** Persistent state of both leads; poses rounded to 1 cm / 1 mrad (Rapier stores f32). */
+  serialize(): PlayerSave {
+    const riding = this.mode === 'vehicle' && this.vehicle ? this.vehicle : null;
+    const chars = {} as Record<CharacterId, CharacterSave>;
+    for (const id of CHARACTER_IDS) {
+      const c = this.chars[id], live = id === this.active;
+      const p = live ? this.pos : c;
+      const h = live ? (riding ? riding.heading() : this.heading) : c.heading;
+      chars[id] = {
+        x: roundCm(p.x), z: roundCm(p.z), heading: roundMrad(h), money: c.money, debt: c.debt,
+        stamina: live ? this.stamina : c.stamina, health: live ? this.health : c.health, vehicleId: c.vehicleId,
+      };
+    }
+    return { active: this.active, mode: riding ? 'vehicle' : 'foot', hurtT: Math.min(this.hurtT, HURT_SAVE_CAP), chars };
+  }
+
+  /** Restore both leads; the active one is placed at its saved pose (or remounted on its saved vehicle). */
+  load(s: PlayerSave, vehicles: ReadonlyMap<number, Vehicle>): void {
+    if (this.vehicle) this.dismount();
+    this.active = s.active;
+    for (const id of CHARACTER_IDS) {
+      const c = this.chars[id], d = s.chars[id];
+      // capsule centre standing on the ground under (x, z): half height 0.55 + radius 0.3
+      c.x = d.x; c.y = this.phys.groundY(d.x, d.z) + 0.85; c.z = d.z; c.heading = d.heading; c.money = d.money; c.debt = d.debt;
+      c.stamina = d.stamina; c.health = d.health; c.vehicleId = d.vehicleId;
+    }
+    const me = this.chars[this.active];
+    this.health = me.health; this.stamina = me.stamina; this.hurtT = s.hurtT;
+    this.vy = 0; this.speed = 0; this.grounded = true; this.anim = 'idle'; this.wasJump = false;
+    this.heading = me.heading;
+    const at = { x: me.x, y: me.y, z: me.z };
+    this.collider.setEnabled(true);
+    this.body.setTranslation(at, true);
+    this.body.setNextKinematicTranslation(at);
+    const v = s.mode === 'vehicle' && me.vehicleId !== null ? vehicles.get(me.vehicleId) : undefined;
+    if (v) this.mount(v);
+    this.savePrev();
   }
 
   dispose(): void { this.phys.world.removeCharacterController(this.kcc); }

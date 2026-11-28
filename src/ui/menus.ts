@@ -206,7 +206,7 @@ export class Menus {
         h('ol', { class: 'stations sm p-menu' },
           this.station('menu.resume', 'resume', () => this.host.go('hud')),
           this.station('menu.settings', 'settings', () => this.host.go('settings')),
-          this.station('menu.save', 'save', () => { a.save(); this.host.toast(a.hasSave() ? 'toast.saved' : 'toast.saveUnavailable'); }),
+          this.station('menu.save', 'save', () => { this.host.toast(a.save() ? 'toast.saved' : 'toast.saveUnavailable'); }),
           this.station('menu.credits', 'credits', () => this.host.go('credits')),
           this.station('menu.quitTitle', 'quitTitle', () => { a.quitToTitle(); this.host.go('title'); }))),
       this.creditsReceipt(true),

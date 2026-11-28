@@ -87,7 +87,8 @@ export const DEFAULT_SETTINGS: Settings = {
 };
 
 export interface UIActions {
-  newGame(): void; continueGame(): void; hasSave(): boolean; save(): void;
+  /** save(): true when the save slot was written. */
+  newGame(): void; continueGame(): void; hasSave(): boolean; save(): boolean;
   pause(p: boolean): void;
   applySettings(s: Settings): void;
   rebind(action: string, code: string): { swappedWith: string | null };

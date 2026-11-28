@@ -6,6 +6,15 @@ export type WeatherKind = 'clear' | 'cloudy' | 'rain' | 'storm' | 'afterRain';
 
 export interface ClockState { hours: number; day: number; timeScale: number }
 export interface WeatherState { kind: WeatherKind; rain: number; wetness: number; wind: number; cloud: number; lightning: number; nextChange: number }
+export const WEATHER_KINDS: readonly WeatherKind[] = ['clear', 'cloudy', 'rain', 'storm', 'afterRain'];
+
+/** Persistent clock + weather (save games): everything needed to continue the day and the weather exactly,
+ *  including the weather RNG. Plain doubles survive JSON unchanged, so nothing here is rounded. */
+export interface ClockSave {
+  hours: number; day: number; timeScale: number;
+  weather: WeatherKind; rain: number; wetness: number; wind: number; cloud: number; lightning: number; nextChange: number;
+  locked: boolean; thunderT: number; rng: number[];
+}
 
 export class Clock {
   state: ClockState;
@@ -64,6 +73,24 @@ export class Clock {
       if (this.thunderTimer <= 0) { w.lightning = 1; this.thunderTimer = this.rng.range(6, 18); onThunder?.(); }
     }
     w.lightning = Math.max(0, w.lightning - DT * 3);
+  }
+
+  serialize(): ClockSave {
+    const s = this.state, w = this.weather;
+    return {
+      hours: s.hours, day: s.day, timeScale: s.timeScale,
+      weather: w.kind, rain: w.rain, wetness: w.wetness, wind: w.wind, cloud: w.cloud, lightning: w.lightning, nextChange: w.nextChange,
+      locked: this.weatherLocked, thunderT: this.thunderTimer, rng: this.rng.state(),
+    };
+  }
+
+  /** Restore in place (state/weather objects keep their identity for readers holding them). */
+  load(c: ClockSave): void {
+    Object.assign(this.state, { hours: c.hours, day: c.day, timeScale: c.timeScale });
+    Object.assign(this.weather, { kind: c.weather, rain: c.rain, wetness: c.wetness, wind: c.wind, cloud: c.cloud, lightning: c.lightning, nextChange: c.nextChange });
+    this.weatherLocked = c.locked;
+    this.thunderTimer = c.thunderT;
+    this.rng.setState(c.rng);
   }
 
   private rollWeather(): void {

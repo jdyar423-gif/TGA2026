@@ -78,8 +78,10 @@ __game.missions.state(): MissionView | null
 __game.wanted.get(): { heat: number; level: number; lastSeen: [number, number] | null; searching: boolean }
 __game.wanted.set(level: 0|1|2|3): void
 __game.wanted.clear(): void
-__game.save(): SaveData        // 也寫入 localStorage 'taipeirush.save.0'
-__game.load(data?: SaveData): void
+__game.save(): SaveData        // 目前的持久狀態，也寫入存檔槽 localStorage 'taipeirush.save.v1'
+__game.load(data?: SaveData | string): boolean   // 載入指定存檔（任何支援的版本，經 migrate）或存檔槽；無可載入時回傳 false
+__game.hasSave(): boolean      // 存檔槽有可讀的存檔（標題畫面「繼續遊戲」）
+__game.saveHash(): string      // 目前持久狀態的 stateHash（決定性比對用）
 ```
 
 ## UI（`window.__ui`）

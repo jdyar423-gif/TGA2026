@@ -78,6 +78,8 @@ export class UIRoot {
   get currentSettings(): Settings { return cloneSettings(this.settings); }
 
   show(screen: Screen): void {
+    // leaving the title (新遊戲 / 繼續) swaps the whole game state: no money / wanted toasts for that jump
+    if (this.screen === 'title' && screen !== 'title') this.prev = null;
     this.screen = screen;
     if (screen !== 'hud') { this.togglePhone(false); this.releasePointer(); }
     this.actions.pause(screen !== 'hud');

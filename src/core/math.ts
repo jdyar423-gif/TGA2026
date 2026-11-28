@@ -22,6 +22,16 @@ export function damp(current: number, target: number, rate: number, dt: number):
 export function moveTowards(current: number, target: number, maxDelta: number): number {
   return Math.abs(target - current) <= maxDelta ? target : current + Math.sign(target - current) * maxDelta;
 }
+/** Save-game quantisation (src/sim/save): positions to 1 cm. Survives Rapier's f32 storage unchanged (|v| < 4 km). */
+export function roundCm(v: number): number { return Math.round(v * 100) / 100 + 0; } // + 0 turns -0 into 0
+/** Save-game quantisation: headings to 1 mrad, canonical range [-3.141, 3.141] (so a heading → quaternion → heading
+ *  round trip lands on the same value instead of flipping between +π and −π). */
+export function roundMrad(h: number): number {
+  let r = Math.round(wrapAngle(h) * 1000) / 1000;
+  if (r > Math.PI) r = Math.round((r - TAU) * 1000) / 1000;
+  else if (r < -Math.PI) r = Math.round((r + TAU) * 1000) / 1000;
+  return r + 0;
+}
 export function kmh(ms: number): number { return ms * 3.6; }
 export function ms(kmhV: number): number { return kmhV / 3.6; }
 

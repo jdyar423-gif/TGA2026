@@ -16,6 +16,13 @@ interface Witness { pedId: number; crimeId: number; timer: number; x: number; z:
 export const LEVEL_HEAT = [0, 10, 40, 75];
 export const WITNESS_RANGE = 35;
 
+export interface WantedSave {
+  heat: number; level: number; lastSeen: [number, number] | null; sinceSeen: number; searching: boolean; dispatchT: number;
+  memory: { vehicleId: number; character: string; offenses: number };
+  stats: { reports: number; unwitnessed: number; arrests: number; evasions: number };
+  lastCrimeT: Partial<Record<CrimeKind, number>>;
+}
+
 export class WantedSystem implements SimSystem {
   readonly name = 'wanted';
   heat = 0;
@@ -335,9 +342,35 @@ export class WantedSystem implements SimSystem {
 
   get bustProgress(): number { return this.bustT / 3; }
 
-  serialize(): unknown { return { heat: this.heat, level: this.level, memory: this.memory, lastSeen: this.lastSeen }; }
+  /** Persistent part (save games): heat/level, search state, police memory, dispatch timer, offence debounce, stats.
+   *  Police units, witnesses, pending CCTV reports and routes are transient (police are re-dispatched after a load). */
+  serialize(): WantedSave {
+    return {
+      heat: this.heat, level: this.level, lastSeen: this.lastSeen ? [this.lastSeen[0], this.lastSeen[1]] : null, sinceSeen: this.sinceSeen,
+      searching: this.searching, dispatchT: this.dispatchT, memory: { ...this.memory }, stats: { ...this.stats }, lastCrimeT: { ...this.lastCrimeT },
+    };
+  }
+
+  /** Exact restore (no level-change side effects); tolerant of missing fields (older saves). */
   load(d: unknown): void {
-    const o = d as { heat: number; memory: WantedSystem['memory'] };
-    this.heat = o.heat; this.memory = { ...o.memory }; this.updateLevel();
+    const o = (d && typeof d === 'object' ? d : {}) as Partial<Record<keyof WantedSave, unknown>>;
+    const num = (v: unknown, def: number) => (typeof v === 'number' && Number.isFinite(v) ? v : def);
+    for (const p of this.police.splice(0)) this.sim.traffic.despawn(p);
+    this.witnesses.length = 0; this.cctvTimers.length = 0; this.crimes.length = 0;
+    this.routes.clear(); this.losT.clear(); this.bustT = 0;
+    this.heat = clamp(num(o.heat, 0), 0, 100);
+    this.level = clamp(Math.round(num(o.level, 0)), 0, LEVEL_HEAT.length - 1);
+    const ls = o.lastSeen;
+    this.lastSeen = Array.isArray(ls) && ls.length === 2 && ls.every((v) => typeof v === 'number' && Number.isFinite(v)) ? [ls[0], ls[1]] : null;
+    this.sinceSeen = num(o.sinceSeen, 999);
+    this.searching = o.searching === true;
+    this.dispatchT = num(o.dispatchT, 0);
+    const m = (o.memory && typeof o.memory === 'object' ? o.memory : {}) as Record<string, unknown>;
+    this.memory = { vehicleId: num(m.vehicleId, -1), character: typeof m.character === 'string' ? m.character : '', offenses: num(m.offenses, 0) };
+    const st = (o.stats && typeof o.stats === 'object' ? o.stats : {}) as Record<string, unknown>;
+    this.stats = { reports: num(st.reports, 0), unwitnessed: num(st.unwitnessed, 0), arrests: num(st.arrests, 0), evasions: num(st.evasions, 0) };
+    this.lastCrimeT = {};
+    const lc = (o.lastCrimeT && typeof o.lastCrimeT === 'object' ? o.lastCrimeT : {}) as Record<string, unknown>;
+    for (const k of Object.keys(CRIME_SEVERITY) as CrimeKind[]) { const t = lc[k]; if (typeof t === 'number' && Number.isFinite(t)) this.lastCrimeT[k] = t; }
   }
 }
