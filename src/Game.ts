@@ -51,7 +51,8 @@ export class Game {
 
   /** Activity hooks used by the UI (src/ui/actions.ts GameUIHooks). */
   startActivity(kind: 'race' | 'claw' | 'delivery'): void {
-    if (kind === 'claw') this.sim.claw.start();
+    if (kind === 'delivery') this.sim.delivery.start();
+    else if (kind === 'claw') this.sim.claw.start();
     else if (kind === 'race') { const p = this.sim.player.pos; let best: string | null = null, bd = 30; for (const t of RACE_TRACKS) { const [x, z] = this.sim.race.startPos(t); const d = Math.hypot(p.x - x, p.z - z); if (d < bd) { bd = d; best = t.id; } } if (best) this.sim.race.start(best); }
   }
   clawInput(cmd: 'left' | 'right' | 'up' | 'down' | 'drop'): void { this.sim.claw.input(cmd); }
@@ -120,6 +121,9 @@ export class Game {
       this.gfx.rig.snapBehind(p.mode === 'vehicle' && p.vehicle ? p.vehicle.heading() : p.heading);
     }
   }
+
+  // Activity hooks (GameUIHooks): BURP app "accept", and side-activity entry points.
+  acceptDelivery(id: number): void { this.sim.delivery.accept(id); }
 
   async start(): Promise<void> {
     this.onProgress('loading.world', 0.05);

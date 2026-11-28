@@ -1,0 +1,117 @@
+# m1-social evidence (2026-11-28T09:57:52Z): npx vitest run tests/unit tests/sim/social.test.ts tests/sim/delivery.test.ts
+
+ RUN  v5.1.1 /home/user/.worktrees/social
+
+stdout | tests/sim/social.test.ts > forum content > every template exists in zh-TW and en, uses only the vars the system provides, and incident bodies quote street, time and weather
+[phn005c] topics=26 templates=258
+
+ ✓ tests/unit/audio.engine.test.ts (16 tests) 3516ms
+   ✓ audio engine on a strict fake WebAudio context (13)
+     ✓ runs a long busy city session with every system and event without errors or range warnings 819ms
+     ✓ keeps per-frame automation traffic bounded (main-thread cost) 558ms
+     ✓ pauses world sound but keeps UI, and survives volume edge cases 352ms
+     ✓ tolerates junk in frames (NaN, missing sources, unknown kinds) 412ms
+stdout | tests/sim/social.test.ts > 鄉民夜市 BBS > M1-PHN-005: a scooter knocks a pedestrian over in crowded Ximending at 20:00; within 30 game-seconds of the first phone filming it a post names the street, time and weather
+[phn005] crime=hitPed filmers=18 post +15 game-s board=ximen street=峨眉街/Emei Street time=20:01 :: [問卦] 有沒有峨眉街一直有人被撞的八卦？ || 剛剛（20:01，雨後）在峨眉街，看到機車騎士把路人撞倒。路人跌坐在地上愣了三秒，接著爬起來追了半條街。台北人真的很耐撞。 :: [Q] Why does everyone keep getting hit on Emei Street?
+
+ ✓ tests/unit/audio.sequencer.test.ts (21 tests) 2815ms
+   ✓ generative sequencer (14)
+     ✓ station 0 (FM 91.3) (6)
+       ✓ renders valid events for every bar 798ms
+     ✓ station 1 (AM 1062) (6)
+       ✓ renders valid events for every bar 648ms
+stderr | tests/unit/i18n.test.ts > i18n runtime > interpolates vars, groups digits and resolves @key vars; switches language with listeners
+[i18n] missing key no.such.key
+
+ ✓ tests/unit/i18n.test.ts (7 tests) 1927ms
+   ✓ UI source uses the string tables (2)
+     ✓ has no hard-coded CJK text in UI/boot code 1256ms
+     ✓ every literal i18n key in UI/boot code exists in the tables 568ms
+ ✓ tests/unit/audio.dsp.test.ts (25 tests) 408ms
+ ✓ tests/unit/audio.vehicle.test.ts (15 tests) 126ms
+ ✓ tests/unit/audio.tunes.test.ts (12 tests) 117ms
+ ✓ tests/unit/audio.mixer.test.ts (7 tests) 10ms
+ ✓ tests/unit/ui.test.ts (9 tests) 11ms
+ ✓ tests/unit/bindings.test.ts (3 tests) 16ms
+ ✓ tests/unit/credits.test.ts (3 tests) 6ms
+ ✓ tests/unit/core.test.ts (6 tests) 17ms
+stdout | tests/sim/social.test.ts > 鄉民夜市 BBS > M1-PHN-005: every offence kind and the police storyline (chase, arrest, evaded) gets its own post with the right topic
+[phn005b] hitPed(police):1 hitVehicle(police):3 steal(police):2 shove(police):1 arcadeRide(police):0 redLight(police):0 wrongWay(police):2 reckless(police):0 chase+evaded+arrest ok arrest@艋舺大道
+
+stdout | tests/sim/delivery.test.ts > 飽嗝外送 BURP > M1-ACT-001: accept an order from a real eatery POI, pick it up at the shopfront, deliver to an address; pay by distance, time left and condition to the active lead
+[act001] #2047 隆新鬆餅屋 @ 中華路一段114巷41號 → 艋舺勤儉銀行（武昌街一段） (cafe#1470 → bank#1388 244 m) limit 100s; paid fast NT$98 (tip 38, 97s left) / +40s NT$86 (tip 26) / late NT$36; kai 820→918; yun +99
+
+stdout | tests/sim/social.test.ts > 鄉民夜市 BBS > M1-PHN-006: push/boo counts evolve over game time and posts accumulate ≥ 3 templated comments
+[phn006] post #10 forum.t.hitVehicle.1: push/boo(comments) every 3 game-min 3/0(1) > 7/3(2) > 11/4(4) > 17/5(5) > 21/6(6) > 26/7(7) > 29/9(8) > 33/9(9) > 36/9(9) > 39/9(10); 30/30 minutes changed; comments=push:行車紀錄器救台灣 | arrow:這條路一下雨真的很滑 | arrow:又是廣州街，每週都在撞 | arrow:這不是我家附近嗎 | push:希望保險理賠順利 | boo:這也能發一篇 | push:台北日常 | push:原PO辛苦了 | push:這篇會爆 | arrow:廣州街最近真的怪怪的
+
+stdout | tests/sim/delivery.test.ts > 飽嗝外送 BURP > M1-ACT-002: orders repeat: 5 consecutive orders have distinct pickup/dropoff pairs, all from world POIs and buildings
+[act002] 5 orders, 5 distinct pairs: 肉粽本舖 NT$109 [restaurant#691 → apartment90#4739 254 m] | 順利豆花總店 NT$94 [restaurant#953 → clinic#945 181 m] | 億甜冬瓜茶 NT$109 [drinks#1168 → shophouse#785 225 m] | 小林牛肉麵 NT$105 [restaurant#1039 → shop#1433 220 m] | 阿明碗粿專賣店 NT$117 [restaurant#1460 → apartment90#42 352 m]
+
+stdout | tests/sim/social.test.ts > 鄉民夜市 BBS > M1-PHN-005: the boards are never empty, ambient posts follow the weather and the clock, storage stays capped
+[phn005d] seeded boards={"gossip":3,"wanhua":3,"ximen":3} rain post=forum.t.rain.2 "[情報] 內江街路面很滑，騎車小心" after fast-forward posts=713 stored=60 boards={"gossip":29,"wanhua":19,"ximen":12} topics=temple,crowd,nightmarket,rain,scooter,claw,delivery,latenight,breakfast,mrt,afterRain,performer,garbage
+
+stdout | tests/sim/social.test.ts > phone messages > M1-PHN-004: 彪哥 and 小芸 threads are seeded, postMessage feeds missions, customers and story beats follow progress, each lead has a phone
+[phn004] kai threads=biao,yun,customer (11 msgs, unread 7) yun threads=kai; customer=msg.cust.accept.0,msg.cust.thanks.0; debt="阿凱，月底到了。NT$1,280,000，彪哥這邊幫你記得清清楚楚。"
+
+stdout | tests/sim/delivery.test.ts > 飽嗝外送 BURP > M1-ACT-003: crashing the scooter into a wall on the way spills the food: lower condition, lower payout
+[act003] crash force=0.91 crashes=1 condition 1.00→0.55; payout clean NT$108 vs crashed NT$74
+
+stdout | tests/sim/delivery.test.ts > 飽嗝外送 BURP > M1-ACT-008 (view data): offers are map markers and phone offers; the active order is a BURP receipt with stage, timer and payout
+[act008] offers=3 markers; receipt "飽嗝 #2047": 取餐 隆新鬆餅屋 / 送達 艋舺勤儉銀行（武昌街一段） / 餐點完好 100%; earnings today NT$98 (1 order)
+
+ ✓ tests/sim/delivery.test.ts (4 tests) 42802ms
+   ✓ 飽嗝外送 BURP (4)
+     ✓ M1-ACT-001: accept an order from a real eatery POI, pick it up at the shopfront, deliver to an address; pay by distance, time left and condition to the active lead 32303ms
+     ✓ M1-ACT-002: orders repeat: 5 consecutive orders have distinct pickup/dropoff pairs, all from world POIs and buildings 3899ms
+     ✓ M1-ACT-003: crashing the scooter into a wall on the way spills the food: lower condition, lower payout 3751ms
+     ✓ M1-ACT-008 (view data): offers are map markers and phone offers; the active order is a BURP receipt with stage, timer and payout 2172ms
+stdout | tests/sim/social.test.ts > save > serialize()/load() round-trips the forum and phones as plain JSON and evolves identically afterwards
+[social_save] 11373 bytes, posts=10 msgs=10; after 15 more game-min identical=true
+
+ ✓ tests/sim/social.test.ts (7 tests) 48042ms
+   ✓ 鄉民夜市 BBS (4)
+     ✓ M1-PHN-005: a scooter knocks a pedestrian over in crowded Ximending at 20:00; within 30 game-seconds of the first phone filming it a post names the street, time and weather 6550ms
+     ✓ M1-PHN-005: every offence kind and the police storyline (chase, arrest, evaded) gets its own post with the right topic 22165ms
+     ✓ M1-PHN-006: push/boo counts evolve over game time and posts accumulate ≥ 3 templated comments 4036ms
+     ✓ M1-PHN-005: the boards are never empty, ambient posts follow the weather and the clock, storage stays capped 4932ms
+   ✓ phone messages (1)
+     ✓ M1-PHN-004: 彪哥 and 小芸 threads are seeded, postMessage feeds missions, customers and story beats follow progress, each lead has a phone 1910ms
+   ✓ save (1)
+     ✓ serialize()/load() round-trips the forum and phones as plain JSON and evolves identically afterwards 7987ms
+
+ Test Files  13 passed (13)
+      Tests  135 passed (135)
+   Start at  09:55:23
+   Duration  48.98s (tests 95%, import 3%, transform 1%)
+
+
+# npx vitest run tests/sim/wanted.test.ts
+stdout | tests/sim/wanted.test.ts > levels and police > M1-WNT-011: police remember vehicle/character; switching decays heat 2× faster; repeat offenders get faster response
+ ✓ tests/sim/wanted.test.ts (20 tests) 85005ms
+   ✓ crimes (2)
+     ✓ M1-WNT-001: every crime kind produces a crime event with a severity 436ms
+     ✓ M1-WNT-001: gameplay offences are detected (shove on foot, arcade riding, hijack) 709ms
+   ✓ traffic offences (1)
+     ✓ M1-WNT-001: riding through a red light and riding against a one-way street are offences 1450ms
+   ✓ witnesses (7)
+     ✓ M1-WNT-002: only pedestrians within 35 m with line of sight become witnesses 332ms
+     ✓ M1-WNT-003: witnesses report after 4–10 s; heat only rises on report 1932ms
+     ✓ M1-WNT-003: a witness who leaves (>60 m) or is scared off before calling does not report 3075ms
+     ✓ M1-WNT-004: CCTV reports crimes in view after 2 s 726ms
+     ✓ M1-WNT-005: a crime nobody sees adds no heat 2059ms
+     ✓ M1-WNT-013: a police officer who sees a crime raises heat immediately 397ms
+     ✓ M1-PED-011 / M1-WNT-003: in a crowded Ximending evening, a crime gets filmed and reported within 10 s 4441ms
+   ✓ levels and police (7)
+     ✓ M1-WNT-006: heat thresholds map to levels 1–3 with wantedLevel events 1196ms
+     ✓ M1-WNT-007: heat decays after 15 s out of sight and reaches 0; it does not decay in police view 10776ms
+     ✓ M1-WNT-008: dispatch scales 1 / 3 / 5 units with level; level 3 comes from several sides 15745ms
+     ✓ M1-WNT-009: police close in on a stationary player within 60 s; scooters can use alleys 9816ms
+     ✓ M1-WNT-010: stopping next to police for 3 s at level ≥1 is an arrest: fine and respawn at the station 1664ms
+     ✓ M1-WNT-011: police remember vehicle/character; switching decays heat 2× faster; repeat offenders get faster response 11800ms
+     ✓ M1-WNT-012: in heavy rain police drive slower and no police scooters are sent 14099ms
+   ✓ pedestrian reactions and temples (3)
+     ✓ M1-PED-010: a fast scooter knocks a pedestrian down (no injury); they get up after 2–5 s and complain 2313ms
+     ✓ M1-WNT-017: no knock-downs inside temple zones — shoves are blocked with a hint 732ms
+     ✓ M1-WNT-018: a knock-out sends the player to the clinic with a bill (no death screen) 953ms
+      Tests  20 passed (20)
+   Duration  85.35s (tests 100%)

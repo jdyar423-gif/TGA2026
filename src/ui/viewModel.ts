@@ -2,7 +2,10 @@
 // their empty defaults until their systems land — see the "TODO(<feature>)" lines for where each one plugs in.
 import * as THREE from 'three/webgpu';
 import type { Game } from '../Game';
-import type { UIView } from './types';
+import type { DeliveryOfferView, ForumPostView, I18nVars, Lang, MessageView, ObjectiveView, UIView } from './types';
+import type { ForumPost, PhoneMessage } from '../sim/social/Social';
+import type { DeliveryOrder } from '../sim/activities/Delivery';
+import type { Loc } from '../sim/social/streets';
 import { getLang } from './i18n';
 import { keyLabel } from './format';
 import { wetGrip } from '../sim/vehicles/tuning';
@@ -10,7 +13,8 @@ import { distPointPolyline } from '../core/geom';
 import { Gps } from '../sim/nav/Gps';
 import { RACE_TRACKS } from '../sim/activities/Race';
 
-interface Cache { gps: Gps | null; route: { key: string; t: number; pts: [number, number][] | null }; sx: number; sz: number; zh: string; en: string; markers: UIView['markers']; plates: Map<number, string>; segGrid: Map<number, number[]>; subs: UIView['subtitles']; toasts: UIView['toasts']; cams: [number, number][]; fadeAt: number }
+interface SocialCache { key: string; forum: ForumPostView[]; messages: MessageView[] }
+interface Cache { gps: Gps | null; route: { key: string; t: number; pts: [number, number][] | null }; sx: number; sz: number; zh: string; en: string; markers: UIView['markers']; plates: Map<number, string>; segGrid: Map<number, number[]>; subs: UIView['subtitles']; toasts: UIView['toasts']; cams: [number, number][]; fadeAt: number; social: SocialCache }
 const CELL = 50;
 const cellKey = (gx: number, gz: number): number => (gx + 1000) * 2000 + (gz + 1000);
 const caches = new WeakMap<Game, Cache>();
@@ -49,7 +53,8 @@ function cache(game: Game): Cache {
         const k = cellKey(gx, gz); const l = segGrid.get(k); if (l) l.push(i); else segGrid.set(k, [i]);
       }
     });
-    c = { gps: null, route: { key: '', t: 0, pts: null }, sx: Infinity, sz: Infinity, zh: '', en: '', markers, plates: new Map(), segGrid, subs: [], toasts: [], cams: game.sim.wanted.cameras.map((q) => [q.x, q.z] as [number, number]), fadeAt: -1e9 };
+    c = { gps: null, route: { key: '', t: 0, pts: null }, sx: Infinity, sz: Infinity, zh: '', en: '', markers, plates: new Map(), segGrid, subs: [], toasts: [], cams: game.sim.wanted.cameras.map((q) => [q.x, q.z] as [number, number]), fadeAt: -1e9,
+      social: { key: '', forum: [], messages: [] } };
     caches.set(game, c);
     const cc = c;
     // sim events -> subtitles / toasts (collected per tick, expired here)
@@ -92,6 +97,40 @@ function gpsRoute(game: Game, c: Cache, target: [number, number] | null | undefi
   const r = c.gps.route(pos.x, pos.z, heading, target[0], target[1]);
   c.route = { key, t: now, pts: r ? r.pts.map((q) => [q[0], q[1]] as [number, number]) : [[pos.x, pos.z], target] };
   return c.route.pts;
+}
+
+// ---------------------------------------------------------------- 鄉民夜市 BBS, messages, 飽嗝外送 BURP
+const pickLoc = (l: Loc, lang: Lang): string => (lang === 'en' ? l.en || l.zh : l.zh);
+/** Language-neutral sim vars plus the bilingual ones (street names, addresses) resolved for the current language. */
+function withLoc(vars: I18nVars | undefined, loc: Record<string, Loc> | undefined, lang: Lang): I18nVars | undefined {
+  if (!loc) return vars;
+  const out: I18nVars = { ...vars };
+  for (const k of Object.keys(loc)) out[k] = pickLoc(loc[k], lang);
+  return out;
+}
+function postView(p: ForumPost, lang: Lang): ForumPostView {
+  const vars = withLoc(p.vars, p.loc, lang) ?? {};
+  return {
+    id: p.id, board: p.board, titleKey: p.titleKey, vars, author: p.author, push: p.push, boo: p.boo, atGameMin: p.atGameMin, bodyKey: p.bodyKey, bodyVars: vars,
+    // comments may quote the post's street/time; follow-ups carry their own street
+    comments: p.comments.map((cm) => ({ author: cm.author, key: cm.key, vars: cm.vars || cm.loc ? { ...vars, ...withLoc(cm.vars, cm.loc, lang) } : vars, push: cm.tag === 'push', tag: cm.tag })),
+  };
+}
+function messageView(m: PhoneMessage, lang: Lang): MessageView {
+  return { id: m.id, thread: m.thread, fromKey: m.fromKey, key: m.key, vars: withLoc(m.vars, m.loc, lang), mine: m.mine, atGameMin: m.atGameMin };
+}
+/** Forum + the active lead's phone, re-mapped only when the social system changed (or language / lead switched). */
+function socialViews(game: Game, c: Cache, lang: Lang): SocialCache {
+  const s = game.sim.social, who = game.sim.player.active;
+  const key = `${s.version}|${lang}|${who}`;
+  if (c.social.key !== key) c.social = { key, forum: s.forum.map((p) => postView(p, lang)), messages: s.phone(who).map((m) => messageView(m, lang)) };
+  return c.social;
+}
+function offerView(o: DeliveryOrder, payout: number, lang: Lang): DeliveryOfferView {
+  return {
+    id: o.id, restaurantKey: '', restaurantName: o.pickup.name, pickup: [o.pickup.x, o.pickup.z], dropoff: [o.dropoff.x, o.dropoff.z],
+    pickupStreet: pickLoc(o.pickupLabel, lang), dropoffStreet: pickLoc(o.dropoffLabel, lang), payout, timeLimitS: o.timeLimitS,
+  };
 }
 
 export function buildUIView(game: Game): UIView {
@@ -157,8 +196,29 @@ export function buildUIView(game: Game): UIView {
   }
   const station = game.audio?.radioStation ?? null;
   const info = station !== null ? game.audio?.engine.stations().find((s) => s.id === station) : undefined;
+  // phone: forum + messages (cached), BURP offers / active order (receipt objective, map target)
+  const lang = getLang();
+  const soc = socialViews(game, c, lang);
+  const dl = sim.delivery, act = dl.active;
+  let activeDelivery: DeliveryOfferView | null = null, payNow = 0;
+  if (act) {
+    payNow = dl.payoutNow().total;
+    activeDelivery = { ...offerView(act, payNow, lang), stage: act.stage, timeLeftS: Math.max(0, act.timeLeftS) };
+    const tg = act.stage === 'pickup' ? act.pickup : act.dropoff;
+    const d = Math.hypot(tg.x - pos.x, tg.z - pos.z);
+    const lines: ObjectiveView['lines'] = [
+      { key: 'obj.delivery.pickup', vars: { place: act.pickup.name }, state: act.stage === 'pickup' ? 'active' : 'done', distM: act.stage === 'pickup' ? d : undefined },
+      { key: 'obj.delivery.dropoff', vars: { place: activeDelivery.dropoffStreet }, state: act.stage === 'dropoff' ? 'active' : 'todo', distM: act.stage === 'dropoff' ? d : undefined },
+    ];
+    if (act.stage === 'dropoff') lines.push({ key: 'obj.delivery.food', vars: { pct: Math.round(act.condition * 100) }, state: 'todo' });
+    if (act.late) lines.push({ key: 'obj.delivery.late', state: 'active' });
+    objective = { id: `burp-${act.id}`, titleKey: 'obj.delivery.title', vars: { id: String(act.id).padStart(4, '0') }, lines, timerS: Math.max(0, act.timeLeftS), payout: payNow, target: [tg.x, tg.z], storeKey: 'brand.burp' };
+  }
+  const offers = dl.offers.map((o) => offerView(o, dl.quote(o), lang))
+    .sort((a, b) => Math.hypot(a.pickup[0] - pos.x, a.pickup[1] - pos.z) - Math.hypot(b.pickup[0] - pos.x, b.pickup[1] - pos.z));
+  const earned = dl.earningsToday();
   return {
-    lang: getLang(),
+    lang,
     paused: game.paused,
     time: { hours: sim.clock.state.hours, day: sim.clock.state.day, weather: w.kind, rain: w.rain },
     player: {
@@ -180,13 +240,17 @@ export function buildUIView(game: Game): UIView {
     subtitles: c.subs.filter((x) => x.untilMs > performance.now()),
     toasts: c.toasts,
     radio: { station, nameKey: info?.nameKey ?? null, freq: info?.freq ?? null },
-    // TODO(M1-PHN-004/005/007): social + delivery systems
-    phone: { messages: [], forum: [], offers: [], activeDelivery: null, unread: 0 },
-    // static places + the street cameras around you (路口監視器: crimes they see are reported)
+    phone: {
+      messages: soc.messages, forum: soc.forum, offers, activeDelivery, unread: sim.social.unread(p.active),
+      earnings: { today: earned.today, orders: earned.orders, log: dl.history.slice(-12).map((r) => ({ id: r.id, name: r.name, payout: r.payout, atGameMin: r.atGameMin })) },
+    },
+    // static places, mission/race starts, the street cameras around you (路口監視器: crimes they see are reported) and
+    // BURP offers (pickups; the active order's pickup/dropoff are drawn from phone.activeDelivery)
     markers: c.markers.concat(mo ? [] : sim.missions.available().map((d) => { const [x, z] = sim.missions.startPos(d); return { kind: 'mission' as const, x, z, labelKey: d.titleKey }; }))
       .concat(mo || rr ? [] : RACE_TRACKS.map((t) => { const [x, z] = sim.race.startPos(t); return { kind: 'race' as const, x, z, labelKey: t.titleKey }; }))
-      .concat(c.cams.filter(([x, z]) => Math.abs(x - pos.x) < 160 && Math.abs(z - pos.z) < 160).map(([x, z]) => ({ kind: 'cctv' as const, x, z, labelKey: 'marker.cctv' }))),
-    activity: activityView(game),
+      .concat(c.cams.filter(([x, z]) => Math.abs(x - pos.x) < 160 && Math.abs(z - pos.z) < 160).map(([x, z]) => ({ kind: 'cctv' as const, x, z, labelKey: 'marker.cctv' })))
+      .concat(act ? [] : dl.offers.map((o) => ({ kind: 'delivery' as const, x: o.pickup.x, z: o.pickup.z, labelKey: 'marker.delivery' }))),
+    activity: act ? { kind: 'delivery', data: { id: act.id, stage: act.stage, timeLeftS: Math.ceil(Math.max(0, act.timeLeftS)), condition: Math.round(act.condition * 100), payout: payNow } } : activityView(game),
     // black, then fade back in over ~2 s after an arrest or a knock-out
     fade: Math.max(0, Math.min(1, 1.25 - (performance.now() - c.fadeAt) / 1600)),
   };
