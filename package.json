@@ -1,0 +1,49 @@
+{
+  "name": "taipei-rush",
+  "version": "0.1.0",
+  "private": true,
+  "description": "TAIPEI RUSH 台北狂飆 — original open-world action sandbox set in Ximending/Wanhua, Taipei. Browser (three.js WebGPU + Rapier).",
+  "type": "module",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --port 4173 --strictPort --host 127.0.0.1",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint --max-warnings=0 src tools tests",
+    "test": "vitest run",
+    "test:unit": "vitest run tests/unit",
+    "test:sim": "vitest run tests/sim",
+    "world:fetch": "tsx tools/world/fetch.ts",
+    "world:build": "tsx tools/world/build.ts",
+    "fonts:build": "tsx tools/fonts/build-fonts.ts",
+    "verify": "tsx tools/verify/verify.ts --full",
+    "verify:fast": "tsx tools/verify/verify.ts --fast",
+    "features:summary": "tsx tools/features/summary.ts",
+    "shots": "tsx tools/shots/shots.ts",
+    "bench:ci": "tsx tools/bench/bench-ci.ts",
+    "e2e": "tsx tools/e2e/run-e2e.ts"
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "0.21.0",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "22.19.1",
+    "@types/three": "0.187.0",
+    "eslint": "10.14.0",
+    "playwright": "1.63.0",
+    "proj4": "2.23.0",
+    "shapefile": "0.6.6",
+    "subset-font": "2.9.0",
+    "tsx": "4.23.15",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0",
+    "vite": "8.3.8",
+    "vitest": "5.1.1"
+  }
+}

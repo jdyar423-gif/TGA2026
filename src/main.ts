@@ -1,0 +1,28 @@
+import * as THREE from 'three/webgpu';
+import { pass, mrt, output, emissive, uniform } from 'three/tsl';
+import { bloom } from 'three/addons/tsl/display/BloomNode.js';
+
+const params = new URLSearchParams(location.search);
+const forceWebGL = params.get('renderer') === 'webgl';
+const canvas = document.getElementById('game') as HTMLCanvasElement;
+const renderer = new THREE.WebGPURenderer({ canvas, antialias: true, forceWebGL });
+renderer.setSize(window.innerWidth, window.innerHeight);
+await renderer.init();
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x3a3440);
+const cam = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 500);
+cam.position.set(3, 2, 5); cam.lookAt(0, 0, 0);
+const box = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardNodeMaterial({ color: 0xcc4422 }));
+scene.add(box);
+const neon = new THREE.Mesh(new THREE.BoxGeometry(0.2, 2, 0.2), new THREE.MeshStandardNodeMaterial({ color: 0x000000, emissive: 0xff2266, emissiveIntensity: 3 }));
+neon.position.set(1.5, 0.5, 0); scene.add(neon);
+scene.add(new THREE.HemisphereLight(0xffeedd, 0x202030, 1.5));
+const pipeline = new THREE.RenderPipeline(renderer);
+const scenePass = pass(scene, cam);
+scenePass.setMRT(mrt({ output, emissive }));
+const strength = uniform(0.8);
+pipeline.outputNode = scenePass.getTextureNode('output').add(bloom(scenePass.getTextureNode('emissive'), 1.0, 0.4, 0.0).mul(strength));
+(window as any).__ready = false;
+let frames = 0;
+renderer.setAnimationLoop(() => { box.rotation.y += 0.01; pipeline.render(); frames++; if (frames > 5) (window as any).__ready = true; });
+(window as any).__info = () => ({ backend: (renderer.backend as any).isWebGPUBackend ? 'webgpu' : 'webgl', calls: renderer.info.render.calls, frames });

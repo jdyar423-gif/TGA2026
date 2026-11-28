@@ -1,0 +1,72 @@
+# TAIPEI RUSH 台北狂飆 — agent guide
+
+Original GTA-genre open-world action sandbox set in a real, recognisable Taipei (Ximending + Wanhua slice),
+running in desktop browsers. Judged by *playing it*: does it feel like Taipei, is moving through it fun.
+Vision/art bible: `docs/VISION.md` (zh-TW). Interfaces/budgets: `docs/ARCHITECTURE.md`. Debug API: `docs/DEBUG_API.md`.
+ADRs: `docs/DECISIONS.md`. Done-contract: `features.json`. Session log: `PROGRESS.md` (newest first).
+
+## Run & verify
+- Setup (idempotent): `bash scripts/init.sh` (npm ci with legacy-peer-deps, fonts, world build if missing)
+- Dev: `npm run dev` → http://127.0.0.1:5173/?renderer=webgl&skipIntro=1
+- Prod: `npm run build && npm run preview` → http://127.0.0.1:4173/
+- World data: `npm run world:build` (offline; raw cache in `data/raw/`), refetch: `npm run world:fetch -- --refresh`
+- Fonts: `npm run fonts:build` after adding any new CJK text
+- Verify: `npm run verify:fast` while iterating; `npm run verify` before flipping features/closing milestones
+- Other: `npm run features:summary`, `npm run shots`, `npm run bench:ci`, `npm run e2e`
+- Skill: `.claude/skills/verify/SKILL.md` explains the ladder and how to read output.
+
+## Module map
+- `src/core/` math (heading convention!), seeded RNG, event bus, i18n tables (`src/core/i18n/*.json`)
+- `src/sim/` pure simulation, Node-runnable, fixed 60 Hz: world, physics (Rapier), vehicles, player,
+  traffic, peds, wanted, clock (time+weather), missions, social (forum/messages), save. `Sim.ts` is the root.
+- `src/render/` three.js WebGPURenderer (+WebGL2 fallback), TSL materials, chunk meshes/LOD, sky, rain, post, cameras
+- `src/audio/` WebAudio synthesis (engines, ambience, radio, garbage-truck tunes)
+- `src/ui/` DOM HUD, phone, menus, settings, subtitles, claw-machine minigame
+- `src/input/` keyboard/mouse/gamepad → InputFrame, rebinding, scripted input
+- `src/debug/` `window.__game` API, telemetry, bench mode
+- `tools/` world pipeline, fonts, verify, shots, bench, e2e runner, features summary
+- `tests/unit`, `tests/sim` (Vitest, Node), `tests/e2e` (Playwright bots)
+- `ui-mockup/` HTML/CSS HUD + phone mockups (MRT signage × convenience-store receipt)
+
+## Autonomy rules (condensed from the original brief)
+- Unattended run. Never end a turn without a tool call unless: run goal met, need human-only input
+  (credentials, paid keys, legal/IP call), or next step is destructive outside this repo.
+- Reversible choices: decide, write an ADR in `docs/DECISIONS.md`, move on.
+- Session loop: orient (PROGRESS top, `features:summary`, `git log --oneline -15`, `verify:fast`, `date` vs budget)
+  → pick highest-leverage failing feature of current milestone → small commits keeping game playable
+  → verify at the needed level → flip status only with THIS session's evidence → commit, PROGRESS.md, pitfalls.
+- Every ~3 h and at milestone gates: run `art-director` + `playtester` subagents (they never read code) and a
+  per-module review (blockers only, adversarially verified). Fix blockers first.
+- Milestone closes only when every evaluator item ≥4/5 and no open blockers. After 3 focused rounds <4:
+  record a "known gap" in PROGRESS.md (max one per evaluator per milestone) and move on.
+- `features.json`: after creation only `status` and `evidence` change. Wrong entry → mark `blocked` with reason
+  and add a corrected entry. Status ∈ failing|passing|blocked. Evidence = test name + log line or screenshot path.
+- Never weaken tests/acceptance to go green; never special-case test inputs.
+- Report only what tool output in this session shows; say "unverified" otherwise.
+- Keep context clean: commands print short summaries, details to `logs/`; delegate broad exploration.
+- No network calls at game runtime. No secrets in repo. Don't push unless the user asks
+  (origin = github.com/jdyar423-gif/tga2026, currently read-only in this session).
+- Code, comments, commit messages: English. `docs/` and evaluator reports: Traditional Chinese.
+- Parallel work: only after interfaces are in ARCHITECTURE.md; each subagent gets feature ids, contract,
+  verify command, own worktree; avoid heavy commands in parallel. Claim with `locks/<feature-id>` if multi-session.
+
+## Content rules (IP, rating)
+- Teen rating: arcade action, crime comedy, no blood, no sexual content. Peds fall and get up, never die on screen.
+- Original IP only; parody brands (see VISION table); landmarks renamed; no real people/politics.
+- Temples and faith shown respectfully (no crime gameplay inside temples, processions not attackable).
+- Audio: synthesized or public domain only. Deps/fonts: MIT/Apache/BSD/OFL, listed in CREDITS.md + in-game credits.
+- Attribution: "© OpenStreetMap contributors" (ODbL) and 臺北市建築管理工程處 (政府資料開放授權條款第1版).
+- Avoid list (VISION): cyberpunk Asia collage, red-lantern Chinatown, Simplified Chinese, JP/KR street conventions,
+  uniform glass towers in old town, empty sidewalks, spotless new asphalt.
+
+## Pitfalls (add one line whenever something costs >10 min)
+- Headless Chromium on Linux: WebGPU fails ("Instance dropped in popErrorScope") → screenshots black.
+  Always use `?renderer=webgl` in automation (ADR-009). Look at a screenshot yourself before trusting a pipeline.
+- Software rendering fps is meaningless: assert draw calls, triangles, heap, CPU frame time; real fps via `?bench=1`.
+- `npm install` crashes in arborist (`edgesOut`) without `.npmrc` legacy-peer-deps=true (ADR-008).
+- Overpass API is blocked here; OSM API 0.6 `map` works (ADR-010). Never hammer it: cache is in `data/raw/osm/`.
+- three r183+: `PostProcessing` renamed `RenderPipeline`; import from `three/webgpu`, TSL from `three/tsl`.
+- TWD97 SHP (EPSG:3826) has null geometries and MultiPolygons — skip nulls, handle both ring shapes.
+- Local coords: x=east, y=up, z=SOUTH. heading h → forward (sin h, 0, cos h). Don't invent another convention.
+- Playwright: use the repo's `playwright@1.63.0` (matches /opt/pw-browsers chromium-1243); never `playwright install`.
+- Rapier compat must be initialised once (`await RAPIER.init()`) before any world is created, in Node and browser.

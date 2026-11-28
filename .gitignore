@@ -1,0 +1,12 @@
+node_modules/
+dist/
+logs/
+*.log
+.vite/
+coverage/
+reports/shots/_tmp/
+playtests/adhoc/_out/
+test-results/
+.DS_Store
+/tmp/
+jdyar423-gif/

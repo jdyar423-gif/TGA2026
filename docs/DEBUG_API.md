@@ -1,0 +1,107 @@
+# 除錯 API（`window.__game`）
+
+> 測試、機器人、評審都靠這個 API 操作遊戲，**必須保持穩定**。新增可以，改名或改語意要先在此標記棄用並保留舊名一個里程碑。
+> 實作：`src/debug/api.ts`。型別：`src/debug/types.ts`。
+
+## 網址參數
+
+| 參數 | 意義 |
+|---|---|
+| `renderer=webgl` | 強制 WebGL2 後端（自動化截圖一律使用，見 ADR-009） |
+| `seed=<int>` | 模擬亂數種子（預設 1337） |
+| `time=<0-24>` | 起始遊戲時間（小時，可小數） |
+| `weather=clear\|cloudy\|rain\|storm\|afterRain` | 起始天氣 |
+| `bookmark=<name>` | 載入後直接套用鏡頭書籤（含時間與天氣） |
+| `quality=low\|medium\|high` | 畫質預設 |
+| `lang=zh-TW\|en` | 介面語言 |
+| `skipIntro=1` | 跳過標題畫面，直接進遊戲 |
+| `norender=1` | 不渲染（機器人加速用；sim、UI、音訊照跑） |
+| `bench=1` | 效能量測模式：飛越腳本後輸出 JSON 報告（`__game.benchReport`） |
+| `char=kai\|yun` | 起始主角 |
+| `mission=<id>` | 直接開始某任務（測試用） |
+
+## 狀態
+
+- `__game.ready: boolean` — 世界載入完成且已渲染第一幀（`norender=1` 時為 sim 就緒）。
+- `__game.version: string`、`__game.seed: number`
+
+## 時間、天氣、流程
+
+```ts
+__game.setTime(hours: number): void          // 0–24，立即跳轉
+__game.getTime(): number
+__game.setTimeScale(gameSecondsPerRealSecond: number): void   // 預設 60（1 真實秒 = 1 遊戲分）
+__game.setWeather(kind: 'clear'|'cloudy'|'rain'|'storm'|'afterRain', intensity?: number): void
+__game.pause(paused: boolean): void
+__game.step(ticks: number): void             // 同步推進 sim N 個 1/60 s tick（暫停狀態下也可用），之後渲染一幀
+```
+
+## 玩家與實體
+
+```ts
+__game.teleport(x: number, z: number, opts?: { heading?: number }): void   // 區域公尺座標，自動貼地
+__game.teleportTo(place: string): void       // 具名地點：'ximending', 'octagon', 'longfu', 'redbrick', 'nightmarket', 'arcade_kangding', ...（list 見 places()）
+__game.places(): { id: string; x: number; z: number; label: string }[]
+__game.spawn(kind: 'scooter'|'car'|'taxi'|'police'|'ped', x?: number, z?: number, opts?: { heading?: number }): number   // 回傳實體 id
+__game.enterVehicle(id?: number): boolean    // 不給 id = 最近的載具
+__game.exitVehicle(): void
+__game.switchCharacter(who?: 'kai'|'yun'): void
+```
+
+## 腳本化輸入
+
+```ts
+__game.input.set(frame: Partial<InputFrame>): void   // 持續套用直到 clear()；與真實裝置輸入合併（腳本優先）
+__game.input.clear(): void
+__game.input.hold(frame: Partial<InputFrame>, ticks: number): void  // 套用 N tick 後自動清除（搭配 step 或即時遊玩）
+__game.input.press(key: 'interact'|'horn'|'switchChar'|'action'|'jump'|'phone'|'pause'): void      // 單次邊緣觸發
+```
+
+`InputFrame` 欄位見 docs/ARCHITECTURE.md §5（`throttle`、`brake`、`steer`、`moveX`、`moveY`、`handbrake`、`horn`、`sprint`、`interact`…）。
+
+## 鏡頭
+
+```ts
+__game.camera.bookmarks(): string[]
+__game.camera.bookmark(name: string): void   // 套用書籤（位置、目標、FOV、時間、天氣）
+__game.camera.mode(m: 'follow'|'free'|'fixed'): void
+__game.camera.set(pos: [x,y,z], target: [x,y,z], fov?: number): void
+```
+
+## 任務、通緝、存讀檔
+
+```ts
+__game.missions.list(): { id: string; kind: 'main'|'side'; state: 'locked'|'available'|'active'|'done' }[]
+__game.missions.start(id: string): void
+__game.missions.state(): MissionView | null
+__game.wanted.get(): { heat: number; level: number; lastSeen: [number, number] | null; searching: boolean }
+__game.wanted.set(level: 0|1|2|3): void
+__game.wanted.clear(): void
+__game.save(): SaveData        // 也寫入 localStorage 'taipeirush.save.0'
+__game.load(data?: SaveData): void
+```
+
+## 遙測
+
+```ts
+__game.telemetry(): {
+  tick: number; fps: number; frameMs: number; simMs: number;
+  drawCalls: number; triangles: number; heapMB: number | null; errors: number;
+  chunksLoaded: number; renderer: 'webgpu'|'webgl'|'none';
+  time: number; weather: string;
+  player: { x: number; y: number; z: number; heading: number; speedKmh: number; mode: 'foot'|'vehicle'; vehicle: string | null; grounded: boolean; lean: number; character: 'kai'|'yun' };
+  wanted: { heat: number; level: number };
+  counts: { vehicles: number; peds: number; police: number };
+}
+__game.errors(): string[]      // 收集到的 console.error 與未捕捉例外
+```
+
+## 範例（Playwright）
+
+```js
+await page.goto('http://127.0.0.1:4173/?renderer=webgl&skipIntro=1&seed=7&time=21&weather=afterRain');
+await page.waitForFunction(() => window.__game?.ready);
+await page.evaluate(() => { __game.teleportTo('ximending'); __game.spawn('scooter'); __game.enterVehicle(); });
+await page.evaluate(() => { __game.input.set({ throttle: 1 }); __game.step(180); });
+const t = await page.evaluate(() => __game.telemetry());
+```

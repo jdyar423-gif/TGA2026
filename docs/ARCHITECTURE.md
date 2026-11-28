@@ -1,0 +1,187 @@
+# 架構（ARCHITECTURE）
+
+> 模組、資料流、介面與預算。介面一旦在此定案，平行子代理就依此實作；要改介面先改這份文件。
+> 識別字、程式碼一律英文；說明用繁體中文。
+
+## 1. 總覽與資料流
+
+```
+data/raw/ (OSM XML, TPE SHP)            離線
+   │  npm run world:build  (tools/world/*.ts, Node)
+   ▼
+public/world/manifest.json + roads.json + chunk_<cx>_<cz>.json      (ODbL 衍生資料)
+   │  fetch()（瀏覽器）或 fs（Node 測試）
+   ▼
+src/sim  ── Sim.step(InputFrame) 固定 60 Hz ──► SimState（唯讀快照）＋ SimEvent 事件
+   ▲                                         │
+src/input（鍵鼠／手把／腳本）               ├─► src/render（three.js WebGPU，插值繪製）
+src/debug（window.__game）                  ├─► src/audio（WebAudio 合成）
+                                            └─► src/ui（DOM HUD、手機、選單、字幕）
+```
+
+- **模擬與渲染分離**：`src/sim` 與 `src/core` 不得 import three、DOM、WebAudio（ESLint `no-restricted-imports` 強制）。Sim 能在 Node 以固定種子無頭執行（Vitest `tests/sim`）。
+- 隨機：sim 內只用 `core/rng.ts` 的種子化 RNG，禁止 `Math.random()`／`Date.now()`。
+- 時間：固定步長 `DT = 1/60` 秒。瀏覽器主迴圈用累加器，每幀最多追 5 步；渲染在 `prev` 與 `curr` 狀態間插值（`alpha`）。
+- 物理：Rapier `@dimforge/rapier3d-compat`（WASM inline，Node 與瀏覽器同一套）。
+
+## 2. 座標系
+
+- 區域 ENU 公尺座標：**x = 東、y = 上、z = 南**（北 = −z），與 three.js 右手 Y-up 一致。
+- 原點：切片 bbox 中心（lat 25.0395, lon 121.504），以自訂 Transverse Mercator（`+proj=tmerc +lat_0=25.0395 +lon_0=121.504 +k=1`）投影。
+- OSM（WGS84）與建管處 SHP（TWD97 / EPSG:3826）都先轉 WGS84 再投影到同一個區域座標（`tools/world/proj.ts`）。
+- 角度：`heading` = 繞 +y 軸的旋轉角（弧度）；模型本地前方為 +z，所以前進方向 = `(sin h, 0, cos h)`（h=0 朝南、h=π 朝北、h=π/2 朝東）。四元數 = `axisAngle(+y, h)`。所有模組只透過 `core/math.ts` 的 `headingToDir()`／`dirToHeading()` 換算。
+
+## 3. 模組地圖
+
+| 路徑 | 職責 | 可依賴 |
+|---|---|---|
+| `src/core/` | 數學、RNG、事件匯流排、i18n 字串表、常數、設定型別 | 無 |
+| `src/sim/world/` | 載入 WorldData、空間索引（格網）、道路／車道圖查詢、行人圖 | core |
+| `src/sim/physics/` | Rapier 世界、建物與地面碰撞體、射線查詢、碰撞群組 | core, world |
+| `src/sim/vehicles/` | 載具定義（調校表）、玩家駕駛的 Rapier 射線載具（機車、汽車、計程車）、損壞 | physics |
+| `src/sim/player/` | 步行（Rapier 運動學角色控制器）、上下車、雙主角切換 | vehicles |
+| `src/sim/traffic/` | 號誌、車道代理人（IDM）、機車潮／停等區、兩段式左轉、公車計程車 | world |
+| `src/sim/peds/` | 行人代理人、作息排程、反應（逃跑、罵人、拍片）、垃圾車儀式 | world |
+| `src/sim/wanted/` | 犯罪事件、目擊者、監視器、通緝熱度、警察派遣與 AI、記憶 | peds, traffic |
+| `src/sim/clock/` | 時鐘（遊戲時間）、天氣狀態機（晴、陰、雨、雷陣雨）、抓地力係數 | core |
+| `src/sim/missions/` | 任務框架（步驟、目標、觸發、失敗）、主線三任務、支線（外送、競速、夾娃娃機） | 全部 sim |
+| `src/sim/social/` | 鄉民論壇貼文生成、手機訊息 | wanted, missions |
+| `src/sim/save/` | 存讀檔（JSON，版本化） | 全部 sim |
+| `src/sim/Sim.ts` | 頂層：建構、`step()`、`state`、`events`、`serialize()` | 全部 sim |
+| `src/render/` | WebGPURenderer（`?renderer=webgl` 強制 WebGL2）、TSL 材質、區塊網格與 LOD 串流、天空霧光、濕地反射、雨、載具與行人實例化、後製、鏡頭 | three, sim 型別 |
+| `src/audio/` | WebAudio：引擎聲、環境音床、事件音效、兩個程序化電台、垃圾車音樂 | sim 型別 |
+| `src/ui/` | DOM HUD、手機（地圖、訊息、論壇、外送 app）、選單、設定、字幕、製作名單、夾娃娃機小遊戲 | sim 型別, i18n |
+| `src/input/` | 鍵鼠／手把 → `InputFrame`、按鍵重設、腳本化輸入佇列 | core |
+| `src/debug/` | `window.__game`、遙測、`?bench=1` | 全部 |
+| `tools/world/` | 離線世界管線 | Node only |
+| `tools/verify/`, `tools/shots/`, `tools/bench/`, `tools/e2e/` | 驗證階梯、截圖、效能、機器人試玩 | Node + Playwright |
+
+## 4. 世界資料格式（`public/world/`）
+
+所有座標為區域公尺，保留 2 位小數。檔案皆為 JSON。
+
+```ts
+interface WorldManifest {
+  version: 1;
+  builtAt: string;               // ISO 時間
+  origin: { lat: number; lon: number };
+  bounds: { minX: number; minZ: number; maxX: number; maxZ: number }; // 可玩範圍
+  chunkSize: 200;
+  chunks: { id: string; cx: number; cz: number; file: string; buildings: number }[];
+  sources: { name: string; license: string; attribution: string; fetchedAt: string }[];
+  compressions: string[];        // 距離壓縮紀錄（目前無）
+}
+
+// roads.json —— 全域道路網（交通與導航需要整張圖）
+interface RoadNetwork {
+  nodes: { id: number; x: number; z: number; signal?: number; degree: number }[];
+  segments: RoadSegment[];
+  lanes: Lane[];
+  connections: LaneConnection[];   // 路口內的車道銜接
+  signals: SignalSpec[];
+  pedNodes: { id: number; x: number; z: number }[];   // 行人圖（人行道、騎樓、徒步區、斑馬線）
+  pedEdges: { a: number; b: number; kind: 'sidewalk'|'arcade'|'crossing'|'footway'|'plaza'; signal?: number }[];
+  streetNames: { seg: number; zh: string; en: string }[];
+}
+interface RoadSegment {
+  id: number; a: number; b: number;            // node id
+  pts: [number, number][];                      // 中心線
+  cls: 'trunk'|'primary'|'secondary'|'tertiary'|'residential'|'service'|'alley'|'pedestrian';
+  width: number;                                // 車道路面寬
+  lanesF: number; lanesB: number;               // 順向（a→b）、逆向車道數
+  oneway: boolean; name?: string; nameEn?: string;
+  sidewalk: number;                             // 每側人行道寬（0 = 無）
+  arcade: boolean;                              // 兩側是否騎樓
+  scooterBox: boolean;                          // 路口是否畫機車停等區
+  twoStageLeft: boolean;                        // 機車是否須兩段式左轉
+}
+interface Lane {
+  id: number; seg: number; dir: 1 | -1; index: number;  // index 0 = 最內側
+  pts: [number, number][]; width: number; speed: number; // m/s
+  from: number; to: number;                              // node id（行進方向）
+  kind: 'mixed'|'car'|'scooter';                         // 最外側常為機車優先
+  stopS: number;                                          // 停止線沿線距離（公尺）
+}
+interface LaneConnection { id: number; from: number; to: number; node: number; turn: 'L'|'S'|'R'|'U'; pts: [number, number][]; group: number }
+interface SignalSpec { id: number; node: number; cycle: number; offset: number; phases: { groups: number[]; green: number; yellow: number; allRed: number }[] }
+
+// chunk_<cx>_<cz>.json
+interface ChunkData {
+  id: string; cx: number; cz: number;
+  buildings: Building[];
+  pois: Poi[];
+  props: Prop[];              // 路邊機車、樹、路燈、號誌桿、垃圾桶、消防栓、變電箱…
+  zones: Zone[];              // 夜市、廟埕、徒步區、騎樓街、住宅巷弄、河濱
+  ground: GroundMesh;         // 路面／人行道／標線三角網（離線三角化）
+  signs: SignSpec[];          // 招牌（直立、橫式、霓虹、路牌）
+}
+interface Building {
+  id: number; poly: [number, number][];  // 逆時針（從上往下看）外環
+  h: number; floors: number; minH?: number;
+  style: 'apartment70'|'apartment90'|'tower'|'shophouse'|'redbrick'|'temple'|'octagon'|'glass'|'market'|'shed';
+  arcade: number[];            // 有騎樓的邊索引
+  roof: 'flat'|'addon'|'temple'|'pitched';
+  src: 'osm'|'tpe'|'infill'; name?: string; landmark?: string; seed: number;
+}
+```
+
+## 5. Sim 介面（`src/sim/Sim.ts`）
+
+```ts
+class Sim {
+  static async create(opts: { seed: number; world: WorldData; startTime?: number; character?: 'kai'|'yun' }): Promise<Sim>;
+  step(input: InputFrame): void;             // 推進一個 1/60 s tick
+  readonly tick: number;
+  readonly state: SimState;                  // 唯讀；渲染／UI／音訊每幀讀取
+  readonly events: EventBus<SimEvent>;       // 每 tick 產生的事件
+  serialize(): SaveData; load(save: SaveData): void;
+  debug: SimDebug;                           // teleport、setTime、setWeather、spawn…（給 window.__game）
+}
+interface InputFrame {           // 由 src/input 或腳本產生；全部數值有界
+  moveX: number; moveY: number;  // 步行 −1..1
+  throttle: number; brake: number; steer: number; // 0..1, 0..1, −1..1
+  handbrake: boolean; horn: boolean; sprint: boolean; jump: boolean;
+  interact: boolean;             // 上下車／互動（邊緣觸發由 sim 判斷）
+  lookYaw: number; lookPitch: number; // 鏡頭角（render 回傳給 sim 作為步行方向參考）
+  switchChar: boolean; action: boolean;
+}
+interface SimState {
+  tick: number; clock: ClockState; weather: WeatherState;
+  player: PlayerState;           // 角色、位置、朝向、模式（foot|vehicle）、載具 id、金錢、債務
+  vehicles: VehicleView[];       // 玩家載具＋交通載具＋警車（位置、四元數、速度、種類、燈號、壓車角）
+  peds: PedView[];               // 位置、朝向、動作（walk|idle|flee|film|fall|queue）、外觀種子
+  signals: { id: number; state: number[] }[];
+  wanted: WantedState;           // heat、level 0–3、警方最後目擊位置、搜索狀態
+  mission: MissionView | null;   // 目前任務、目標文字 key、標記
+  activity: ActivityView | null;
+  forum: ForumPost[]; messages: PhoneMessage[];
+}
+```
+
+事件（`SimEvent`，`type` 字串聯集）：`crime`、`witness`、`report`、`wantedLevel`、`policeSpawn`、`arrest`、`missionStart|Step|Complete|Fail`、`subtitle`、`forumPost`、`message`、`sfx`（碰撞、喇叭、煞車）、`signalChange`、`garbageTruck`、`vehicleEnter|Exit`、`characterSwitch`、`weatherChange`。
+
+## 6. 渲染（`src/render/`）
+
+- `WebGPURenderer({ forceWebGL })`；`?renderer=webgl` 強制 WebGL2（自動化截圖一律用它）。後製用 `THREE.RenderPipeline`（r183 起 `PostProcessing` 改名）＋ MRT emissive ＋ `bloom()`。
+- 區塊：每 200 m 區塊合併成少數幾個 mesh（建物立面一個材質、地面一個、招牌一個實例化），距離 LOD：近（全細節＋騎樓柱＋冷氣機實例）、中（立面 shader only）、遠（簡化盒體）。
+- 立面材質（TSL）：依 UV（公尺）程序化產生樓層、窗格、磁磚、鐵窗、夜間窗燈（依時鐘與種子）；騎樓一樓為內縮店面＋發光櫥窗。
+- 濕地：路面粗糙度依雨量與積水遮罩降低；霓虹倒影以「地面拉長光條」實例化（廉價、全平台）＋高畫質可選 SSR。
+- 鏡頭：跟隨鏡頭（速度感 FOV、碰撞避讓、自動回正）、自由鏡頭（除錯）、鏡頭書籤（`src/render/bookmarks.ts`）。
+
+## 7. 預算（初始；依量測校準，每次變更都記在 docs/DECISIONS.md）
+
+| 項目 | 預算 |
+|---|---|
+| 中階獨顯／M2 筆電 1080p | 60 fps |
+| 內顯低畫質 | ≥30 fps |
+| 切片最糟視角 draw calls | ≤ 2,000 |
+| 切片最糟視角三角形 | ≤ 4,000,000 |
+| 首次可玩前下載 | ≤ 25 MB |
+| 區塊串流卡頓 | 無 >50 ms 長幀 |
+| Sim CPU 每 tick（Node，含交通＋行人） | ≤ 4 ms（目標） |
+
+自動化（軟體渲染）只斷言 draw calls、三角形、heap、CPU 每幀時間；真實 fps 用 `?bench=1` 在真硬體量測（輸出 JSON）。
+
+## 8. 驗證階梯
+
+見 `.claude/skills/verify/SKILL.md`。`npm run verify:fast`（迭代）與 `npm run verify`（完整）。

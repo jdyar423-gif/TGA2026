@@ -1,0 +1,58 @@
+# 決策紀錄（ADR）
+
+> 每個不明顯的選擇或假設都寫一段附日期的 ADR。最新的放最上面。格式：背景／決定／後果。
+
+## ADR-012 2026-11-28 世界尺度不壓縮
+- 背景：VISION 允許為節奏壓縮距離，但每一處都要記錄。
+- 決定：M0/M1 切片維持 1:1（約 1.4 × 1.4 km）。西門町到龍山寺騎機車約 2 分鐘，節奏可接受。
+- 後果：`manifest.compressions` 為空陣列。若日後壓縮，在此記錄並寫進 manifest。
+
+## ADR-011 2026-11-28 建物資料：OSM 為主、建管處 SHP 補樓層、程序化填補空白街廓
+- 背景：建管處資料集 151936（建築執照套繪圖）全市僅 10,052 筆，切片內 214 筆，多為較新的 7–15 樓建案；OSM 切片內 972 棟建物（589 棟有 `building:levels`）。兩者都不足以呈現萬華真實的密度（實際數千棟）。
+- 決定：(1) OSM 輪廓為主；(2) 與 SHP 多邊形重疊（IoU>0.3 或中心點落入）者，以 SHP `bud_floor` 覆寫樓層（SHP 為官方）；(3) 不與 OSM 重疊的 SHP 多邊形直接加入；(4) 道路圍出的街廓內若建物覆蓋率低於門檻，依 VISION 規則程序化填補窄面寬（4–8 m）、深 12–20 m 的 4–7 樓公寓（`src: 'infill'`）。
+- 後果：管線吃真實資料，日後 OSM 或 SHP 更新不需改程式碼即可重建；infill 比例會在 `world:build` 報告中列出。
+
+## ADR-010 2026-11-28 Overpass 連不上，改用 OSM API 0.6 `map` 分塊抓取
+- 背景：本環境對 overpass-api.de 的連線被重置（egress proxy `ws_closed_mid_exchange`），api.openstreetmap.org 可用。
+- 決定：`tools/world/fetch.ts` 以 3×3 分塊呼叫 `GET /api/0.6/map?bbox=`（每塊遠低於 50,000 節點上限），合併後依 id 去重。抓取範圍比切片 bbox 外擴約 200 m，讓邊界道路連續。原始 XML 以 gzip 快取在 `data/raw/osm/`，附 `FETCHED_AT.txt`。
+- 後果：重新抓取只在快取不存在或加 `--refresh` 時進行；`world:build` 完全離線。
+
+## ADR-009 2026-11-28 自動化截圖一律走 WebGL2 後端
+- 背景：Linux 無頭 Chromium（無 GPU）中 WebGPU 初始化後 `Instance dropped in popErrorScope`，截圖全黑；`forceWebGL` 的 WebGL2（SwiftShader）實測可正確渲染含 MRT＋bloom 的畫面（見 PROGRESS.md 第一個 session）。
+- 決定：`?renderer=webgl` 開關映射到 `WebGPURenderer({ forceWebGL: true })`。`npm run shots`、e2e、bench:ci 一律加此參數。真實玩家預設 WebGPU，不支援時 three 自動退回 WebGL2。
+- 後果：WebGPU（WGSL）路徑在本環境無法自動驗證，列為已知風險；只用 three 內建 TSL 節點以降低兩後端差異。
+
+## ADR-008 2026-11-28 npm 使用 legacy-peer-deps
+- 背景：npm 10.9.9 的 arborist 在解析 eslint 10 ＋ typescript-eslint ＋ vitest 的 peer set 時崩潰（`Cannot read properties of null (reading 'edgesOut')`）。
+- 決定：repo 根目錄 `.npmrc` 設 `legacy-peer-deps=true`。所有版本精確鎖定，peer 相容性已人工確認（typescript-eslint 8.74 要求 TS <6.1；vitest 5.1.1 接受 vite ^8）。
+- 後果：升級套件時要手動檢查 peer 範圍。
+
+## ADR-007 2026-11-28 字型：Noto Sans TC（OFL）建置時子集化
+- 決定：原始可變字型 `NotoSansTC[wght].ttf` 放 `data/raw/fonts/`（含 OFL.txt）。`npm run fonts:build` 掃描字串表、世界資料（街名、店名）、UI 與 mockup，產生 `public/fonts/` 下的 woff2 子集（固定 wght 實例），遊戲執行期不做網路請求。
+- 後果：新增文字後要重跑 `fonts:build`（verify 會檢查缺字）。
+
+## ADR-006 2026-11-28 座標系與投影
+- 決定：區域 ENU（x 東、y 上、z 南），原點 bbox 中心，自訂 tmerc。TWD97（EPSG:3826, TM2 121°E, k=0.9999, FE=250000）以 proj4 轉 WGS84 再投影；TWD97 與 WGS84 的基準差 < 1 m，忽略。
+- 後果：所有世界資料、sim 與 render 共用一套座標；測試以已知地標（龍山寺、紅樓）的經緯度驗證投影誤差 < 2 m。
+
+## ADR-005 2026-11-28 載具：Rapier 射線載具控制器＋自訂輔助力
+- 背景：技術方向指定 Rapier 的 `DynamicRayCastVehicleController`。機車兩輪會傾倒。
+- 決定：汽車與計程車用 4 輪射線載具。機車用 4 個射線輪（窄輪距 0.24 m 模擬前後輪接地）＋ 鎖定世界 roll；壓車角由 sim 依速度與轉向計算（物理不倒，視覺傾斜），並以壓車角回饋到可用轉向。額外的偏航輔助、速度敏感轉向、甩尾控制都寫在 `src/sim/vehicles/assists.ts`，可單元測試。底盤開 CCD，防止 150 km/h 穿模。
+- 後果：機車手感主要由調校表與輔助決定；sim 測試量測 0–50 km/h、煞車距離、迴轉半徑、壓車反應時間。
+
+## ADR-004 2026-11-28 交通代理人不跑剛體動力學
+- 決定：交通車與行人是運動學代理人（沿車道折線，IDM 跟車），在 Rapier 中以 `kinematicPositionBased` 剛體存在，讓玩家載具能撞上它們；被大力撞擊時轉為動態剛體數秒（翻車、打滑），之後淡出回收。
+- 後果：數百台機車的成本可控；碰撞仍有真實反應。
+
+## ADR-003 2026-11-28 版本鎖定（2026-11-28 查證）
+- three **0.187.0**（2026-10-30；`three/webgpu`、`three/tsl`；`RenderPipeline` 取代已棄用的 `PostProcessing`（r183））、@types/three 0.187.0
+- @dimforge/rapier3d-compat **0.21.0**（2026-09-25；`world.createVehicleController(chassis)`、`world.createCharacterController(offset)`）
+- vite 8.3.8、vitest 5.1.1、typescript 6.0.3（TS 7 為 Go 原生版，typescript-eslint 尚不支援）、eslint 10.14.0、typescript-eslint 8.74.0、playwright 1.63.0（與預裝的 chromium-1243 相符）、tsx 4.23.15
+- 建置工具：proj4 2.23.0（MIT）、shapefile 0.6.6（BSD-3）、subset-font 2.9.0（BSD-3）
+- 查證方式：`npm view <pkg> version time`、直接閱讀已安裝套件原始碼（`node_modules/three/src/Three.WebGPU.js`、`node_modules/@dimforge/rapier3d-compat/dist/control/*.d.ts`）。**無法確認**：WebGPU 後端在真實 GPU 上的行為（本機無 GPU）；Safari/Firefox 的 WebGPU 狀態未實測。
+
+## ADR-002 2026-11-28 repo 根目錄 = /home/user
+- 決定：工作目錄即 repo 根，CLAUDE.md 在根目錄，冷啟動的 session 自動載入。
+
+## ADR-001 2026-11-28 執行時間預算
+- 開始：2026-11-28T05:41:12Z；預算 16 小時（至約 21:41Z）。目標：完成 M1，有剩才做 M2。
