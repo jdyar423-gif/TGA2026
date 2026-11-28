@@ -1,0 +1,97 @@
+// Crowd rendering: one InstancedMesh of low-poly people; limbs swing in the vertex shader (TSL) from a
+// per-instance phase/pose attribute. Falls are a comedic tumble (rotated body), never injury.
+import * as THREE from 'three/webgpu';
+import T from './tsl';
+const { attribute, vertexColor, uniform, float, vec3, sin, cos, select, positionLocal, Fn, step, abs, mix, instancedBufferAttribute } = T;
+import type { Sim } from '../sim/Sim';
+import { personGeometry, umbrellaGeometry } from './models';
+
+const CAP = 520;
+const SHIRTS = [0xf2f2ee, 0x2b2d33, 0x3a5f8f, 0xc23b3b, 0x6a8f5a, 0xe2b84a, 0x8a6aa8, 0xd87a4a, 0x4a4a4a, 0xa8c8e0, 0xf0a0b0, 0x2f6f6a, 0x9a8a72, 0x1f3f6f, 0xe8d8c0, 0x5a2a3a];
+const UMB = [0x1f3f8f, 0xc23b3b, 0x2b2b2b, 0xe2b84a, 0x3a8f6a, 0xf2f2ee, 0x8a4aa8, 0xf08a1c];
+
+export class CrowdRenderer {
+  readonly root = new THREE.Group();
+  private mesh: THREE.InstancedMesh;
+  private umb: THREE.InstancedMesh;
+  private anim: THREE.InstancedBufferAttribute; // (phase, swing, pose, scale)
+  private m4 = new THREE.Matrix4(); private q = new THREE.Quaternion(); private p = new THREE.Vector3(); private s = new THREE.Vector3(); private y = new THREE.Vector3(0, 1, 0);
+  private c = new THREE.Color();
+  count = 0;
+
+  constructor(uNight: any) {
+    const geo = personGeometry();
+    this.anim = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 4), 4);
+    const mat = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.75 });
+    const a = instancedBufferAttribute(this.anim, 'vec4');
+    const limb = attribute('limb', 'float');
+    {
+      const pos = positionLocal;
+      const phase = a.x, swing = a.y, pose = a.z;
+      // legs pivot at hip (y 0.82), arms at shoulder (y 1.38)
+      const isLeg = step(0.5, limb).mul(step(limb, 2.5));
+      const isArm = step(2.5, limb);
+      const side = select(abs(limb.sub(1)).lessThan(0.5).or(abs(limb.sub(4)).lessThan(0.5)), float(1), float(-1));
+      const ang = sin(phase).mul(swing).mul(side).mul(isLeg.add(isArm.mul(-0.8)));
+      // filming pose (pose=2): right arm raised forward holding a phone
+      const filmArm = step(1.5, pose).mul(step(pose, 2.5)).mul(step(3.5, limb));
+      const moving = isLeg.add(isArm).min(1);
+      const pivotY = mix(float(0.82), float(1.38), isArm);
+      const angT = ang.add(filmArm.mul(-1.4)).mul(moving);
+      const ry = pos.y.sub(pivotY);
+      const ny = ry.mul(cos(angT)).sub(pos.z.mul(sin(angT))).add(pivotY);
+      const nz = ry.mul(sin(angT)).add(pos.z.mul(cos(angT)));
+      // fall pose (pose=3): lie on the ground along +z
+      const fall = step(2.5, pose);
+      const fy = mix(ny, nz.mul(0.2).add(0.18), fall);
+      const fz = mix(nz, ny.mul(-1).add(0.9), fall);
+      mat.positionNode = vec3(pos.x, fy.mul(a.w), fz);
+    }
+    mat.emissiveNode = vertexColor().mul(0.04).mul(uNight);
+    this.mesh = new THREE.InstancedMesh(geo, mat, CAP);
+    this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 3).fill(1), 3);
+    this.mesh.count = 0; this.mesh.frustumCulled = false; this.mesh.castShadow = true;
+    this.root.add(this.mesh);
+    const umat = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.4, side: THREE.DoubleSide });
+    this.umb = new THREE.InstancedMesh(umbrellaGeometry(), umat, CAP);
+    this.umb.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 3).fill(1), 3);
+    this.umb.count = 0; this.umb.frustumCulled = false;
+    this.root.add(this.umb);
+  }
+
+  update(sim: Sim, alpha: number, cam: THREE.Camera): void {
+    const peds = sim.peds.peds;
+    let n = 0, u = 0;
+    const cp = cam.position;
+    for (const ped of peds) {
+      if (n >= CAP) break;
+      const x = ped.px + (ped.x - ped.px) * alpha, z = ped.pz + (ped.z - ped.pz) * alpha;
+      if ((x - cp.x) ** 2 + (z - cp.z) ** 2 > 220 * 220) continue;
+      const elder = ped.type === 'elder';
+      const scale = elder ? 0.93 : ped.type === 'student' ? 0.97 + (ped.look % 5) * 0.01 : 0.98 + (ped.look % 9) * 0.012;
+      this.p.set(x, 0.12, z);
+      this.q.setFromAxisAngle(this.y, ped.heading);
+      this.s.set(1, 1, 1);
+      this.m4.compose(this.p, this.q, this.s);
+      this.mesh.setMatrixAt(n, this.m4);
+      const pose = ped.state === 'fall' ? 3 : ped.state === 'film' ? 2 : ped.state === 'walk' || ped.state === 'flee' ? 0 : 1;
+      const swing = pose === 0 ? Math.min(0.75, ped.speed * 0.42) : pose === 1 ? 0.02 : 0;
+      this.anim.setXYZW(n, ped.phase, swing, pose, scale);
+      this.c.setHex(SHIRTS[(ped.look >> 3) % SHIRTS.length]).convertSRGBToLinear();
+      if (ped.type === 'office') this.c.setHex((ped.look & 1) ? 0xf2f2ee : 0x2b2d33).convertSRGBToLinear();
+      this.mesh.setColorAt(n, this.c);
+      if (ped.umbrella && pose !== 3) {
+        this.m4.compose(this.p, this.q, this.s);
+        this.umb.setMatrixAt(u, this.m4);
+        this.c.setHex(UMB[(ped.look >> 5) % UMB.length]).convertSRGBToLinear();
+        this.umb.setColorAt(u, this.c);
+        u++;
+      }
+      n++;
+    }
+    this.mesh.count = n; this.umb.count = u; this.count = n;
+    this.mesh.instanceMatrix.needsUpdate = true; this.anim.needsUpdate = true;
+    if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
+    this.umb.instanceMatrix.needsUpdate = true; if (this.umb.instanceColor) this.umb.instanceColor.needsUpdate = true;
+  }
+}

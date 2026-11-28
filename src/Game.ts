@@ -1,0 +1,120 @@
+// Game: wires world loading, sim (fixed 60 Hz), renderer (interpolated), input, debug API and UI.
+import { loadWorld } from './sim/world/load';
+import type { WorldData } from './sim/world/types';
+import { Sim } from './sim/Sim';
+import type { WeatherKind } from './sim/clock/Clock';
+import { GameRenderer, type Quality } from './render/Renderer';
+import { InputManager } from './input/Input';
+import { BOOKMARKS, resolveBookmark } from './render/bookmarks';
+import { DT } from './core/math';
+import * as THREE from 'three/webgpu';
+
+export interface GameOptions {
+  seed: number; renderer: 'auto' | 'webgl'; quality: Quality; time: number; weather: WeatherKind; norender: boolean; bookmark: string | null;
+  character: 'kai' | 'yun'; lang: string;
+}
+
+export class Game {
+  sim!: Sim;
+  gfx!: GameRenderer;
+  input!: InputManager;
+  world!: WorldData;
+  paused = false;
+  ready = false;
+  fps = 0;
+  private acc = 0;
+  private last = 0;
+  private frameTimes: number[] = [];
+  errors: string[] = [];
+  timeScaleOverride: number | null = null;
+  onFrame: ((g: Game, dt: number) => void)[] = [];
+  onTick: ((g: Game) => void)[] = [];
+
+  constructor(readonly opts: GameOptions, private canvas: HTMLCanvasElement, private onProgress: (msg: string, frac: number) => void) {}
+
+  async start(): Promise<void> {
+    this.onProgress('載入城市資料…', 0.05);
+    this.world = await loadWorld(async (p) => { const r = await fetch(`./${p}`); if (!r.ok) throw new Error(`fetch ${p} ${r.status}`); return r.text(); },
+      (d, t) => this.onProgress(`載入街區 ${d}/${t}`, 0.05 + 0.55 * (d / t)));
+    this.onProgress('建立物理世界…', 0.62);
+    this.sim = await Sim.create({ seed: this.opts.seed, world: this.world, startTime: this.opts.time, weather: this.opts.weather, character: this.opts.character });
+    this.input = new InputManager(this.canvas);
+    if (!this.opts.norender) {
+      this.onProgress('點亮招牌…', 0.75);
+      this.gfx = new GameRenderer(this.canvas, this.opts.quality, this.opts.renderer === 'webgl');
+      await this.gfx.init(this.sim);
+    }
+    if (this.opts.bookmark) this.applyBookmark(this.opts.bookmark);
+    else { this.sim.peds.prewarm(); if (this.gfx) this.gfx.rig.snapBehind(this.sim.player.heading); }
+    this.onProgress('出發！', 1);
+    this.last = performance.now();
+    this.ready = true;
+    const loop = () => { this.frame(); requestAnimationFrame(loop); };
+    requestAnimationFrame(loop);
+  }
+
+  /** Advance sim n ticks synchronously (debug/bots). */
+  stepTicks(n: number): void {
+    for (let i = 0; i < n; i++) this.tickOnce();
+    this.renderNow(1);
+  }
+
+  private tickOnce(): void {
+    const lookYaw = this.gfx ? this.gfx.rig.yaw : this.sim.player.heading;
+    const inp = this.input.sample(DT, lookYaw);
+    this.sim.step(inp);
+    for (const f of this.onTick) f(this);
+    for (const e of this.sim.events) if (e.type === 'crash' && this.gfx && this.sim.player.vehicle?.id === e.vehicleId) this.gfx.rig.addShake(e.force);
+  }
+
+  renderNow(alpha: number): void {
+    if (!this.gfx) return;
+    this.gfx.frame(this.sim, alpha, 1 / 60, (ox, oy, oz, dx, dy, dz, m) => this.sim.phys.rayStatic(ox, oy, oz, dx, dy, dz, m));
+  }
+
+  private frame(): void {
+    const now = performance.now();
+    let dt = (now - this.last) / 1000;
+    this.last = now;
+    this.frameTimes.push(dt);
+    if (this.frameTimes.length > 60) this.frameTimes.shift();
+    this.fps = this.frameTimes.length / Math.max(1e-6, this.frameTimes.reduce((a, b) => a + b, 0));
+    dt = Math.min(dt, 0.25);
+    if (this.gfx) { const l = this.input.takeLook(); this.gfx.rig.look(-l.dx, -l.dy); }
+    if (!this.paused) {
+      this.acc += dt;
+      let steps = 0;
+      while (this.acc >= DT && steps < 5) { this.tickOnce(); this.acc -= DT; steps++; }
+      if (steps === 5) this.acc = 0;
+    }
+    for (const f of this.onFrame) f(this, dt);
+    if (this.gfx) this.gfx.frame(this.sim, this.paused ? 1 : this.acc / DT, dt, (ox, oy, oz, dx, dy, dz, m) => this.sim.phys.rayStatic(ox, oy, oz, dx, dy, dz, m));
+  }
+
+  applyBookmark(name: string): boolean {
+    const b = BOOKMARKS.find((x) => x.name === name);
+    if (!b) return false;
+    this.sim.clock.setTime(b.hours);
+    this.sim.clock.setWeather(b.weather);
+    this.sim.clock.weatherLocked = true;
+    if (b.spawnScooter) {
+      const pl = this.world.manifest.places.find((p) => p.id === b.place)!;
+      if (this.sim.player.mode === 'vehicle') this.sim.player.dismount();
+      this.sim.player.teleport(pl.x, 1, pl.z, pl.heading);
+      const v = this.sim.spawnVehicle('scooter', pl.x, pl.z, pl.heading);
+      this.sim.player.mount(v);
+      if (this.gfx) { this.gfx.rig.mode = 'follow'; this.gfx.rig.snapBehind(pl.heading); }
+      return true;
+    }
+    const r = resolveBookmark(b, this.world.manifest.places);
+    if (!r) return false;
+    const pl = this.world.manifest.places.find((p) => p.id === b.place)!;
+    // put the player near the bookmark so peds/props stream around it
+    if (this.sim.player.mode === 'vehicle') this.sim.player.dismount();
+    this.sim.player.teleport(pl.x, 1, pl.z, pl.heading);
+    if (this.gfx) this.gfx.rig.setFixed(new THREE.Vector3(...r.pos), new THREE.Vector3(...r.target), b.fov);
+    this.sim.peds.peds.length = 0;
+    this.sim.peds.prewarm();
+    return true;
+  }
+}

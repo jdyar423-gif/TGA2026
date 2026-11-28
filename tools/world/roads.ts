@@ -118,7 +118,7 @@ export function buildRoads(osm: OsmData, bounds: { minX: number; minZ: number; m
       const name = t.name ?? t['name:zh'] ?? '';
       const nameEn = t['name:en'] ?? '';
       const sidewalk = pedOnly ? 0 : (t.sidewalk === 'no' || t.sidewalk === 'none') ? 0 : SIDEWALK[w.cls];
-      const arcade = !pedOnly && (w.cls === 'primary' || w.cls === 'secondary' || w.cls === 'tertiary' || (w.cls === 'residential' && width >= 7)) && w.cls !== 'trunk';
+      const arcade = !pedOnly && (w.cls === 'primary' || w.cls === 'secondary' || w.cls === 'tertiary' || (w.cls === 'residential' && width >= 7)) ;
       segments.push({
         id: segments.length, a: getNode(run[0]), b: getNode(run[run.length - 1]), pts, cls: w.cls,
         width: round(width), lanesF: lanes.f, lanesB: lanes.b, oneway, name, nameEn, sidewalk, arcade,

@@ -1,1 +1,10 @@
-html,body{margin:0;height:100%;background:#1b1a1f;overflow:hidden}#game{display:block;width:100vw;height:100vh}
+html, body { margin: 0; height: 100%; background: #1b1a1f; overflow: hidden; font-family: 'TR Sans', sans-serif; color: #f4f1e8; }
+#game { display: block; width: 100vw; height: 100vh; outline: none; }
+#ui-root { position: fixed; inset: 0; pointer-events: none; }
+#loading { position: fixed; inset: 0; background: #16181d; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; z-index: 50; transition: opacity .5s; }
+#loading.done { opacity: 0; pointer-events: none; }
+#loading .ld-title { font-weight: 900; font-size: 64px; letter-spacing: .08em; color: #f4f1e8; display: flex; flex-direction: column; align-items: center; }
+#loading .ld-title span { font-size: 22px; font-weight: 700; letter-spacing: .5em; color: #f8b61c; margin-top: 6px; }
+#loading .ld-bar { width: 420px; height: 10px; background: #2b2d33; }
+#loading .ld-bar i { display: block; height: 100%; width: 0; background: #0070bd; transition: width .2s; }
+#loading .ld-msg { font-size: 18px; font-weight: 700; color: #b8bcc0; }

@@ -41,7 +41,42 @@ const TEMPLE_NAMES = ['福安宮', '保安堂', '慈聖宮', '靈安宮', '鎮�
 
 export function phoneNumber(rng: Rng): string { return `(02)23${rng.int(0, 9)}${rng.int(0, 9)}-${rng.int(1000, 9999)}`; }
 
-export function shopName(kind: PoiKind | 'any', rng: Rng, zone: 'ximen' | 'wanhua' | 'market'): { zh: string; en: string } {
+// A fixed pool of names per zone keeps signage within the render atlas (src/render/world/signs.ts).
+type Zone3 = 'ximen' | 'wanhua' | 'market';
+const POOL_SIZE: Record<Zone3, number> = { ximen: 95, wanhua: 120, market: 55 };
+let pool: Record<Zone3, { zh: string; en: string; kind: string }[]> | null = null;
+function getPool(): Record<Zone3, { zh: string; en: string; kind: string }[]> {
+  if (pool) return pool;
+  const p = { ximen: [], wanhua: [], market: [] } as Record<Zone3, { zh: string; en: string; kind: string }[]>;
+  // local deterministic generator (does not consume the caller's rng)
+  let st = 0x1234567;
+  const next = () => { st = (Math.imul(st, 1103515245) + 12345) >>> 0; return st / 4294967296; };
+  const fake = { next, range: (a: number, b: number) => a + (b - a) * next(), int: (a: number, b: number) => a + Math.floor(next() * (b - a + 1)), pick: <T>(arr: readonly T[]) => arr[Math.floor(next() * arr.length)], chance: (q: number) => next() < q,
+    weighted: <T>(items: readonly T[], w: readonly number[]) => { let s2 = 0; for (const x of w) s2 += x; let r = next() * s2; for (let i = 0; i < items.length; i++) { r -= w[i]; if (r <= 0) return items[i]; } return items[items.length - 1]; } } as unknown as Rng;
+  for (const z of ['ximen', 'wanhua', 'market'] as Zone3[]) {
+    const seen = new Set<string>();
+    let guard = 0;
+    while (p[z].length < POOL_SIZE[z] && guard++ < 5000) {
+      const k = pickKind('any', fake, z);
+      const n = makeName(k, fake, z);
+      if (seen.has(n.zh) || n.zh.length > 9) continue;
+      seen.add(n.zh); p[z].push({ ...n, kind: k });
+    }
+  }
+  pool = p;
+  return p;
+}
+
+export function shopName(kind: PoiKind | 'any', rng: Rng, zone: Zone3): { zh: string; en: string } {
+  if (kind === 'temple' || kind === 'bank' || kind === 'claw' || kind === 'convenience') return makeName(kind, rng, zone);
+  const pl = getPool()[zone];
+  const match = kind === 'any' ? pl : pl.filter((e) => e.kind === kind || (kind === 'stall' && e.kind === 'restaurant'));
+  const src = match.length ? match : pl;
+  const e = src[rng.int(0, src.length - 1)];
+  return { zh: e.zh, en: e.en };
+}
+
+function pickKind(kind: PoiKind | 'any', rng: Rng, zone: Zone3): string {
   let k: string = kind;
   if (k === 'any') {
     k = zone === 'ximen'
@@ -50,6 +85,11 @@ export function shopName(kind: PoiKind | 'any', rng: Rng, zone: 'ximen' | 'wanhu
         ? rng.weighted(['restaurant', 'drinks', 'shop', 'massage', 'herbal', 'religious_goods', 'lottery'], [6, 3, 2, 1, 1, 1, 1])
         : rng.weighted(['restaurant', 'hardware', 'clinic', 'pharmacy', 'shop', 'religious_goods', 'herbal', 'hotel', 'hair', 'lottery', 'massage', 'drinks', 'eyeglasses', 'clothes'], [5, 2, 2, 2, 4, 1.5, 1, 1, 1.5, 1, 1, 2, 1, 1]);
   }
+  return k;
+}
+
+function makeName(kind: PoiKind | 'any' | string, rng: Rng, zone: Zone3): { zh: string; en: string } {
+  const k: string = kind === 'any' ? pickKind('any', rng, zone) : kind;
   if (k === 'restaurant' || k === 'stall' || k === 'market') {
     const pre = rng.weighted(['nick', 'surname', 'place', 'lucky', 'none'], [3, 3, 2, 2, 1]);
     const core = rng.pick(FOOD_CORE);

@@ -4,8 +4,8 @@ import { gunzipSync, inflateRawSync } from 'node:zlib';
 import { join } from 'node:path';
 import proj4 from 'proj4';
 import * as shapefile from 'shapefile';
-import type { P2 } from '../../src/core/geom.ts';
-import { ensurePositive, signedArea } from '../../src/core/geom.ts';
+import type { P2 } from '../../src/core/geom';
+import { ensurePositive, signedArea } from '../../src/core/geom';
 
 // Slice definition (docs/VISION.md). bbox = [south, west, north, east]
 export const SLICE_BBOX = { s: 25.033, w: 121.497, n: 25.046, e: 121.511 };

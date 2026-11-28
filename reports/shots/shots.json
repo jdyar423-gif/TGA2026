@@ -1,0 +1,43 @@
+[
+ {
+  "name": "ximending_rain_2100",
+  "file": "reports/shots/ximending_rain_2100.png",
+  "ms": 15271,
+  "errors": [],
+  "telemetry": {
+   "tick": 49,
+   "fps": 0.6,
+   "frameMs": 10.1,
+   "simMs": 2.2,
+   "drawCalls": 116,
+   "triangles": 936485,
+   "heapMB": 157,
+   "errors": 0,
+   "chunksLoaded": 8,
+   "renderer": "webgl",
+   "time": 21.01,
+   "weather": "afterRain",
+   "player": {
+    "x": 385.51,
+    "y": 0.85,
+    "z": -428.69,
+    "heading": 1.4,
+    "speedKmh": 0,
+    "mode": "foot",
+    "vehicle": null,
+    "grounded": true,
+    "lean": 0,
+    "character": "kai"
+   },
+   "wanted": {
+    "heat": 0,
+    "level": 0
+   },
+   "counts": {
+    "vehicles": 0,
+    "peds": 463,
+    "police": 0
+   }
+  }
+ }
+]

@@ -133,7 +133,29 @@ export function buildBuildings(
   }
   report.shpOverride = shpOverride; report.shpAdded = shpAdded;
 
+  // dedupe: multipolygon relations often duplicate their tagged outer way; nested building parts overlap.
+  // Keep the larger footprint when a smaller one's centroid falls inside it (prevents z-fighting).
+  cands.sort((a, b) => signedArea(b.ring) - signedArea(a.ring));
+  const kept: Cand[] = [];
+  const keptIdx = new Map<string, number[]>();
+  let dupes = 0;
   for (const c of cands) {
+    const ctr = centroid(c.ring);
+    const k = `${Math.floor(ctr[0] / 30)},${Math.floor(ctr[1] / 30)}`;
+    let dup = false;
+    for (let dx = -1; dx <= 1 && !dup; dx++) for (let dz = -1; dz <= 1 && !dup; dz++) {
+      const [gx, gz] = k.split(',').map(Number);
+      for (const i of keptIdx.get(`${gx + dx},${gz + dz}`) ?? []) {
+        const o = kept[i];
+        if (pointInPolygon(ctr[0], ctr[1], o.ring) || c.ring.filter((p) => pointInPolygon(p[0], p[1], o.ring)).length > c.ring.length / 2) { dup = true; break; }
+      }
+    }
+    if (dup) { dupes++; continue; }
+    keptIdx.set(k, [...(keptIdx.get(k) ?? []), kept.length]);
+    kept.push(c);
+  }
+  report.dupesRemoved = dupes;
+  for (const c of kept) {
     const area = signedArea(c.ring);
     if (area < 6) continue;
     const seed = hashString(c.ring.map((p) => p.join(',')).join(';').slice(0, 64));

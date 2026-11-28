@@ -1,0 +1,147 @@
+// Sky dome, fog, lights and environment map driven by the clock + weather. Night sky is orange-grey, never black.
+import * as THREE from 'three/webgpu';
+import T from './tsl';
+const { Fn, uniform, vec3, float, mix, smoothstep, max, pow, positionLocal, normalize, mx_noise_float, vec2 } = T;
+
+interface SkyKey { h: number; zen: number; hor: number; sun: number; sunI: number; hemiI: number; amb: number }
+const KEYS: SkyKey[] = [
+  { h: 0, zen: 0x2b2329, hor: 0x5e4a48, sun: 0x8090b0, sunI: 0.12, hemiI: 0.42, amb: 0x6a5a5c },
+  { h: 4.6, zen: 0x2b2329, hor: 0x5e4a48, sun: 0x8090b0, sunI: 0.12, hemiI: 0.42, amb: 0x6a5a5c },
+  { h: 5.8, zen: 0x5f6c86, hor: 0xd99c7e, sun: 0xffb27a, sunI: 0.9, hemiI: 0.7, amb: 0x9a8a88 },
+  { h: 7.5, zen: 0x86a4c0, hor: 0xd8d6cc, sun: 0xfff0dc, sunI: 2.2, hemiI: 1.0, amb: 0xb8c0c4 },
+  { h: 12, zen: 0x8db0cc, hor: 0xdde0da, sun: 0xfffaf0, sunI: 2.8, hemiI: 1.15, amb: 0xc4ccd0 },
+  { h: 16.5, zen: 0x88a2bc, hor: 0xe0d6c4, sun: 0xffe4c0, sunI: 2.2, hemiI: 1.0, amb: 0xbcb8b0 },
+  { h: 18.0, zen: 0x5a6888, hor: 0xeea06c, sun: 0xff9a5a, sunI: 1.2, hemiI: 0.75, amb: 0xa08880 },
+  { h: 19.2, zen: 0x383b56, hor: 0x8a6668, sun: 0x9a7aa0, sunI: 0.3, hemiI: 0.5, amb: 0x7a6a72 },
+  { h: 20.5, zen: 0x2b2329, hor: 0x5e4a48, sun: 0x8090b0, sunI: 0.12, hemiI: 0.42, amb: 0x6a5a5c },
+  { h: 24, zen: 0x2b2329, hor: 0x5e4a48, sun: 0x8090b0, sunI: 0.12, hemiI: 0.42, amb: 0x6a5a5c },
+];
+
+const ca = new THREE.Color(), cb = new THREE.Color();
+function lerpHex(a: number, b: number, t: number, out: THREE.Color): THREE.Color { ca.setHex(a); cb.setHex(b); return out.copy(ca).lerp(cb, t); }
+
+export class Environment {
+  readonly sky: THREE.Mesh;
+  readonly hemi: THREE.HemisphereLight;
+  readonly sun: THREE.DirectionalLight;
+  readonly fog: THREE.FogExp2;
+  readonly uZen = uniform(new THREE.Color(0x2b2329));
+  readonly uHor = uniform(new THREE.Color(0x5e4a48));
+  readonly uGlow = uniform(1);
+  readonly uCloud = uniform(0.6);
+  readonly uFlash = uniform(0);
+  private pmrem: THREE.PMREMGenerator;
+  private envScene = new THREE.Scene();
+  private envRT: THREE.RenderTarget | null = null;
+  private lastEnvKey = '';
+  readonly current = { zen: new THREE.Color(), hor: new THREE.Color(), night: 1 };
+
+  constructor(private scene: THREE.Scene, private renderer: THREE.WebGPURenderer) {
+    const mat = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false, fog: false });
+    const sky = Fn(() => {
+      const d = normalize(positionLocal);
+      const up = max(d.y, 0);
+      const base = mix(this.uHor, this.uZen, pow(smoothstep(0.0, 0.9, up), float(0.55)));
+      // city light-pollution glow near the horizon at night
+      const glow = vec3(0.55, 0.32, 0.22).mul(smoothstep(0.35, 0.0, up)).mul(this.uGlow).mul(0.35);
+      const n = mx_noise_float(vec2(d.x.div(d.y.add(0.25)).mul(1.6), d.z.div(d.y.add(0.25)).mul(1.6))).mul(0.5).add(0.5);
+      const clouds = smoothstep(0.45, 0.8, n).mul(this.uCloud).mul(smoothstep(0.02, 0.25, up));
+      const cloudCol = mix(base.mul(1.15), vec3(0.42, 0.36, 0.36), this.uGlow.mul(0.5));
+      return mix(base.add(glow), cloudCol, clouds.mul(0.55)).add(vec3(0.6, 0.62, 0.75).mul(this.uFlash));
+    });
+    mat.colorNode = sky();
+    this.sky = new THREE.Mesh(new THREE.SphereGeometry(1500, 32, 16), mat);
+    this.sky.frustumCulled = false;
+    this.sky.renderOrder = -10;
+    scene.add(this.sky);
+    this.hemi = new THREE.HemisphereLight(0x8a7a78, 0x2a2624, 0.5);
+    scene.add(this.hemi);
+    this.sun = new THREE.DirectionalLight(0xffffff, 1);
+    this.sun.position.set(200, 400, 100);
+    scene.add(this.sun); scene.add(this.sun.target);
+    this.fog = new THREE.FogExp2(0x5e4a48, 0.004);
+    scene.fog = this.fog;
+    this.pmrem = new THREE.PMREMGenerator(renderer);
+    this.buildEnvScene();
+  }
+
+  private envSky!: THREE.Mesh;
+  private envLights: THREE.Mesh[] = [];
+  private buildEnvScene(): void {
+    const m = new THREE.MeshBasicMaterial({ side: THREE.BackSide, vertexColors: true });
+    const g = new THREE.SphereGeometry(10, 24, 12);
+    const col = new Float32Array(g.attributes.position.count * 3);
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    this.envSky = new THREE.Mesh(g, m);
+    this.envScene.add(this.envSky);
+    // fake city: warm and neon rectangles around the horizon for reflections in glass and wet roads
+    const rng = (i: number) => (Math.sin(i * 91.7) * 43758.5453) % 1;
+    for (let i = 0; i < 90; i++) {
+      const a = (i / 90) * Math.PI * 2 + Math.abs(rng(i)) * 0.1;
+      const h = 0.3 + Math.abs(rng(i + 7)) * 2.2;
+      const hue = Math.abs(rng(i + 3));
+      const c = hue < 0.6 ? new THREE.Color(1, 0.78, 0.5) : hue < 0.75 ? new THREE.Color(0.4, 0.9, 1) : hue < 0.9 ? new THREE.Color(1, 0.3, 0.55) : new THREE.Color(0.9, 0.9, 0.85);
+      const mm = new THREE.MeshBasicMaterial({ color: c.multiplyScalar(1.1), side: THREE.DoubleSide });
+      const q = new THREE.Mesh(new THREE.PlaneGeometry(0.35 + Math.abs(rng(i + 11)) * 0.6, h), mm);
+      q.position.set(Math.cos(a) * 8, -0.6 + h / 2 + Math.abs(rng(i + 5)) * 1.2, Math.sin(a) * 8);
+      q.lookAt(0, q.position.y, 0);
+      this.envLights.push(q);
+      this.envScene.add(q);
+    }
+  }
+
+  private updateEnvMap(night: number, zen: THREE.Color, hor: THREE.Color): void {
+    const key = `${night.toFixed(1)}_${zen.getHexString()}_${hor.getHexString()}`;
+    if (key === this.lastEnvKey) return;
+    this.lastEnvKey = key;
+    const g = this.envSky.geometry as THREE.BufferGeometry;
+    const pos = g.attributes.position, col = g.attributes.color as THREE.BufferAttribute;
+    const c = new THREE.Color();
+    for (let i = 0; i < pos.count; i++) {
+      const y = pos.getY(i) / 10;
+      c.copy(hor).lerp(zen, Math.max(0, y) ** 0.6);
+      if (y < 0) c.copy(hor).multiplyScalar(0.25 + 0.3 * (1 - night));
+      col.setXYZ(i, c.r, c.g, c.b);
+    }
+    col.needsUpdate = true;
+    for (const l of this.envLights) l.visible = night > 0.3;
+    if (this.envRT) this.envRT.dispose();
+    this.envRT = this.pmrem.fromScene(this.envScene, 0.02);
+    this.scene.environment = this.envRT.texture;
+    this.scene.environmentIntensity = 0.35 + 0.45 * (1 - night);
+  }
+
+  update(hours: number, night: number, cloud: number, rain: number, lightning: number, focus: THREE.Vector3): void {
+    let i = 0;
+    while (i < KEYS.length - 2 && KEYS[i + 1].h <= hours) i++;
+    const a = KEYS[i], b = KEYS[i + 1];
+    const t = Math.min(1, Math.max(0, (hours - a.h) / (b.h - a.h)));
+    const zen = lerpHex(a.zen, b.zen, t, new THREE.Color());
+    const hor = lerpHex(a.hor, b.hor, t, new THREE.Color());
+    // overcast / rain: greyer, lower contrast
+    const grey = Math.min(1, cloud * 0.45 + rain * 0.5);
+    const lum = (c: THREE.Color) => c.r * 0.3 + c.g * 0.59 + c.b * 0.11;
+    zen.lerp(new THREE.Color(lum(zen), lum(zen), lum(zen)).multiplyScalar(0.85), grey);
+    hor.lerp(new THREE.Color(lum(hor), lum(hor) * 0.97, lum(hor) * 0.95), grey * 0.7);
+    (this.uZen.value as THREE.Color).copy(zen).convertSRGBToLinear();
+    (this.uHor.value as THREE.Color).copy(hor).convertSRGBToLinear();
+    this.uGlow.value = night;
+    this.uCloud.value = Math.min(1, 0.25 + cloud * 0.8);
+    this.uFlash.value = lightning;
+    this.current.zen.copy(zen); this.current.hor.copy(hor); this.current.night = night;
+    this.fog.color.copy(hor).convertSRGBToLinear().multiplyScalar(night > 0.5 ? 0.9 : 1);
+    this.fog.density = 0.0026 + night * 0.0016 + rain * 0.004 + cloud * 0.0006;
+    const sunCol = lerpHex(a.sun, b.sun, t, new THREE.Color());
+    this.sun.color.copy(sunCol);
+    this.sun.intensity = (a.sunI + (b.sunI - a.sunI) * t) * (1 - grey * 0.6) + lightning * 3;
+    const ang = ((hours - 6) / 12) * Math.PI;
+    const elev = Math.max(0.15, Math.sin(ang));
+    this.sun.position.set(focus.x + Math.cos(ang) * 300, focus.y + elev * 400, focus.z + 120);
+    this.sun.target.position.copy(focus);
+    this.hemi.color.copy(lerpHex(a.amb, b.amb, t, new THREE.Color()));
+    this.hemi.groundColor.setHex(0x2a2624);
+    this.hemi.intensity = (a.hemiI + (b.hemiI - a.hemiI) * t) * (1 - grey * 0.25);
+    this.sky.position.copy(focus);
+    this.updateEnvMap(night, zen, hor);
+  }
+}
