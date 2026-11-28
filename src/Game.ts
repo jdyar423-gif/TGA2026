@@ -48,7 +48,7 @@ export class Game {
     }
     if (!this.opts.norender) this.audio = new AudioBridge(this);
     if (this.opts.bookmark) this.applyBookmark(this.opts.bookmark);
-    else { this.sim.peds.prewarm(); if (this.gfx) this.gfx.rig.snapBehind(this.sim.player.heading); }
+    else { this.sim.peds.prewarm(); this.sim.traffic.prewarm(); if (this.gfx) this.gfx.rig.snapBehind(this.sim.player.heading); }
     this.onProgress('出發！', 1);
     this.last = performance.now();
     this.ready = true;
@@ -120,6 +120,7 @@ export class Game {
     if (this.gfx) this.gfx.rig.setFixed(new THREE.Vector3(...r.pos), new THREE.Vector3(...r.target), b.fov);
     this.sim.peds.peds.length = 0;
     this.sim.peds.prewarm();
+    this.sim.traffic.prewarm();
     return true;
   }
 }

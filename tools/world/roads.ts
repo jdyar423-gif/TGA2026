@@ -263,7 +263,12 @@ export function buildRoads(osm: OsmData, bounds: { minX: number; minZ: number; m
         const pairs: [Lane, Lane][] = [];
         const nI = inL.length, nO = outL.length;
         if (turn === 'S') {
-          for (let k = 0; k < nI; k++) { const fromCurb = nI - 1 - k; const o = outL[Math.max(0, nO - 1 - Math.min(fromCurb, nO - 1))]; pairs.push([inL[k], o]); }
+          // one-to-one from the curb side; surplus inner lanes don't continue straight (lane drop) unless they'd dead-end
+          for (let k = 0; k < nI; k++) {
+            const fromCurb = nI - 1 - k;
+            if (fromCurb < nO) pairs.push([inL[k], outL[nO - 1 - fromCurb]]);
+            else if (inSegs.size <= 2) pairs.push([inL[k], outL[0]]);
+          }
         } else if (turn === 'R') pairs.push([inL[nI - 1], outL[nO - 1]]);
         else pairs.push([inL[0], outL[0]]);
         for (const [a, b] of pairs) {

@@ -12,6 +12,7 @@ import type { SimEvent } from './events';
 import { Rng } from '../core/rng';
 import { SignalSystem } from './traffic/Signals';
 import { PedSystem } from './peds/PedSystem';
+import { TrafficSystem } from './traffic/Traffic';
 import { DT } from '../core/math';
 
 export interface SimOptions { seed: number; world: WorldData; startTime?: number; weather?: WeatherKind; character?: CharacterId; spawn?: string }
@@ -34,6 +35,7 @@ export class Sim {
   readonly systems: SimSystem[] = [];
   signals!: SignalSystem;
   peds!: PedSystem;
+  traffic!: TrafficSystem;
   events: SimEvent[] = [];
   tick = 0;
   simMs = 0;
@@ -59,7 +61,8 @@ export class Sim {
     if (opts.character) this.player.active = opts.character;
     this.signals = new SignalSystem(this);
     this.peds = new PedSystem(this);
-    this.systems.push(this.signals, this.peds);
+    this.traffic = new TrafficSystem(this);
+    this.systems.push(this.signals, this.traffic, this.peds);
   }
 
   newId(): number { return this.nextId++; }
@@ -126,6 +129,23 @@ export class Sim {
   private drainContacts(): void {
     this.phys.eventQueue.drainContactForceEvents((ev) => {
       const h1 = ev.collider1(), h2 = ev.collider2();
+      // player-driven vehicle ramming a traffic agent
+      const ag = this.traffic.agentByCollider(h1) ?? this.traffic.agentByCollider(h2);
+      if (ag) {
+        const pv = this.player.vehicle;
+        if (pv && (pv.collider.handle === h1 || pv.collider.handle === h2)) {
+          const f = ev.totalForceMagnitude();
+          const lv = pv.body.linvel();
+          if (f > pv.def.mass * 9.81 * 3) {
+            this.traffic.onImpact(ag, lv.x * 0.7, lv.z * 0.7, f);
+            pv.damage = Math.min(1, pv.damage + Math.min(0.2, f / (pv.def.mass * 2000)));
+            const p = pv.position();
+            this.emit({ type: 'crash', x: p.x, y: p.y, z: p.z, force: Math.min(1, f / (pv.def.mass * 400)), vehicleId: pv.id, other: 'vehicle' });
+            this.emit({ type: 'crime', crime: 'hitVehicle', severity: 2, x: p.x, z: p.z, id: this.newId() });
+          }
+        }
+        return;
+      }
       for (const v of this.vehicles.values()) {
         if (v.collider.handle !== h1 && v.collider.handle !== h2) continue;
         const f = ev.totalForceMagnitude();
