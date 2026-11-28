@@ -37,7 +37,7 @@ export class MissionBot {
     }
     if (onFoot) {
       // re-mount the nearest own vehicle
-      const v = sim.nearestVehicle(p.pos.x, p.pos.z, 30);
+      const v = sim.nearestVehicle(p.pos.x, p.pos.z, 150);
       if (v) { const q = v.position(); if (Math.hypot(q.x - p.pos.x, q.z - p.pos.z) > 2.6) return this.ap.walk(q.x, q.z); return { ...neutralInput(), interact: (sim.tick & 7) < 4 }; }
       return neutralInput();
     }
