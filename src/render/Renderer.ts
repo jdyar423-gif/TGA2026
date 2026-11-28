@@ -1,5 +1,7 @@
 // Renderer root: WebGPURenderer (forceWebGL via ?renderer=webgl), RenderPipeline with emissive bloom,
 // environment, world, vehicles, crowd, camera rig. Reads the sim; never mutates it.
+import { RainFX } from './rain';
+import { SmokeFX } from './smoke';
 import * as THREE from 'three/webgpu';
 import { pass, mrt, output, emissive, renderOutput } from 'three/tsl';
 import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
@@ -28,6 +30,8 @@ export class GameRenderer {
   rig: CameraRig;
   backend: 'webgpu' | 'webgl' = 'webgl';
   private bloomNode!: ReturnType<typeof bloom>;
+  rain!: RainFX;
+  smoke!: SmokeFX;
   private graded: any = null; private aa: any = null;
   private lastFocus = new THREE.Vector3();
   info = { drawCalls: 0, triangles: 0, frameMs: 0 };
@@ -59,6 +63,10 @@ export class GameRenderer {
     this.scene.add(this.crowd.root);
     this.traffic = new TrafficRenderer(this.world.modelMat);
     this.scene.add(this.traffic.root);
+    this.rain = new RainFX(this.quality);
+    this.scene.add(this.rain.group);
+    this.smoke = new SmokeFX();
+    this.scene.add(this.smoke.mesh);
     const sun = this.env.sun;
     sun.castShadow = this.quality !== 'low';
     sun.shadow.mapSize.set(this.quality === 'high' ? 4096 : 2048, this.quality === 'high' ? 4096 : 2048);
@@ -119,13 +127,16 @@ export class GameRenderer {
     this.vehicles.update(sim, alpha, night);
     this.crowd.update(sim, alpha, this.rig.camera);
     this.traffic.update(sim, alpha, this.rig.camera);
+    this.rain.update(this.rig.camera, w.rain, w.wind, night, dt);
+    this.smoke.update(sim, this.rig.camera, dt);
     this.bloomNode.strength.value = 0.2 + night * 0.22;
     // moonlight/streetlight-dominated nights: soft, faint directional shadows (no hard black wedges under arcades)
     (this.env.sun.shadow as unknown as { intensity: number }).intensity = 1 - night * 0.7;
     if (render) {
       this.renderer.info.reset();
       this.pipeline.render();
-      this.info.drawCalls = this.renderer.info.render.calls;
+      // drawCalls = draws in this frame (all pipeline passes); render.calls is a lifetime counter of render() calls
+      this.info.drawCalls = this.renderer.info.render.drawCalls;
       this.info.triangles = this.renderer.info.render.triangles;
     }
     this.info.frameMs = performance.now() - t0;

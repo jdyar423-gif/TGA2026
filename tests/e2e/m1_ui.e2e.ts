@@ -15,7 +15,13 @@ const visible = (page: Page, sel: string): Promise<boolean> => page.evaluate((s)
   return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' && Number(cs.opacity) > 0.05 && !el.classList.contains('is-off');
 }, sel);
 const wait = (page: Page, ms: number) => page.waitForTimeout(ms);
-const click = async (page: Page, sel: string) => { await page.click(sel, { timeout: 8000 }); await wait(page, 120); };
+// dispatch the click on the element itself: menu items pulse (infinite CSS animation), so Playwright's "stable" wait never
+// settles; the same DOM click handlers run either way
+const click = async (page: Page, sel: string) => {
+  await page.waitForSelector(sel, { state: 'attached', timeout: 8000 });
+  await page.$eval(sel, (el) => (el as HTMLElement).click());
+  await wait(page, 150);
+};
 
 export async function run(ctx: E2EContext): Promise<string> {
   const out: string[] = [];

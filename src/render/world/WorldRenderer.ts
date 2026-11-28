@@ -178,7 +178,7 @@ export class WorldRenderer {
       ['scooter_parked', M.scooterGeometry({ lowpoly: true }), 6000], ['tree', M.treeGeometry(), 900], ['lamp', M.lampGeometry(), 700], ['signal_pole', M.signalPoleGeometry(), 500],
       ['stall', M.stallGeometry(), 500], ['water_tank', M.waterTankGeometry(), 2500], ['utility_box', M.utilityBoxGeometry(), 300], ['hydrant', M.hydrantGeometry(), 300],
       ['bin', M.binGeometry(), 300], ['bollard', M.bollardGeometry(), 300], ['bus_stop', M.busStopGeometry(), 80], ['youbike_dock', M.youbikeGeometry(), 80],
-      ['incense_burner', M.incenseBurnerGeometry(), 20], ['mrt_entrance', M.mrtEntranceGeometry(0x0070bd), 30], ['cctv', M.cctvGeometry(), 200],
+      ['incense_burner', M.incenseBurnerGeometry(), 20], ['mrt_entrance', M.mrtEntranceGeometry(0x0070bd), 30], ['mrt_entrance_blg', M.mrtEntranceGeometry(0x0070bd, 0x008659), 30], ['cctv', M.cctvGeometry(), 200],
       ['street_sign', M.streetSignGeometry(), 1200], ['lantern_string', M.lanternGeometry(), 40],
       ['stool', M.stoolGeometry(), 900], ['aframe', M.aframeGeometry(), 500], ['shoe_rack', M.shoeRackGeometry(), 300], ['plant_pots', M.plantPotsGeometry(), 500],
     ];
@@ -202,7 +202,7 @@ export class WorldRenderer {
       const dx = p.x - center.x, dz = p.z - center.z;
       const lim = p.kind === 'water_tank' || p.kind === 'tree' || p.kind === 'lamp' ? r2 * 2.2 : p.kind === 'stool' || p.kind === 'aframe' || p.kind === 'shoe_rack' || p.kind === 'plant_pots' ? r2 * 0.35 : r2;
       if (dx * dx + dz * dz > lim) continue;
-      const e = this.props.get(p.kind); if (!e || e.list.length >= e.cap) continue;
+      const e = this.props.get(p.kind === 'mrt_entrance' && p.s === 'BLG' ? 'mrt_entrance_blg' : p.kind); if (!e || e.list.length >= e.cap) continue;
       e.list.push(p);
     }
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), pos = new THREE.Vector3(), sc = new THREE.Vector3(1, 1, 1), y = new THREE.Vector3(0, 1, 0);

@@ -51,6 +51,8 @@ export async function runBench(game: Game, framesPerPoint = 45): Promise<Record<
     maxCpuMs: Math.max(...samples.map((s) => s.cpuMs)), maxChunkBuildMs: Math.max(...samples.map((s) => s.buildMs)),
     heapMB: (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory ? Math.round((performance as unknown as { memory: { usedJSHeapSize: number } }).memory.usedJSHeapSize / 1e6) : null,
     worst: samples.slice().sort((a, b) => b.triangles - a.triangles).slice(0, 3),
+    // per flyover point: the most draw calls / triangles seen there (where to look when a budget breaks)
+    byPoint: Object.fromEntries([...new Set(samples.map((s) => s.label))].map((l) => { const ss = samples.filter((s) => s.label === l); return [l, { draws: Math.max(...ss.map((s) => s.drawCalls)), tris: Math.max(...ss.map((s) => s.triangles)) }]; })),
   };
   return report;
 }

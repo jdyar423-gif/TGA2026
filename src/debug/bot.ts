@@ -84,6 +84,7 @@ export class MissionBot {
       if (this.evadeT <= 0 || !this.evadeGoal || (hiding && nearest <= 110)) {
         let ax = 0, az = 0; for (const c of cops) { ax += c.x - pos.x; az += c.z - pos.z; }
         const away = cops.length ? Math.atan2(-ax, -az) : p.vehicle!.heading();
+        const vh = p.vehicle ? p.vehicle.heading() : away;
         let best: [number, number] | null = null, score = -Infinity;
         for (const sg of sim.world.roads.segments) {
           if (sg.cls !== 'alley' || sg.len < 30) continue;
@@ -93,7 +94,9 @@ export class MissionBot {
           let da = Math.abs(Math.atan2(mpt[0] - pos.x, mpt[1] - pos.z) - away); if (da > Math.PI) da = 2 * Math.PI - da;
           if (da > 1.6) continue;
           const copD = cops.length ? Math.min(...cops.map((c) => Math.hypot(c.x - mpt[0], c.z - mpt[1]))) : 300;
-          const sc = copD - da * 60 - Math.abs(d - 250) * 0.3;
+          // and prefer not to turn around in a narrow street (a U-turn under pursuit costs seconds)
+          let dv = Math.abs(Math.atan2(mpt[0] - pos.x, mpt[1] - pos.z) - vh); if (dv > Math.PI) dv = 2 * Math.PI - dv;
+          const sc = copD - da * 60 - Math.abs(d - 250) * 0.3 - Math.max(0, dv - 1.2) * 45;
           if (sc > score) { score = sc; best = [mpt[0], mpt[1]]; }
         }
         if (!best) { const b = sim.world.manifest.bounds; best = [Math.min(b.maxX - 60, Math.max(b.minX + 60, pos.x + Math.sin(away) * 300)), Math.min(b.maxZ - 60, Math.max(b.minZ + 60, pos.z + Math.cos(away) * 300))]; }

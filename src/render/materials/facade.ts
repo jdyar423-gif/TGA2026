@@ -162,13 +162,17 @@ export function createFacadeMaterial(lightmap: THREE.Texture): { material: THREE
       const board = step(0.78, rowF);
       const shelfBand = step(0.3, V).mul(step(V, 2.4)).mul(step(0.06, su)).mul(step(su, 0.94));
       const goods = mix(mix(prod, tint.mul(0.55), prodAA), vec3(0.32, 0.32, 0.33), board);
-      const cardShelves = mix(tint, goods, shelfBand);
+      // back wall in a muted shop tint (not paper white: rows of bright cards read as walls of sticky notes)
+      const cardShelves = mix(tint.mul(0.5), goods, shelfBand);
       // 1 shoes: wall of shoe boxes / pairs on lit shelves
-      const shoeCell = vec2(U.div(0.3), V.sub(0.4).div(0.24));
+      // sneaker wall: pairs on dark wood shelves under spot lights (larger, fewer, saturated — reads as product, not confetti)
+      const shoeCell = vec2(U.div(0.46), V.sub(0.4).div(0.34));
       const shoeH = h21(floor(shoeCell).add(vec2(shopBay.mul(7.0), seedI)));
-      const shoe = step(0.18, fract(shoeCell.x)).mul(step(fract(shoeCell.x), 0.86)).mul(step(0.25, fract(shoeCell.y))).mul(step(fract(shoeCell.y), 0.7)).mul(step(0.4, V)).mul(step(V, 2.6));
-      const shoeCol = mix(vec3(0.92, 0.92, 0.9), vec3(fract(shoeH.mul(3.3)), fract(shoeH.mul(5.1)), fract(shoeH.mul(7.9))).mul(0.8).add(0.1), step(0.45, shoeH));
-      const cardShoes = mix(vec3(0.86, 0.86, 0.84), mix(shoeCol, vec3(0.8), cellAA(0.3)), shoe.mul(float(1).sub(cellAA(0.3).mul(0.6))));
+      const shoe = step(0.14, fract(shoeCell.x)).mul(step(fract(shoeCell.x), 0.88)).mul(step(0.3, fract(shoeCell.y))).mul(step(fract(shoeCell.y), 0.72)).mul(step(0.4, V)).mul(step(V, 2.6));
+      const shelfLine = step(0.18, fract(shoeCell.y)).mul(step(fract(shoeCell.y), 0.26)).mul(step(0.4, V)).mul(step(V, 2.6));
+      const shoeCol = mix(vec3(0.85, 0.84, 0.8), vec3(fract(shoeH.mul(3.3)), fract(shoeH.mul(5.1)), fract(shoeH.mul(7.9))).mul(0.75).add(0.12), step(0.35, shoeH));
+      const wood = mix(vec3(0.34, 0.26, 0.2), vec3(0.52, 0.42, 0.32), shelfLine);
+      const cardShoes = mix(wood, mix(shoeCol, wood, cellAA(0.46)), shoe.mul(float(1).sub(cellAA(0.46).mul(0.6))));
       // 2 clothes: two hanging rails of garments
       const railTop = step(1.1, V).mul(step(V, 1.75)).add(step(1.95, V).mul(step(V, 2.6)));
       const garm = h21(vec2(floor(U.div(0.07)), floor(V.div(0.85)).add(shopBay)));
@@ -242,7 +246,7 @@ export function createFacadeMaterial(lightmap: THREE.Texture): { material: THREE
       const frameCol = fcol.mul(0.55).mul(float(1).sub(grime.mul(0.4)));
       const inside = mix(shutter, interior.mul(0.22), open);
       col.assign(mix(frameCol, inside, openArea));
-      const bright = mix(float(0.12), float(0.3), uNight).mul(sh.mul(0.4).add(0.8)).mul(brightBiz);
+      const bright = mix(float(0.12), float(0.26), uNight).mul(sh.mul(0.4).add(0.8)).mul(brightBiz);
       // pale interiors (white shelves, clinics) glow less so a row of open shops doesn't blow out at night
       const lum = dot(interior, vec3(0.3, 0.55, 0.15));
       emis.assign(interior.mul(open).mul(openArea).mul(bright).mul(float(1).sub(smoothstep(0.55, 0.95, lum).mul(0.4))));

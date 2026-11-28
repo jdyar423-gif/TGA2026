@@ -17,7 +17,7 @@
 | `skipIntro=1` | 跳過標題畫面，直接進遊戲 |
 | `ui=0` | 不掛載 DOM UI（HUD、手機、選單）；純世界畫面截圖用 |
 | `norender=1` | 不渲染（機器人加速用；sim、UI、音訊照跑） |
-| `bench=1` | 效能量測模式：飛越腳本後輸出 JSON 報告（`__game.benchReport`） |
+| `bench=1` | 效能量測模式：飛越腳本後輸出 JSON 報告（`__game.benchReport`）；`benchFrames=N` 改每個飛越點的幀數（預設 90，自動化用小值） |
 | `char=kai\|yun` | 起始主角 |
 | `mission=<id>` | 直接開始某任務（測試用） |
 
@@ -105,6 +105,8 @@ __ui.state(): { screen; phone: { open; app }; tab; capture; lang; toasts: string
 __ui.settings(): Settings              // 目前設定（localStorage 'taipeirush.settings.v1'）
 __ui.mock(patch: Partial<UIView> | null): void   // 除錯：把資料疊在遊戲的 UIView 上（尚未實作的系統也能預覽、測版面）
 __ui.view(): UIView | null             // 最後一幀實際渲染的 view
+__ui.maps(): { minimap: { labels: string[]; rot: number; markers: number; police: number }; phone: { labels: string[]; markers: number } }
+                                        // 地圖畫布上一幀畫了哪些街名、旋轉角與標記數（畫布內容無法從 DOM 讀）
 __ui.perf(): { frames; avgMs; maxMs }  // 最近 120 幀 UI update 耗時
 __ui.bench(n?: number): { n; avgMs }   // 用最後一幀的 view 連跑 n 次 update（含小地圖完整重繪），量穩態成本
 ```

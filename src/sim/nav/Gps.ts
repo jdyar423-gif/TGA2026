@@ -6,6 +6,7 @@ import type { WorldQuery } from '../world/WorldQuery';
 export interface GpsRoute { pts: Vec2[]; lanes: number[]; length: number }
 
 export class Gps {
+  private car = false;
   constructor(private net: RoadNetwork, private query: WorldQuery) {}
 
   /** Candidate start lanes near (x,z) with an initial cost: distance to the lane plus a heading penalty, so we prefer
@@ -31,7 +32,9 @@ export class Gps {
   }
 
   /** Route from (fx,fz) facing `heading` to (tx,tz). Returns a polyline along lanes and junction connections. */
-  route(fx: number, fz: number, heading: number | null, tx: number, tz: number): GpsRoute | null {
+  /** car = true keeps out of lanes narrower than 3 m (車阻 posts at their mouths); scooters and walkers may use them. */
+  route(fx: number, fz: number, heading: number | null, tx: number, tz: number, car = false): GpsRoute | null {
+    this.car = car;
     const starts = this.startLanes(fx, fz, heading);
     if (!starts.length) return null;
     // any drivable lane close to the target can be the last lane (either side of a two-way street); if the closest ones
@@ -46,6 +49,15 @@ export class Gps {
       if (r0) return r0;
     }
     return null;
+  }
+
+  /** Lane-to-lane route (from a point on lane `fromLane` to a point on `toLane`), cars only. */
+  laneRoute(fromLane: number, fromS: number, toLane: number, toS: number): GpsRoute | null {
+    this.car = true;
+    const lf = this.net.lanes[fromLane], lt = this.net.lanes[toLane];
+    const a = { x: 0, z: 0 }, b = { x: 0, z: 0 };
+    pointAt(lf, fromS, a); pointAt(lt, toS, b);
+    return this.search([{ lane: lf, s: fromS, cost: 0 }], new Map([[toLane, toS]]), a.x, a.z, b.x, b.z);
   }
 
   private search(starts: { lane: Lane; s: number; cost: number }[], goals: Map<number, number>, fx: number, fz: number, tx: number, tz: number): GpsRoute | null {
@@ -70,7 +82,9 @@ export class Gps {
       if (d > dist[u] || d >= bestCost) continue;
       for (const ci of net.lanes[u].out) {
         const c = net.connections[ci];
-        if (!goals.has(c.to) && net.segments[net.lanes[c.to].seg].cls === 'service') continue;
+        const toSeg = net.segments[net.lanes[c.to].seg];
+        if (!goals.has(c.to) && toSeg.cls === 'service') continue;
+        if (this.car && toSeg.cls === 'alley' && toSeg.width < 3) continue;
         const nd = d + net.lanes[u].len + c.len + (c.turn === 'U' ? 40 : 0);
         if (nd < dist[c.to]) {
           dist[c.to] = nd; prev[c.to] = u; prevConn[c.to] = ci; startS.delete(c.to); push(nd, c.to);
@@ -110,4 +124,14 @@ export class Gps {
     let length = 0; for (let i = 1; i < pts.length; i++) length += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
     return { pts, lanes: chain, length };
   }
+}
+
+function pointAt(l: Lane, s: number, out: { x: number; z: number }): void {
+  let acc = 0;
+  for (let i = 0; i < l.pts.length - 1; i++) {
+    const a = l.pts[i], b = l.pts[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (acc + L >= s) { const t = (s - acc) / (L || 1); out.x = a[0] + (b[0] - a[0]) * t; out.z = a[1] + (b[1] - a[1]) * t; return; }
+    acc += L;
+  }
+  const e = l.pts[l.pts.length - 1]; out.x = e[0]; out.z = e[1];
 }

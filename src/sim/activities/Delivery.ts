@@ -240,7 +240,8 @@ export class DeliverySystem implements SimSystem {
     if (e.type === 'crash') {
       const pv = sim.player.vehicle;
       if (!pv || pv.id !== e.vehicleId) return;
-      pen = clamp(e.force * 0.55, 0.03, 0.45);
+      // a bumpy ride through a 騎樓 jostles the bag a little; real impacts spill it
+      pen = e.other === 'kerb' ? 0.01 : clamp(e.force * 0.55, 0.03, 0.45);
     } else if (e.type === 'pedHit') pen = 0.06;
     else return;
     // one impact spans several contact ticks: within half a second only the strongest one counts

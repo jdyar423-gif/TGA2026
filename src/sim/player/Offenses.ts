@@ -16,7 +16,9 @@ export class OffenseSystem implements SimSystem {
   private lastLane = -1; private lastS = 0;
   private prevAction = false;
   private hintT = 0;
-  stats = { pedHits: 0, dodges: 0, shoves: 0 };
+  private bumpT = 0;
+  private complainT = 0;
+  stats = { pedHits: 0, dodges: 0, shoves: 0, bumps: 0, complaints: 0 };
 
   step(sim: Sim, input: InputFrame): void {
     const p = sim.player;
@@ -29,6 +31,28 @@ export class OffenseSystem implements SimSystem {
     if (v) {
       v.speedCap = this.onArcade ? 5 : Infinity;
       if (this.onArcade && Math.abs(v.speed) > 3.5) sim.wanted.commit('arcadeRide', pos.x, pos.z);
+      // the 騎樓 floor steps up and down shop by shop: bumps (a small vertical kick + camera jolt)
+      this.bumpT -= DT;
+      if (this.onArcade && Math.abs(v.speed) > 1.5 && this.bumpT <= 0) {
+        this.bumpT = 0.35 + sim.rng.range(0, 0.45);
+        const lv = v.body.linvel();
+        v.body.setLinvel({ x: lv.x, y: Math.max(lv.y, 0.9 + Math.abs(v.speed) * 0.12), z: lv.z }, true);
+        const q = v.position();
+        sim.emit({ type: 'crash', x: q.x, y: q.y, z: q.z, force: 0.12, vehicleId: v.id, other: 'kerb' });
+        this.stats.bumps++;
+      }
+      // people under the arcade complain at a rider squeezing past (a witnessed arcadeRide raises heat)
+      this.complainT -= DT;
+      if (this.onArcade && Math.abs(v.speed) > 1 && this.complainT <= 0) {
+        for (const ped of sim.peds.peds) {
+          if (ped.state === 'fall' || Math.abs(ped.x - pos.x) > 3.5 || Math.abs(ped.z - pos.z) > 3.5) continue;
+          if (Math.hypot(ped.x - pos.x, ped.z - pos.z) > 3.5) continue;
+          ped.state = 'shout'; ped.timer = 1.6;
+          sim.emit({ type: 'subtitle', speaker: 'npc.passerby', key: `bark.arcade.${sim.rng.int(0, 4)}`, duration: 2.6 });
+          this.complainT = 4 + sim.rng.range(0, 2); this.stats.complaints++;
+          break;
+        }
+      }
     }
     // ---- vehicle vs pedestrians
     if (v && Math.abs(v.speed) > 1.2) {

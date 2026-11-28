@@ -2,7 +2,7 @@
 export type SimEvent =
   | { type: 'sfx'; name: string; x: number; y: number; z: number; intensity: number }
   | { type: 'horn'; source: 'player' | 'ai'; x: number; z: number; vehicleId: number }
-  | { type: 'crash'; x: number; y: number; z: number; force: number; vehicleId: number; other: 'static' | 'vehicle' | 'ped' }
+  | { type: 'crash'; x: number; y: number; z: number; force: number; vehicleId: number; other: 'static' | 'vehicle' | 'ped' | 'kerb' }
   | { type: 'vehicleEnter'; vehicleId: number } | { type: 'vehicleExit'; vehicleId: number }
   | { type: 'characterSwitch'; to: 'kai' | 'yun' }
   | { type: 'subtitle'; speaker: string; key: string; vars?: Record<string, string | number>; duration: number }

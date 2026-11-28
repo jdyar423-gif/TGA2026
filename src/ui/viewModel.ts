@@ -94,7 +94,7 @@ function gpsRoute(game: Game, c: Cache, target: [number, number] | null | undefi
   if (key === c.route.key && now - c.route.t < 1500) return c.route.pts;
   if (!c.gps) c.gps = new Gps(game.world.roads, sim.query);
   const heading = p.mode === 'vehicle' && p.vehicle ? p.vehicle.heading() : p.heading;
-  const r = c.gps.route(pos.x, pos.z, heading, target[0], target[1]);
+  const r = c.gps.route(pos.x, pos.z, heading, target[0], target[1], sim.player.mode === 'vehicle' && !!sim.player.vehicle && !sim.player.vehicle.def.twoWheel);
   c.route = { key, t: now, pts: r ? r.pts.map((q) => [q[0], q[1]] as [number, number]) : [[pos.x, pos.z], target] };
   return c.route.pts;
 }

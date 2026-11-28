@@ -19,6 +19,7 @@ export const BOOKMARKS: BookmarkDef[] = [
   { name: 'zhonghua_overview_2100', place: 'zhonghua', back: 30, side: 6, height: 22, ahead: 120, lookY: 3, turn: 0, fov: 55, hours: 21.2, weather: 'afterRain', note: '中華路俯瞰 21:00' },
   { name: 'scooter_ride_2100', place: 'ximending', back: 0, side: 0, height: 0, ahead: 0, lookY: 0, turn: 0, fov: 62, hours: 21, weather: 'afterRain', note: '騎乘鏡頭', spawnScooter: true },
   { name: 'nightmarket_2030', place: 'nightmarket', back: 12, side: 0, height: 2.4, ahead: 30, lookY: 2.5, turn: 0, fov: 60, hours: 20.5, weather: 'clear', note: '廣華夜市 20:30' },
+  { name: 'rain_ximending_2030', place: 'ximending', back: 14, side: 1.5, height: 2.6, ahead: 40, lookY: 4.5, turn: 0, fov: 58, hours: 20.5, weather: 'rain', note: '西門町徒步區 下雨 20:30' },
   { name: 'day_ximending_1400', place: 'ximending', back: 14, side: 1.5, height: 2.6, ahead: 40, lookY: 4.5, turn: 0, fov: 58, hours: 14, weather: 'clear', note: '西門町 白天 14:00' },
 ];
 

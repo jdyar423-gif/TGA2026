@@ -23,6 +23,7 @@ export class Autopilot {
   /** debug: what limited the target speed this tick */
   limit = '';
   private noRouteT = 0;
+  private hornT = 0;
 
   constructor(private sim: Sim) { this.gps = new Gps(sim.world.roads, sim.query); }
 
@@ -53,7 +54,7 @@ export class Autopilot {
     const hold = (): InputFrame => { this.limit = 'noroute'; inp.brake = Math.abs(sp) > 0.5 ? 1 : 0; inp.handbrake = Math.abs(sp) <= 0.5; return inp; };
     if (!this.route && this.noRouteT > 0) { this.noRouteT -= 1 / 60; return hold(); }
     if (!this.route || this.replanT <= 0) {
-      this.route = this.gps.route(pos.x, pos.z, h, this.goal[0], this.goal[1]);
+      this.route = this.gps.route(pos.x, pos.z, h, this.goal[0], this.goal[1], !v.def.twoWheel);
       this.idx = 0; this.replanT = 6;
       if (!this.route) {
         // no lane route: only go straight for the last few metres with a clear line; otherwise hold and re-ask soon
@@ -65,7 +66,14 @@ export class Autopilot {
     }
     const pts = this.route.pts;
     // advance along the route
-    while (this.idx < pts.length - 1 && Math.hypot(pts[this.idx][0] - pos.x, pts[this.idx][1] - pos.z) < 3 + Math.abs(sp) * 0.3) this.idx++;
+    // (also skip a point we have already passed — otherwise pure pursuit can orbit a point inside its turning circle)
+    while (this.idx < pts.length - 1) {
+      const a = pts[this.idx], b = pts[this.idx + 1];
+      const da = Math.hypot(a[0] - pos.x, a[1] - pos.z);
+      const behind = (a[0] - pos.x) * Math.sin(h) + (a[1] - pos.z) * Math.cos(h) < 0;
+      const passed = da < 12 && behind && (pos.x - a[0]) * (b[0] - a[0]) + (pos.z - a[1]) * (b[1] - a[1]) > 0;
+      if (da < 3 + Math.abs(sp) * 0.3 || passed) this.idx++; else break;
+    }
     // off-route: replan soon
     if (Math.hypot(pts[this.idx][0] - pos.x, pts[this.idx][1] - pos.z) > 25) this.replanT = Math.min(this.replanT, 0.5);
     // pure pursuit look-ahead
@@ -112,9 +120,14 @@ export class Autopilot {
       for (const [ux, uz] of dirs) {
         const ahead = dx * ux + dz * uz, lat = Math.abs(dx * uz - dz * ux);
         const gap = ahead - a.spec.len / 2 - v.def.half[2];
-        if (ahead > 0 && gap < 20 && lat < halfW + a.spec.halfW) lim(Math.max(0, a.v * 0.9 + (gap - 3) * 0.6), 'traffic:' + a.kind + (a.scripted ? '*' : ''));
+        // keep a gap we can stop in if the one ahead stops dead (5 m/s²), never closer than ~3.5 m; use its speed along
+        // our heading (an oncoming car closes the gap, it does not open it)
+        const va = a.v * Math.cos(a.h - h);
+        if (ahead > 0 && gap < 28 && lat < halfW + a.spec.halfW) lim(Math.max(0, Math.min(va * 0.9 + (gap - 3.5) * 0.55, Math.max(0, va) + Math.sqrt(2 * 5 * Math.max(0, gap - 3)) + Math.min(0, va))), 'traffic:' + a.kind + (a.scripted ? '*' : ''));
       }
     }
+    // night markets and pedestrian streets: walking pace territory
+    if (sim.query.inZone(pos.x, pos.z, 'nightmarket') || sim.query.inZone(pos.x, pos.z, 'pedestrian')) lim(5, 'zone');
     const pedLook = 10 + Math.abs(sp) * 1.3;
     for (const p of sim.peds.peds) {
       if (p.state === 'fall') continue;
@@ -159,6 +172,8 @@ export class Autopilot {
     if (this.reverseT > 0) { this.reverseT -= 1 / 60; inp.brake = 1; inp.throttle = 0; inp.steer = -inp.steer; return inp; }
     if (sp < vt - 0.3) inp.throttle = clamp((vt - sp) * 0.45 + 0.25, 0, 1);
     else if (sp > vt + 0.4) inp.brake = clamp((sp - vt) * 0.35, 0, 1);
+    // people in the way at walking pace: a short toot, like any Taipei rider (they step aside)
+    if (this.limit.startsWith('ped:') && Math.abs(sp) < 4) { this.hornT += 1 / 60; inp.horn = (this.hornT % 1.2) < 0.15; } else this.hornT = 0;
     return inp;
   }
 }

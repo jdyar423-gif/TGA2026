@@ -52,8 +52,26 @@ export class Physics {
       const body = W.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(x, wallH / 2, z));
       W.createCollider(RAPIER.ColliderDesc.cuboid(sx, wallH / 2, sz).setCollisionGroups(IG_BOUNDS), body);
     }
+    // 車阻 posts at narrow-alley mouths are solid (cars stop, scooters slip through the gaps)
+    {
+      const posts = W.createRigidBody(RAPIER.RigidBodyDesc.fixed());
+      for (const chunk of world.chunks.values()) for (const pr of chunk.props) {
+        if (pr.kind !== 'bollard' || pr.s !== 'alley') continue;
+        W.createCollider(RAPIER.ColliderDesc.cylinder(0.5, 0.09).setTranslation(pr.x, 0.5, pr.z).setCollisionGroups(IG_STATIC), posts);
+      }
+    }
+    // Rapier's step cost grows with the number of colliders even when nothing static moves (~0.2 ms per 1,000 boxes),
+    // so every kerb / arcade floor / column goes into one "solids" triangle mesh per chunk instead of its own cuboid.
+    const BOX_FACES = [[0, 2, 1], [0, 3, 2], [4, 5, 6], [4, 6, 7], [0, 1, 5], [0, 5, 4], [2, 3, 7], [2, 7, 6], [1, 2, 6], [1, 6, 5], [0, 4, 7], [0, 7, 3]];
+    const CORNERS = [[-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1], [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]];
     for (const chunk of world.chunks.values()) {
       const verts: number[] = [], idx: number[] = [];
+      const sv: number[] = [], si: number[] = [];
+      const box = (cx: number, cy: number, cz: number, hx: number, hy: number, hz: number, rot: number) => {
+        const c = Math.cos(rot), sn = Math.sin(rot), base = sv.length / 3;
+        for (const [dx, dy, dz] of CORNERS) { const lx = dx * hx, lz = dz * hz; sv.push(cx + lx * c + lz * sn, cy + dy * hy, cz - lx * sn + lz * c); }
+        for (const f of BOX_FACES) si.push(base + f[0], base + f[1], base + f[2]);
+      };
       const body = W.createRigidBody(RAPIER.RigidBodyDesc.fixed());
       const wall = (ring: [number, number][], y0: number, y1: number) => {
         for (let i = 0; i < ring.length; i++) {
@@ -69,11 +87,7 @@ export class Physics {
         if (gr !== bd.poly) {
           wall(gr, -0.5, GROUND_H);
           wall(bd.poly, GROUND_H, top);
-          for (const c of arcadeColumns(bd)) {
-            W.createCollider(RAPIER.ColliderDesc.cuboid(COLUMN_SIZE / 2, GROUND_H / 2, COLUMN_SIZE / 2).setTranslation(c.x, GROUND_H / 2, c.z)
-              .setRotation({ x: 0, y: Math.sin(c.rot / 2), z: 0, w: Math.cos(c.rot / 2) }).setCollisionGroups(IG_STATIC), body);
-            this.staticColliders++;
-          }
+          for (const c of arcadeColumns(bd)) box(c.x, GROUND_H / 2, c.z, COLUMN_SIZE / 2, GROUND_H / 2, COLUMN_SIZE / 2, c.rot);
           const fy = arcadeFloorY(bd);
           for (const e of bd.arcade) {
             const p = bd.poly[e], q = bd.poly[(e + 1) % bd.poly.length];
@@ -81,9 +95,7 @@ export class Physics {
             const tx = (q[0] - p[0]) / len, tz = (q[1] - p[1]) / len, nx = tz, nz = -tx;
             const mx = (p[0] + q[0]) / 2 - nx * ARCADE_DEPTH / 2, mz = (p[1] + q[1]) / 2 - nz * ARCADE_DEPTH / 2;
             const rot = Math.atan2(tx, tz);
-            W.createCollider(RAPIER.ColliderDesc.cuboid(ARCADE_DEPTH / 2, fy / 2, len / 2).setTranslation(mx, fy / 2, mz)
-              .setRotation({ x: 0, y: Math.sin(rot / 2), z: 0, w: Math.cos(rot / 2) }).setFriction(0.9).setCollisionGroups(IG_STATIC), body);
-            this.staticColliders++;
+            box(mx, fy / 2, mz, ARCADE_DEPTH / 2, fy / 2, len / 2, rot);
           }
         } else wall(bd.poly, -0.5, top);
       }
@@ -93,8 +105,10 @@ export class Physics {
       }
       for (const c of chunk.curbs) {
         if (c.len < 0.2) continue;
-        W.createCollider(RAPIER.ColliderDesc.cuboid(c.w / 2, c.h / 2, c.len / 2 + 0.02).setTranslation(c.x, c.h / 2, c.z)
-          .setRotation({ x: 0, y: Math.sin(c.rot / 2), z: 0, w: Math.cos(c.rot / 2) }).setFriction(0.9).setCollisionGroups(IG_STATIC), body);
+        box(c.x, c.h / 2, c.z, c.w / 2, c.h / 2, c.len / 2 + 0.02, c.rot);
+      }
+      if (si.length) {
+        W.createCollider(RAPIER.ColliderDesc.trimesh(new Float32Array(sv), new Uint32Array(si)).setCollisionGroups(IG_STATIC).setFriction(0.9), body);
         this.staticColliders++;
       }
     }

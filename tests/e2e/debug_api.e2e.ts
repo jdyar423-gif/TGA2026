@@ -25,9 +25,10 @@ export async function run(ctx: E2EContext): Promise<string> {
   ctx.assert(typeof tt.player.speedKmh === 'number' && typeof tt.drawCalls === 'number' && tt.drawCalls > 0, 'telemetry types');
   // M1: every method documented in DEBUG_API.md exists, and each call below succeeds
   ctx.assert(missing.length === 0, `all documented __game methods present (missing: ${missing.join(',') || 'none'})`);
-  const calls = await page.evaluate(() => {
-    const g = (window as any).__game; const ok: string[] = []; const bad: string[] = [];
-    const tryIt = (name: string, f: () => unknown, check: (r: any) => boolean = () => true) => { try { const r = f(); if (check(r)) ok.push(name); else bad.push(`${name}=${JSON.stringify(r)}`); } catch (e) { bad.push(`${name}: ${String(e)}`); } };
+  // evaluated as a string: tsx/esbuild would wrap named helpers in __name(), which does not exist in the page
+  const calls = await page.evaluate(`(() => {
+    const g = window.__game; const ok = []; const bad = [];
+    const tryIt = (name, f, check = () => true) => { try { const r = f(); if (check(r)) ok.push(name); else bad.push(\`\${name}=\${JSON.stringify(r)}\`); } catch (e) { bad.push(\`\${name}: \${String(e)}\`); } };
     tryIt('getTime', () => g.getTime(), (r) => typeof r === 'number');
     tryIt('setTimeScale', () => { g.setTimeScale(60); return true; });
     tryIt('pause', () => { g.pause(true); g.pause(false); g.pause(true); return true; });
@@ -44,7 +45,7 @@ export async function run(ctx: E2EContext): Promise<string> {
     tryIt('missions.start', () => { g.missions.start('lastOrder'); return g.missions.state(); }, (r) => r && r.id === 'lastOrder');
     tryIt('missions.retry', () => { g.missions.retry(); return true; });
     tryIt('missions.abandon', () => { g.missions.abandon(); return g.missions.state(); }, (r) => r === null);
-    tryIt('missions.complete', () => { g.missions.complete('lastOrder'); return g.missions.list().find((m: any) => m.id === 'lastOrder').done; }, (r) => r === true);
+    tryIt('missions.complete', () => { g.missions.complete('lastOrder'); return g.missions.list().find((m) => m.id === 'lastOrder').done; }, (r) => r === true);
     tryIt('wanted.set', () => { g.wanted.set(2); return g.wanted.get().level; }, (r) => r === 2);
     tryIt('wanted.clear', () => { g.wanted.clear(); return g.wanted.get().level; }, (r) => r === 0);
     tryIt('save', () => g.save(), (r) => r && typeof r.version === 'number');
@@ -56,7 +57,7 @@ export async function run(ctx: E2EContext): Promise<string> {
     tryIt('audio', () => g.audio(), (r) => r && typeof r.started === 'boolean');
     tryIt('errors', () => g.errors(), (r) => Array.isArray(r));
     return { ok, bad };
-  });
+  })()`) as { ok: string[]; bad: string[] };
   ctx.assert(calls.bad.length === 0, `documented calls succeed (${calls.ok.length} ok; failed: ${calls.bad.join(' | ') || 'none'})`);
   const tv = await page.evaluate(() => (window as any).__game.telemetry());
   const types: [string, string][] = [['tick', 'number'], ['fps', 'number'], ['frameMs', 'number'], ['simMs', 'number'], ['drawCalls', 'number'], ['triangles', 'number'], ['errors', 'number'], ['chunksLoaded', 'number'], ['renderer', 'string'], ['time', 'number'], ['weather', 'string']];

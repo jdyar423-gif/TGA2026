@@ -83,3 +83,4 @@ ADRs: `docs/DECISIONS.md`. Done-contract: `features.json`. Session log: `PROGRES
 - Parked vehicles: handbrake only — brake input at a standstill means reverse. Never save settled physics heights.
 - CJK font subset is built from world names: tools/lib/server.ts runs ensure.ts so shots/e2e never miss glyphs.
 - Concave footprints can push arcade ground rings outside the building (walls across lanes): groundRing() validates.
+- three r187 `renderer.info.render.calls` is a lifetime count of render() calls; per-frame draws are `info.render.drawCalls` (autoReset off, reset once per frame).

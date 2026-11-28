@@ -69,7 +69,8 @@ describe('street races', () => {
       expect(sim.race.start(t.id)).toBe(true);
       const len = sim.race.active!.length;
       let times: number[] = [];
-      for (let i = 0; i < (len / 5 + 20) * 60 && sim.race.active; i++) { sim.step({ ...neutralInput(), brake: 1 }); times = sim.race.aiFinishTimes(); if (times.every((x) => x >= 0)) break; }
+      // the player waits at the start on the handbrake (brake at a standstill means reverse — CLAUDE.md pitfalls)
+      for (let i = 0; i < (len / 5 + 20) * 60 && sim.race.active; i++) { sim.step({ ...neutralInput(), handbrake: true }); times = sim.race.aiFinishTimes(); if (times.every((x) => x >= 0)) break; }
       results.push(`${t.id}:${times.map((x) => x.toFixed(0)).join('/')}`);
       expect(times.length).toBe(3);
       for (const x of times) expect(x).toBeGreaterThan(0);

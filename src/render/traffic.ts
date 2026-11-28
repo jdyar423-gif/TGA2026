@@ -6,7 +6,7 @@ import * as M from './models';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import T from './tsl';
 import { uBoardTime } from './world/billboards';
-const { vec3, step, fract, mix, uv, float } = T;
+const { vec2, vec3, step, fract, mix, uv, float, texture, attribute, smoothstep } = T;
 
 const BODY_COLORS: Record<string, number[]> = {
   car: [0xe8e6e0, 0x2d2f33, 0xb8bcc0, 0x8a1a1a, 0x2a4a78, 0x5a6a7a, 0xf0f0f0, 0x3a3a3c, 0x6b7f5a, 0xc0c4c8],
@@ -22,6 +22,10 @@ export class TrafficRenderer {
   private c = new THREE.Color();
   count = 0;
   private bars: THREE.InstancedMesh;
+  /** front LED destination boards of routed buses (route number in orange dot-matrix) */
+  private led: THREE.InstancedMesh | null = null;
+  private ledRow: THREE.InstancedBufferAttribute | null = null;
+  private ledRoutes = '';
 
   constructor(mat: THREE.Material) {
     const riders = [M.riderGeometry(0xd8d8d8, 0x3a6ea5), M.riderGeometry(0xc42a24, 0xe8e6e0), M.riderGeometry(0x1d1d1f, 0x2d2f33), M.riderGeometry(0xf2c230, 0x6aa86a)];
@@ -91,5 +95,52 @@ export class TrafficRenderer {
     }
     this.count = total;
     this.bars.count = bars; this.bars.instanceMatrix.needsUpdate = true;
+    this.updateLed(sim, alpha, cp);
+  }
+
+  /** Bus route numbers on the front LED board (M1-TRF-011). The atlas has one row per route. */
+  private updateLed(sim: Sim, alpha: number, cp: THREE.Vector3): void {
+    const routes = sim.traffic.busRoutes;
+    const key = routes.map((r) => r.number).join(',');
+    if (!routes.length) return;
+    if (!this.led || key !== this.ledRoutes) {
+      this.ledRoutes = key;
+      const rows = routes.length, W = 128, H = 32 * rows;
+      const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+      const ctx = cv.getContext('2d')!;
+      ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 26px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      routes.forEach((r, i) => ctx.fillText(r.number, W / 2, i * 32 + 17));
+      const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.NoColorSpace; tex.flipY = false; tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false;
+      const g = new THREE.PlaneGeometry(1, 1);
+      this.ledRow = new THREE.InstancedBufferAttribute(new Float32Array(16), 1);
+      g.setAttribute('ledRow', this.ledRow);
+      const mat = new THREE.MeshBasicNodeMaterial();
+      const row = attribute('ledRow', 'float');
+      const cell = vec2(uv().x.mul(64), uv().y.mul(12));
+      const dotD = vec2(fract(cell.x).sub(0.5), fract(cell.y).sub(0.5)).length();
+      const dot = smoothstep(0.42, 0.28, dotD);
+      const ink = texture(tex, vec2(uv().x, row.add(0.5).floor().add(float(1).sub(uv().y)).div(rows))).r;
+      mat.colorNode = mix(vec3(0.05, 0.03, 0.02), vec3(1.0, 0.55, 0.08).mul(2.2), ink.mul(dot));
+      if (this.led) { this.root.remove(this.led); this.led.geometry.dispose(); }
+      this.led = new THREE.InstancedMesh(g, mat, 16); this.led.frustumCulled = false; this.led.count = 0;
+      this.root.add(this.led);
+    }
+    let n = 0;
+    for (const a of sim.traffic.agents) {
+      if (a.kind !== 'bus' || a.route < 0 || a.dead || n >= 16) continue;
+      const x = a.px + (a.x - a.px) * alpha, z = a.pz + (a.z - a.pz) * alpha;
+      if ((x - cp.x) ** 2 + (z - cp.z) ** 2 > 200 * 200) continue;
+      let dh = a.h - a.ph; if (dh > Math.PI) dh -= Math.PI * 2; if (dh < -Math.PI) dh += Math.PI * 2;
+      const h = a.ph + dh * alpha;
+      this.q.setFromAxisAngle(this.yAxis, h);
+      const off = new THREE.Vector3(0, 2.95, 5.8).applyQuaternion(this.q);
+      this.m4.compose(new THREE.Vector3(x + off.x, off.y, z + off.z), this.q, new THREE.Vector3(2.1, 0.3, 1));
+      this.led!.setMatrixAt(n, this.m4);
+      this.ledRow!.setX(n, a.route);
+      n++;
+    }
+    this.led!.count = n;
+    if (n) { this.led!.instanceMatrix.needsUpdate = true; this.ledRow!.needsUpdate = true; }
   }
 }

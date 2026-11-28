@@ -18,8 +18,10 @@ export async function run(ctx: E2EContext): Promise<string> {
   const turn = await drive(page, { throttle: 0.5, steer: 1 }, 60);
   ctx.assert(Math.abs(turn[turn.length - 1].player.heading - h0) > 0.2, `steering turns (dh=${(turn[turn.length - 1].player.heading - h0).toFixed(2)})`);
   ctx.assert(turn.some((s) => Math.abs(s.player.lean) > 0.15), 'scooter leans into the turn');
-  const br = await drive(page, { throttle: 0, steer: 0, brake: 1 }, 240);
-  ctx.assert(br[br.length - 1].player.speedKmh < 3, `brakes to a stop (${br[br.length - 1].player.speedKmh} km/h)`);
+  // brake until stopped; holding brake at a standstill then means reverse (foot paddle), so the run ends in reverse
+  const br = await drive(page, { throttle: 0, steer: 0, brake: 1 }, 240, 10);
+  const minKmh = Math.min(...br.map((x) => x.player.speedKmh));
+  ctx.assert(minKmh < 3, `brakes to a stop (min ${minKmh} km/h while braking from ${acc[acc.length - 1].player.speedKmh} km/h)`);
   await ctx.shot(page, 'ride');
   ctx.assert(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' | ')})`);
   return `vmax=${vmax}`;

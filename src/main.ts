@@ -69,7 +69,8 @@ installDebugApi(game, VERSION);
     loading.classList.add('done');
     setTimeout(() => loading.remove(), 600);
     if (q.get('bench') === '1') {
-      const report = await runBench(game, 90);
+      // frames per flyover point (default 90); automation passes a small number to keep software-GL runs short
+      const report = await runBench(game, Math.max(2, Number(q.get('benchFrames') ?? 90) || 90));
       (window as unknown as { __game: { benchReport: unknown } }).__game.benchReport = report;
       showBenchReport(report);
       console.log('BENCH', JSON.stringify(report));

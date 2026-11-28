@@ -154,6 +154,12 @@ export class GarbageSystem implements SimSystem {
         if (light !== GREEN) vt = Math.min(vt, Math.sqrt(Math.max(0, 2 * 1.6 * (stop - this.s - a.spec.len / 2))));
       }
     }
+    // a 9 t truck turning at a junction waits for a gap: nobody else moving into or through the junction
+    if (!el.conn) {
+      const nxt = r.elems[this.ei + 1];
+      const toEnd = el.len - this.s;
+      if (nxt && nxt.conn && toEnd < 10 && this.junctionBusy(sim, a, el.id)) vt = Math.min(vt, Math.sqrt(Math.max(0, 2 * 1.6 * Math.max(0, toEnd - 1.2))));
+    }
     this.ghostT -= DT;
     const ahead = this.clearAhead(sim, a);
     // last resort against a deadlock (never expected on the planned round): after 15 s nose-to-nose, creep on
@@ -176,6 +182,22 @@ export class GarbageSystem implements SimSystem {
     if (Math.hypot(TMP2.x - a.x, TMP2.z - a.z) > 0.5) a.h = Math.atan2(TMP2.x - a.x, TMP2.z - a.z);
     a.onConn = cur.conn; a.elem = cur.id; a.s = this.s; a.braking = a.v < vt - 0.5;
     this.syncBody(a);
+  }
+
+  /** Someone else is moving into (or already crossing) the junction at the end of `laneId`. */
+  private junctionBusy(sim: Sim, truck: Agent, laneId: number): boolean {
+    const net = sim.world.roads;
+    const node = net.nodes[net.lanes[laneId].to];
+    const R = (node.r ?? 6) + 12;
+    for (const o of sim.traffic.agents) {
+      if (o === truck || o.dead || o.state === 'hit' || o.v < 0.5) continue;
+      if (!o.onConn && o.elem === laneId) continue;                       // following us in our own lane
+      const dx = node.x - o.x, dz = node.z - o.z, d = Math.hypot(dx, dz);
+      if (d > R) continue;
+      if (o.onConn && net.connections[o.elem].node === node.id) return true; // already crossing
+      if (Math.sin(o.h) * dx + Math.cos(o.h) * dz > 0) return true;       // heading into it
+    }
+    return false;
   }
 
   /** Point at arc length s along route element ei (s may run past its end into the next elements). */

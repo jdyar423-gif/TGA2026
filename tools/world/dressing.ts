@@ -29,7 +29,18 @@ export function buildZones(osm: OsmData, net: RoadNetwork, buildings: Building[]
     else if (t.amenity === 'marketplace') add('market', name, ring, [6, 14]);
     else if (t.amenity === 'place_of_worship' && !/christian/.test(t.religion ?? '')) add('temple', name, inflate(ring, 10));
     else if (t.leisure === 'park' || t.landuse === 'grass' || (t.landuse === 'construction' && /公園/.test(name))) add('park', name || '公園', ring);
-    else if (t.historic || /剝皮寮/.test(name)) add('redbrick', name, inflate(ring, 4));
+    else if (/剝皮寮/.test(name)) add('redbrick', name, inflate(ring, 4)); // only the real 剝皮寮 block (not every historic site)
+  }
+  // 剝皮寮 mapped as a point only: a block around it, aligned with the nearest 廣州街 segment
+  if (!zones.some((z) => z.kind === 'redbrick')) {
+    const nodeHit = [...osm.nodes.values()].find((n) => /剝皮寮/.test(n.tags.name ?? ''));
+    if (nodeHit) {
+      const g = net.segments.filter((sg) => sg.name.startsWith('廣州街')).map((sg) => ({ sg, d: distPointPolyline(nodeHit.x, nodeHit.z, sg.pts) })).sort((a, b) => a.d.d - b.d.d)[0];
+      const t = g ? samplePolyline(g.sg.pts, g.d.s) : { tx: 1, tz: 0 };
+      const ux = t.tx, uz = t.tz, vx = -uz, vz = ux, hx = 45, hz = 22;
+      const c = [nodeHit.x, nodeHit.z];
+      add('redbrick', '紅磚寮老街', [[c[0] - ux * hx - vx * hz, c[1] - uz * hx - vz * hz], [c[0] + ux * hx - vx * hz, c[1] + uz * hx - vz * hz], [c[0] + ux * hx + vx * hz, c[1] + uz * hx + vz * hz], [c[0] - ux * hx + vx * hz, c[1] - uz * hx + vz * hz]]);
+    }
   }
   // night-market streets: 華西街 / 廣州街 segments near night market polygons become nightmarket zones too
   for (const s of net.segments) {
@@ -154,6 +165,21 @@ export function buildProps(net: RoadNetwork, buildings: Building[], zones: Zone[
     const trimmed = trimPolyline(s.pts, na.r > 0 ? na.r + 8 : 2, nb.r > 0 ? nb.r + 8 : 2);
     if (!trimmed) continue;
     const L = polylineLength(trimmed);
+    // 車阻: narrow lanes (< 3 m) get a pair of posts at each mouth onto a wider street — scooters and people slip
+    // through the 1 m gaps, cars cannot get in (M1-WLD-011). Posts are physical (s: 'alley').
+    if (s.cls === 'alley' && s.width < 3 && !s.pedOnly && s.len > 12) {
+      for (const end of [0, 1] as const) {
+        const nid = end === 0 ? s.a : s.b;
+        const wider = net.segments.some((o) => o !== s && (o.a === nid || o.b === nid) && o.cls !== 'alley' && o.cls !== 'service');
+        if (!wider) continue;
+        const nd = net.nodes[nid];
+        const pts = end === 0 ? s.pts : [...s.pts].reverse();
+        const dIn = Math.min(s.len - 2, (nd.r > 0 ? nd.r : 1.5) + 1.2);
+        const p0 = samplePolyline(pts, dIn);
+        const rx = -p0.tz, rz = p0.tx; // across the lane
+        for (const off of [-0.6, 0.6]) props.push({ kind: 'bollard', x: r2(p0.x + rx * off), z: r2(p0.z + rz * off), rot: 0, s: 'alley' });
+      }
+    }
     if (s.pedOnly) {
       // street furniture down the middle + parked scooters at the ends
       for (let d = 6; d < L - 4; d += rng.range(10, 18)) { const p = samplePolyline(trimmed, d); props.push({ kind: rng.chance(0.5) ? 'bin' : 'bollard', x: r2(p.x), z: r2(p.z), rot: 0 }); }

@@ -236,9 +236,13 @@ export function incenseBurnerGeometry(): THREE.BufferGeometry {
   return merge([cyl(0.9, 0.9, 0, 0.75, 0, 'y', { color: 0x6a5a3a }, 10), cyl(0.7, 0.4, 0, 0.2, 0, 'y', { color: 0x4a3e2a }, 10), box(1.2, 0.5, 1.2, 0, 1.55, 0, { color: 0x7a6440 }), box(0.9, 0.3, 0.9, 0, 1.95, 0, { color: 0x8a1d12 })]);
 }
 
-export function mrtEntranceGeometry(lineColor: number): THREE.BufferGeometry {
+/** Station entrance canopy; the sign shows the line colour(s) of the station (Ximen: 板南線 blue + 松山新店線 green). */
+export function mrtEntranceGeometry(lineColor: number, line2?: number): THREE.BufferGeometry {
+  const sign = line2 === undefined
+    ? [box(1.6, 0.42, 0.12, 0, 3.2, 2.05, { color: lineColor, emis: 0.9 })]
+    : [box(0.8, 0.42, 0.12, -0.42, 3.2, 2.05, { color: lineColor, emis: 0.9 }), box(0.8, 0.42, 0.12, 0.42, 3.2, 2.05, { color: line2, emis: 0.9 })];
   return merge([box(3.2, 0.12, 4.2, 0, 2.9, 0, { color: 0xd8dadb }), cyl(0.06, 2.9, -1.4, 1.45, 1.9, 'y', { color: METAL }, 5), cyl(0.06, 2.9, 1.4, 1.45, 1.9, 'y', { color: METAL }, 5),
-    box(1.6, 0.42, 0.12, 0, 3.2, 2.05, { color: lineColor, emis: 0.9 }), box(3.0, 0.8, 0.08, 0, 0.6, -2.0, { color: 0x9aa0a4 })]);
+    ...sign, box(3.0, 0.8, 0.08, 0, 0.6, -2.0, { color: 0x9aa0a4 })]);
 }
 
 export function utilityBoxGeometry(): THREE.BufferGeometry { return merge([box(0.9, 1.2, 0.5, 0, 0.6, 0, { color: 0x3c6e4a })]); }

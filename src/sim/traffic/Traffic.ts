@@ -1,5 +1,6 @@
 // Lane-graph traffic: IDM car-following, signals, junction occupancy, scooter swarms that filter between cars
 // into the 機車停等區 and launch first on green, and 兩段式左轉 via the 待轉區. Agents are kinematic Rapier bodies.
+import { buildBusRoutes, type BusRoute } from './BusRoutes';
 import type { Sim, SimSystem } from '../Sim';
 import type { InputFrame } from '../input';
 import type { Lane, LaneConnection, RoadNetwork, WaitBox } from '../world/types';
@@ -33,6 +34,8 @@ export interface Agent {
   waitT: number; reaction: number; honkT: number; bumpTick: number;
   /** temporary lateral target while swinging around a pedestrian in the lane (passT > 0) */
   passLat: number; passT: number;
+  /** city bus on a route (index into busRoutes, -1 = none): lane index ri on it, last served stop, dwell time */
+  route: number; ri: number; served: number; dwell: number;
   two: { box: WaitBox; phase: 'toBox' | 'wait' | 'go'; path: PathGeom; s: number; outLane: number } | null;
   boxSlot: number;          // scooter slot index in a stop box (-1 none)
   body: RAPIER.RigidBody | null;
@@ -65,6 +68,9 @@ export class TrafficSystem implements SimSystem {
   private grid = new Map<number, Agent[]>();        // 6 m spatial hash for proximity sensing
   private pedGrid = new Map<number, Ped[]>();       // 8 m buckets of pedestrians (rebuilt every step)
   private boxCount = new Map<number, number>();     // lane -> scooters assigned to its box
+  /** city bus loops through the real stops (built on first use) */
+  private routesCache: BusRoute[] | null = null;
+  get busRoutes(): BusRoute[] { return (this.routesCache ??= buildBusRoutes(this.sim)); }
   /** agents at time-of-day density 1.0 (the rush-hour peaks reach ~1.15×) */
   base = 230;
   /** hard limit on simultaneous agents, whatever the density or settings scale */
@@ -108,11 +114,30 @@ export class TrafficSystem implements SimSystem {
   private conn(id: number): LaneConnection { return this.net.connections[id]; }
   private elemLen(a: Agent): number { return a.two ? a.two.path.len : a.onConn ? this.paths.conn[a.elem].len : this.paths.lane[a.elem].len; }
 
-  private chooseNext(laneId: number, kind: AgentKind): number {
+  private chooseNext(laneId: number, kind: AgentKind, a?: Agent): number {
     const outs = this.lane(laneId).out;
     if (!outs.length) return -1;
+    // a bus on its route takes the connection to the route's next lane
+    if (a && a.route >= 0) {
+      const r = this.busRoutes[a.route], n = r.lanes.length;
+      let ri = r.lanes[a.ri] === laneId ? a.ri : r.lanes.indexOf(laneId);
+      if (ri >= 0) {
+        a.ri = ri; ri = (ri + 1) % n;
+        const c = outs.find((ci) => this.conn(ci).to === r.lanes[ri]);
+        if (c !== undefined) return c;
+      }
+      a.route = -1; // lost the route (should not happen on a validated loop): carry on as ordinary traffic
+    }
     const rng = this.sim.rng;
-    const w = outs.map((c) => { const t = this.conn(c).turn; const big = kind === 'bus' || kind === 'garbageTruck'; return t === 'S' ? 6 : t === 'R' ? (big ? 1 : 2.2) : t === 'L' ? (big ? 0.6 : 1.6) : 0.05; });
+    const twoWheel = kind === 'scooter' || kind === 'policeScooter';
+    const w = outs.map((c) => {
+      const cn = this.conn(c), t = cn.turn; const big = kind === 'bus' || kind === 'garbageTruck';
+      // lanes under 3 m have 車阻 posts at the mouth: only two-wheelers go in
+      const seg = this.net.segments[this.lane(cn.to).seg];
+      if (!twoWheel && seg.cls === 'alley' && seg.width < 3) return 0;
+      return t === 'S' ? 6 : t === 'R' ? (big ? 1 : 2.2) : t === 'L' ? (big ? 0.6 : 1.6) : 0.05;
+    });
+    if (w.every((x) => x === 0)) return -1;
     return rng.weighted(outs, w);
   }
 
@@ -128,7 +153,7 @@ export class TrafficSystem implements SimSystem {
     const rng = this.sim.rng;
     const a: Agent = {
       id: this.nextId++, kind, spec, onConn: false, elem: laneId, s, nextConn: -1, v: lane.speed * 0.7, v0: Math.min(spec.vMax, lane.speed * spec.vFactor * rng.range(0.88, 1.12)),
-      lat: 0, latT: 0, x: 0, z: 0, h: 0, px: 0, pz: 0, ph: 0, state: 'drive' as const, waitT: 0, reaction: 0, honkT: rng.range(2, 6), bumpTick: -1e9, passLat: 0, passT: 0, two: null, boxSlot: -1, body: null,
+      lat: 0, latT: 0, x: 0, z: 0, h: 0, px: 0, pz: 0, ph: 0, state: 'drive' as const, waitT: 0, reaction: 0, honkT: rng.range(2, 6), bumpTick: -1e9, passLat: 0, passT: 0, route: -1, ri: 0, served: -1, dwell: 0, two: null, boxSlot: -1, body: null,
       color: rng.int(0, 15), braking: false, hitT: 0, scripted, greenSeen: false, dead: false, lastConn: -1, ghostT: 0, committed: -1, swarmT: 0,
     };
     if (kind === 'scooter' || kind === 'policeScooter') { a.lat = a.latT = lane.width * 0.5 - 0.55 + rng.range(-0.35, 0.2); }
@@ -136,10 +161,8 @@ export class TrafficSystem implements SimSystem {
     if (this.stopS[laneId] >= 0 && this.stopS[laneId] - s < 60 && this.stopS[laneId] - s > -2) a.v = Math.min(a.v, 1.5);
     this.place(a);
     a.px = a.x; a.pz = a.z; a.ph = a.h;
-    const W = this.sim.phys.world;
-    a.body = W.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(a.x, spec.h / 2, a.z).setRotation(quatFromHeading(a.h)));
-    W.createCollider(RAPIER.ColliderDesc.cuboid(spec.halfW, spec.h / 2, spec.len / 2).setCollisionGroups(IG_TRAFFIC)
-      .setActiveEvents(RAPIER.ActiveEvents.CONTACT_FORCE_EVENTS).setContactForceEventThreshold(2000), a.body);
+    const pp = this.sim.player.pos;
+    if (scripted || Math.hypot(a.x - pp.x, a.z - pp.z) < BODY_IN) this.ensureBody(a);
     this.agents.push(a);
     this.stats.spawned++;
     return a;
@@ -176,7 +199,18 @@ export class TrafficSystem implements SimSystem {
       if (this.laneOcc[lane.id].some((o) => Math.abs((o.onConn ? -1 : o.s) - s) < 9)) continue;
       let kind = this.pickKind();
       if (seg.cls === 'alley' || seg.width < 5) kind = 'scooter';
-      if (kind === 'bus' && !(seg.cls === 'primary' || seg.cls === 'secondary' || seg.cls === 'trunk')) kind = 'car';
+      // buses run on their routes: a bus only spawns on a lane of one of the loops
+      if (kind === 'bus') {
+        const routes = this.busRoutes.filter((r) => r.lanes.includes(lane.id));
+        if (!routes.length) kind = 'car';
+        else {
+          const r = routes[rng.int(0, routes.length - 1)];
+          const na = this.spawnOnLane(lane.id, s, 'bus');
+          na.route = r.id; na.ri = r.lanes.indexOf(lane.id); na.nextConn = this.chooseNext(lane.id, 'bus', na);
+          this.laneOcc[lane.id].push(na);
+          return;
+        }
+      }
       const na = this.spawnOnLane(lane.id, s, kind);
       this.laneOcc[lane.id].push(na);
       return;
@@ -308,7 +342,7 @@ export class TrafficSystem implements SimSystem {
           const c = this.conn(a.elem);
           a.lastConn = c.id;
           a.onConn = false; a.elem = c.to; a.s -= L;
-          a.nextConn = this.chooseNext(a.elem, a.kind);
+          a.nextConn = this.chooseNext(a.elem, a.kind, a);
           if (a.kind === 'scooter') a.latT = this.lane(a.elem).width * 0.5 - 0.55 + this.sim.rng.range(-0.3, 0.2);
         }
       }
@@ -319,11 +353,30 @@ export class TrafficSystem implements SimSystem {
     let w = 0;
     for (let i = 0; i < this.agents.length; i++) if (!this.agents[i].dead) this.agents[w++] = this.agents[i];
     this.agents.length = w;
+    // physics proxies only around the player (the only thing that can touch them): far agents are pure kinematics
+    const cp = sim.player.pos;
     for (const a of this.agents) {
-      if (!a.body || a.state === 'hit') continue;
-      a.body.setNextKinematicTranslation({ x: a.x, y: a.spec.h / 2, z: a.z });
-      a.body.setNextKinematicRotation(quatFromHeading(a.h));
+      if (a.state === 'hit') continue;
+      const d2 = (a.x - cp.x) ** 2 + (a.z - cp.z) ** 2;
+      if (!a.body) { if (d2 < BODY_IN * BODY_IN) this.ensureBody(a); else continue; }
+      else if (!a.scripted && d2 > BODY_OUT * BODY_OUT) { this.dropBody(a); continue; }
+      a.body!.setNextKinematicTranslation({ x: a.x, y: a.spec.h / 2, z: a.z });
+      a.body!.setNextKinematicRotation(quatFromHeading(a.h));
     }
+  }
+
+  private ensureBody(a: Agent): void {
+    if (a.body) return;
+    const W = this.sim.phys.world, spec = a.spec;
+    a.body = W.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(a.x, spec.h / 2, a.z).setRotation(quatFromHeading(a.h)));
+    W.createCollider(RAPIER.ColliderDesc.cuboid(spec.halfW, spec.h / 2, spec.len / 2).setCollisionGroups(IG_TRAFFIC)
+      .setActiveEvents(RAPIER.ActiveEvents.CONTACT_FORCE_EVENTS).setContactForceEventThreshold(2000), a.body);
+  }
+
+  private dropBody(a: Agent): void {
+    if (!a.body) return;
+    this.sim.phys.world.removeRigidBody(a.body);
+    a.body = null;
   }
 
   /** IDM acceleration with leaders: agents, signal stop lines, yields, the player, pedestrians. */
@@ -359,6 +412,18 @@ export class TrafficSystem implements SimSystem {
       // signal / box / yield stops
       const stop = this.stopPosition(a, sim);
       if (stop !== null) consider(stop - a.s - sp.len / 2, 0);
+      // a city bus pulls up with its front door at the stop and dwells there
+      if (a.route >= 0) {
+        const r = this.busRoutes[a.route];
+        for (let k = 0; k < r.stops.length; k++) {
+          const st = r.stops[k];
+          if (st.lane !== a.elem || a.served === k) continue;
+          const front = st.s + 2 - (a.s + sp.len / 2);
+          // the IDM keeps s0 to a leader: put the virtual leader s0 beyond the stop so the door ends up at the post
+          if (front > -1.5) consider(Math.max(0, front + sp.s0 - 0.4), 0);
+          if (front < 1.5 && front > -1.5 && a.v < 0.4) { a.dwell += DT; if (a.dwell > 7) { a.served = k; a.dwell = 0; } }
+        }
+      }
     }
     // proximity sensor: anything physically ahead in our corridor (catches cross-lane conflicts in junctions)
     const fx = Math.sin(a.h), fz = Math.cos(a.h);
@@ -622,5 +687,7 @@ export class TrafficSystem implements SimSystem {
 }
 
 const tmp2 = { x: 0, z: 0, h: 0 };
+/** traffic gets a Rapier body within BODY_IN of the player and loses it beyond BODY_OUT (hysteresis) */
+const BODY_IN = 70, BODY_OUT = 90;
 function gkey(x: number, z: number): number { return (Math.floor(x / 6) + 2000) * 5000 + (Math.floor(z / 6) + 2000); }
 function pkey(gx: number, gz: number): number { return (gx + 4096) * 8192 + (gz + 4096); }

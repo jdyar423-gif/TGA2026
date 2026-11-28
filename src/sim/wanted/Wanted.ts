@@ -301,6 +301,13 @@ export class WantedSystem implements SimSystem {
           if (o.v < 4 && ahead < 9) want += lat > 0 ? 0.35 : -0.35;
         }
       }
+      // people on the road: police slow down for them too (cars can't plough through a night market crowd)
+      for (const pd of sim.peds.peds) {
+        const dx = pd.x - a.x, dz = pd.z - a.z;
+        if (Math.abs(dx) > 12 || Math.abs(dz) > 12 || pd.state === 'fall') continue;
+        const ahead = dx * fx + dz * fz, lat = Math.abs(dx * fz - dz * fx);
+        if (ahead > 0 && ahead < 11 && lat < (scooter ? 0.8 : 1.4)) follow = Math.min(follow, Math.max(scooter ? 1.5 : 0.8, (ahead - 2.2) * 0.9));
+      }
       const turnRate = a.kind === 'policeScooter' ? 2.6 : 1.7;
       const dh = wrapAngle(want - a.h);
       a.h = wrapAngle(a.h + clamp(dh, -turnRate * DT, turnRate * DT));
