@@ -269,7 +269,7 @@ export class SaveSlot {
 }
 
 /** `activity` states of the delivery system that mean an order was completed (canonical: 'complete'). */
-const DELIVERY_DONE = new Set(['complete', 'completed', 'delivered']);
+const DELIVERY_DONE = new Set(['complete', 'completed', 'delivered', 'deliver']);
 
 /** Autosave triggers (M1-SAV-002): a completed mission, or a completed delivery order. */
 export function isAutosaveEvent(e: SimEvent): boolean {

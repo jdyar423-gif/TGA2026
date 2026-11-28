@@ -212,6 +212,6 @@ export class MissionSystem implements SimSystem {
     };
   }
 
-  serialize(): unknown { return { completed: [...this.completed].sort() }; }
+  serialize(): unknown { return { completed: [...this.completed].sort(), progress: Math.round((this.completed.size / this.defs.length) * 100) / 100 }; }
   load(d: unknown): void { const o = d as { completed?: string[] }; this.completed = new Set(o.completed ?? []); this.active = null; }
 }
