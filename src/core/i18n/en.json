@@ -782,5 +782,12 @@
   "forum.b.mrt.2": "{time}, {street} ({weather}). Stand on the left and the people in a hurry behind you will glare; everyone just knows to keep right. Taipei manners.",
   "forum.b.breakfast.1": "{time}, {street} ({weather}). Crispy egg crepe and a large iced milk tea: that's a Wanhua morning.",
   "forum.b.scooter.2": "{time}, {street} ({weather}). The light turns green and dozens of scooters in the box launch at once, like a racetrack. Ten seconds later they all stop at the next red.",
-  "forum.b.temple.1": "{time} ({weather}). Taking a friend to {place} next week. Any tips on the order of worship and what offerings to bring?"
+  "forum.b.temple.1": "{time} ({weather}). Taking a friend to {place} next week. Any tips on the order of worship and what offerings to bring?",
+  "switch.kai.0": "My turn.",
+  "switch.kai.1": "Kai online. How many orders today?",
+  "switch.kai.2": "Right, back to the delivery box.",
+  "switch.yun.0": "I'll take it from here.",
+  "switch.yun.1": "Mom's got the stall — I'm heading out.",
+  "switch.yun.2": "Yun, on the move!",
+  "toast.drink": "Bought a cold drink at {name} — stamina full (NT$25)"
 }

@@ -276,6 +276,29 @@ export function buildBuildings(
     }
     b.front = front; b.arcade = arcade;
   }
+  // Generated (infill) lots must never sit on a lane, however narrow the street (a 2.9 m residential lane slipped
+  // through the raster test and walled off 昆明街). Drop them, then renumber ids (ids are indices downstream).
+  {
+    const cell = 8; const grid = new Map<string, P2[]>();
+    for (const ln of lanes) {
+      const sg = segs[ln.seg]; if (!sg || sg.cls === 'service' || sg.pedOnly) continue;
+      for (let i = 0; i < ln.pts.length - 1; i++) {
+        const a = ln.pts[i], b = ln.pts[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        for (let t = 0; t <= L; t += 1.2) { const q: P2 = [a[0] + (b[0] - a[0]) * (t / (L || 1)), a[1] + (b[1] - a[1]) * (t / (L || 1))]; const k = `${Math.floor(q[0] / cell)},${Math.floor(q[1] / cell)}`; const l = grid.get(k); if (l) l.push(q); else grid.set(k, [q]); }
+      }
+    }
+    const onLane = (ring: P2[]) => {
+      let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+      for (const [x, z] of ring) { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
+      for (let gx = Math.floor(x0 / cell); gx <= Math.floor(x1 / cell); gx++) for (let gz = Math.floor(z0 / cell); gz <= Math.floor(z1 / cell); gz++) for (const q of grid.get(`${gx},${gz}`) ?? []) if (pointInPolygon(q[0], q[1], ring)) return true;
+      return false;
+    };
+    const before = out.length;
+    const kept = out.filter((b) => b.src !== 'infill' || !onLane(b.poly));
+    kept.forEach((b, i) => { b.id = i; });
+    out.length = 0; out.push(...kept);
+    report.infillOnLaneRemoved = before - out.length;
+  }
   report.total = out.length;
   report.withArcade = out.filter((b) => b.arcade.length).length;
   report.medianFloors = [...out].sort((a, b) => a.floors - b.floors)[Math.floor(out.length / 2)]?.floors ?? 0;

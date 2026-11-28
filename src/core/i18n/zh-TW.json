@@ -782,5 +782,12 @@
   "forum.b.mrt.2": "{time}，{street}（{weather}）。站左邊會被後面趕時間的人一直瞪，大家都很有默契地靠右站，這就是台北人的修養。",
   "forum.b.breakfast.1": "{time}，{street}（{weather}）。蛋餅皮煎得酥酥的，配一杯大冰奶，這就是萬華的早晨。",
   "forum.b.scooter.2": "{time}，{street}（{weather}）。綠燈一亮，停等區幾十台機車同時起跑，引擎聲像賽車場，十秒後又全部停在下一個紅燈。",
-  "forum.b.temple.1": "{time}（{weather}）。下週要帶朋友去{place}，想請教鄉民參拜的順序，還有供品要怎麼準備比較好？"
+  "forum.b.temple.1": "{time}（{weather}）。下週要帶朋友去{place}，想請教鄉民參拜的順序，還有供品要怎麼準備比較好？",
+  "switch.kai.0": "換我上場了。",
+  "switch.kai.1": "阿凱上線，今天要跑幾單？",
+  "switch.kai.2": "好，回到我的外送箱。",
+  "switch.yun.0": "換我來吧。",
+  "switch.yun.1": "攤子先交給媽，我出門一下。",
+  "switch.yun.2": "小芸出動！",
+  "toast.drink": "在{name}買了冷飲，體力回滿（NT$25）"
 }

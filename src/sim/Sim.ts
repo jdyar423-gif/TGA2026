@@ -57,6 +57,7 @@ export class Sim {
   private prevInteract = false;
   private prevSwitch = false;
   private prevHorn = false;
+  private exitHold = 0;
   lastInput: InputFrame = neutralInput();
 
   static async create(opts: SimOptions): Promise<Sim> {
@@ -129,15 +130,29 @@ export class Sim {
     const switchEdge = input.switchChar && !this.prevSwitch; this.prevSwitch = input.switchChar;
     const hornEdge = input.horn && !this.prevHorn; this.prevHorn = input.horn;
     if (interactEdge) {
-      if (p.mode === 'vehicle' && p.vehicle && Math.abs(p.vehicle.speed) < 3) { const id = p.vehicle.id; p.dismount(); this.emit({ type: 'vehicleExit', vehicleId: id }); }
+      if (p.mode === 'vehicle') { /* leaving needs a short hold (below), so a tap never dumps you mid-ride */ }
       else if (p.mode === 'foot' && this.claw.canPlay()) this.claw.start();
+      else if (p.mode === 'foot' && this.tryBuyDrink()) { /* 全日便利: drink bought */ }
       else if (p.mode === 'foot') {
         const pos = p.pos; const v = this.nearestVehicle(pos.x, pos.z, 3.2);
         if (v) { p.mount(v); this.emit({ type: 'vehicleEnter', vehicleId: v.id }); }
         else this.tryHijack(pos.x, pos.z);
       }
     }
+    // hold interact ~0.35 s to get off / out (only when slow)
+    if (p.mode === 'vehicle' && p.vehicle && input.interact) {
+      this.exitHold += DT;
+      if (this.exitHold >= 0.35 && Math.abs(p.vehicle.speed) < 3) { const id = p.vehicle.id; p.dismount(); this.emit({ type: 'vehicleExit', vehicleId: id }); this.exitHold = -99; }
+    } else if (!input.interact) this.exitHold = 0;
     if (switchEdge) this.switchCharacter();
+    // horn: pedestrians in front step aside
+    if (hornEdge && p.vehicle) {
+      const vp = p.vehicle.position(), h = p.vehicle.heading(), fx = Math.sin(h), fz = Math.cos(h);
+      for (const ped of this.peds.peds) {
+        const dx = ped.x - vp.x, dz = ped.z - vp.z, ahead = dx * fx + dz * fz, side = dx * fz - dz * fx;
+        if (ahead > 0 && ahead < 16 && Math.abs(side) < 2.5 && ped.state !== 'fall') { const sgn = side >= 0 ? 1 : -1; this.peds.displace(ped, fz * sgn * 1.4, -fx * sgn * 1.4); if (ped.state === 'walk' || ped.state === 'idle') { ped.state = 'shout'; ped.timer = 1.2; } }
+      }
+    }
     const wet = this.clock.weather.wetness;
     for (const v of this.vehicles.values()) {
       if (v === p.vehicle) v.preStep({ throttle: input.throttle, brake: input.brake, steer: input.steer, handbrake: input.handbrake }, wet);
@@ -208,6 +223,7 @@ export class Sim {
     p.teleport(n.x, n.y, n.z, n.heading);
     if (n.vehicleId !== null) { const v = this.vehicles.get(n.vehicleId); if (v && v.driver === 'none') p.mount(v); }
     this.emit({ type: 'characterSwitch', to: next });
+    this.emit({ type: 'subtitle', speaker: `char.${next}`, key: `switch.${next}.${this.rng.int(0, 2)}`, duration: 2.6 });
   }
 
   /** Take a stopped/slow traffic car, taxi or scooter: the driver hops out shouting (crime: steal). */
@@ -234,6 +250,21 @@ export class Sim {
     this.emit({ type: 'subtitle', speaker: 'npc.driver', key: `bark.steal.${this.rng.int(0, 4)}`, duration: 3 });
     this.wanted.commit('steal', a.x, a.z);
     return v;
+  }
+
+  /** 全日便利 / 好厝邊: buy a drink at the door — costs NT$25, restores stamina, door chime (M1-PLY-007). */
+  tryBuyDrink(): boolean {
+    const p = this.player, pos = p.pos, ch = p.chars[p.active];
+    if (ch.money < 25) return false;
+    for (const c of this.world.chunks.values()) for (const poi of c.pois) {
+      if (poi.kind !== 'convenience' || Math.hypot(poi.x - pos.x, poi.z - pos.z) > 4.5) continue;
+      ch.money -= 25; p.stamina = 1;
+      this.emit({ type: 'money', delta: -25, reason: 'store' });
+      this.emit({ type: 'sfx', name: 'store_chime', x: poi.x, y: 1.5, z: poi.z, intensity: 1 });
+      this.emit({ type: 'toast', key: 'toast.drink', vars: { name: poi.nameZh } });
+      return true;
+    }
+    return false;
   }
 
   /** Crash damage to the active character (helmet-and-airbag comedy, no gore). */

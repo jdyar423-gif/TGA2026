@@ -10,6 +10,9 @@ export class MissionBot {
   private lastTarget = '';
   private sw = false;
   private evadeT = 0;
+  private bestD = Infinity;
+  private stallT = 0;
+  private parkT = 0;
   readonly log: string[] = [];
 
   constructor(private sim: Sim) { this.ap = new Autopilot(sim); }
@@ -35,22 +38,43 @@ export class MissionBot {
       if (d > 2.6) return this.ap.walk(o.target[0], o.target[1]);
       return { ...neutralInput(), interact: (sim.tick & 7) < 4 };
     }
+    if (onFoot && this.parkT > 0 && o.target) {
+      const pos = p.pos;
+      if (Math.hypot(o.target[0] - pos.x, o.target[1] - pos.z) > 3) return this.ap.walk(o.target[0], o.target[1]);
+      return neutralInput();
+    }
     if (onFoot) {
       // re-mount the nearest own vehicle
       const v = sim.nearestVehicle(p.pos.x, p.pos.z, 150);
       if (v) { const q = v.position(); if (Math.hypot(q.x - p.pos.x, q.z - p.pos.z) > 2.6) return this.ap.walk(q.x, q.z); return { ...neutralInput(), interact: (sim.tick & 7) < 4 }; }
       return neutralInput();
     }
-    // evade like a local: duck into an alley away from the police (cars can't follow), then lie low out of sight
-    // until the heat fades; only run again if a unit comes close
-    if (sim.wanted.level > 0) {
+    if (sim.wanted.level > 0) return this.evade();
+    if (!o.target) return { ...neutralInput(), brake: 1 };
+    const key = `${o.key}:${o.target[0].toFixed(0)},${o.target[1].toFixed(0)}`;
+    if (key !== this.lastTarget) { this.ap.goTo(o.target[0], o.target[1], { arriveR: 4 }); this.lastTarget = key; this.log.push(o.key); this.bestD = Infinity; this.stallT = 0; this.parkT = 0; }
+    // close to the marker but not getting closer (one-way loop, kerb, wall): park and walk the last bit, like a rider would
+    const d = this.ap.distToGoal();
+    if (d < this.bestD - 1) { this.bestD = d; this.stallT = 0; } else this.stallT += 1 / 60;
+    if (this.parkT > 0 || (d < 45 && this.stallT > 6)) {
+      this.parkT += 1 / 60;
+      if (p.mode === 'vehicle') return { ...neutralInput(), brake: 1, interact: true };
+    }
+    return this.ap.drive();
+  }
+
+  /** Evade like a local: duck into an alley away from the police (cars can't follow), then lie low out of sight
+   *  until the heat fades; only run again if a unit comes close. Needs the player on a vehicle. */
+  evade(): InputFrame {
+    const sim = this.sim, p = sim.player;
+    {
       const pos = p.pos;
       const cops = sim.wanted.police.filter((a) => !a.dead);
       const nearest = cops.length ? Math.min(...cops.map((c) => Math.hypot(c.x - pos.x, c.z - pos.z))) : Infinity;
       this.evadeT -= 1 / 60;
       const hiding = this.ap.distToGoal() < 14;
-      if (hiding && nearest > 70 && sim.wanted.sinceSeen > 2) return { ...neutralInput(), brake: 1 };
-      if (this.evadeT <= 0 || (hiding && nearest <= 70)) {
+      if (hiding && nearest > 110 && sim.wanted.sinceSeen > 2) return { ...neutralInput(), brake: 1 };
+      if (this.evadeT <= 0 || (hiding && nearest <= 110)) {
         let ax = 0, az = 0; for (const c of cops) { ax += c.x - pos.x; az += c.z - pos.z; }
         const away = cops.length ? Math.atan2(-ax, -az) : p.vehicle!.heading();
         let best: [number, number] | null = null, score = -Infinity;
@@ -73,9 +97,5 @@ export class MissionBot {
       this.ap.opts.obeySignals = nearest > 90;
       return this.ap.drive();
     }
-    if (!o.target) return { ...neutralInput(), brake: 1 };
-    const key = `${o.key}:${o.target[0].toFixed(0)},${o.target[1].toFixed(0)}`;
-    if (key !== this.lastTarget) { this.ap.goTo(o.target[0], o.target[1], { arriveR: 4 }); this.lastTarget = key; this.log.push(o.key); }
-    return this.ap.drive();
   }
 }

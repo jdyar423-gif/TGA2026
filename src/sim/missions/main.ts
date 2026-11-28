@@ -3,7 +3,10 @@ import type { MissionDef, MissionCtx } from './Missions';
 import type { PoiKind } from '../world/types';
 import { Gps } from '../nav/Gps';
 
-/** A POI of the given kinds between rMin and rMax from (x,z), nearest to the middle of the band (deterministic). */
+const MAIN = new Set(['trunk', 'primary', 'secondary', 'tertiary']);
+/** Lanes markers may sit on: through streets (no alleys, stubs or service roads), so every marker is reachable. */
+function mainLane(c: MissionCtx, l: { seg: number; len: number }): boolean { const sg = c.sim.world.roads.segments[l.seg]; return MAIN.has(sg.cls) && !sg.pedOnly && l.len > 25; }
+/** A POI of the given kinds between rMin and rMax from (x,z) that fronts a through street, nearest to the middle of the band. */
 function poiNear(c: MissionCtx, kinds: PoiKind[], x: number, z: number, rMin: number, rMax: number): { x: number; z: number; name: string } {
   let best: { x: number; z: number; name: string; d: number } | null = null;
   const mid = (rMin + rMax) / 2;
@@ -11,14 +14,15 @@ function poiNear(c: MissionCtx, kinds: PoiKind[], x: number, z: number, rMin: nu
     if (!kinds.includes(p.kind)) continue;
     const d = Math.hypot(p.x - x, p.z - z);
     if (d < rMin || d > rMax) continue;
+    if (!c.sim.query.nearestLane(p.x, p.z, 25, (l) => mainLane(c, l))) continue;
     const score = Math.abs(d - mid);
     if (!best || score < best.d) best = { x: p.x, z: p.z, name: p.nameZh, d: score };
   }
   return best ?? { x: x + rMin, z, name: '' };
 }
-/** Snap a point to the nearest drivable lane (so markers sit on the road, reachable by scooter or car). */
+/** Snap a point to the nearest through-street lane (markers sit on the road, reachable by scooter or car). */
 function onRoad(c: MissionCtx, x: number, z: number): [number, number] {
-  const nl = c.sim.query.nearestLane(x, z, 60, (l) => !c.sim.world.roads.segments[l.seg].pedOnly);
+  const nl = c.sim.query.nearestLane(x, z, 120, (l) => mainLane(c, l)) ?? c.sim.query.nearestLane(x, z, 60, (l) => !c.sim.world.roads.segments[l.seg].pedOnly);
   if (!nl) return [x, z];
   const o = { x: 0, z: 0, h: 0 };
   c.sim.traffic.paths.lane[nl.lane.id].sample(Math.max(0.5, Math.min(nl.lane.len - 0.5, nl.s)), o);

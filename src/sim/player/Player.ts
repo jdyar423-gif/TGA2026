@@ -92,6 +92,17 @@ export class Player {
     const mv = this.kcc.computedMovement();
     const p = this.body.translation();
     let ny = p.y + mv.y;
+    // manual step-up (kerbs up to ~0.35 m): blocked while walking, nothing at waist height, a walkable top just ahead
+    const wantH = Math.hypot(desired.x, desired.z), gotH = Math.hypot(mv.x, mv.z);
+    if (this.grounded && this.speed > 0.3 && wantH > 1e-4 && gotH < wantH * 0.5) {
+      const dx = desired.x / wantH, dz = desired.z / wantH, feet = p.y - 0.85;
+      const waistClear = this.phys.rayStatic(p.x, feet + 0.45, p.z, dx, 0, dz, 0.75) >= 0.75;
+      if (waistClear) {
+        const top = this.phys.groundY(p.x + dx * 0.45, p.z + dz * 0.45, feet + 0.42);
+        const rise = top - feet;
+        if (rise > 0.03 && rise <= 0.36) { ny = top + 0.86; mv.x = desired.x; mv.z = desired.z; }
+      }
+    }
     if (ny < 0.85) { ny = 0.85; this.vy = 0; } // capsule centre never below ground (half height 0.55 + r 0.3)
     this.body.setNextKinematicTranslation({ x: p.x + mv.x, y: ny, z: p.z + mv.z });
     this.grounded = this.kcc.computedGrounded() || ny <= 0.86;

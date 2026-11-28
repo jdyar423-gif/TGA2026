@@ -141,7 +141,7 @@ export class TrafficSystem implements SimSystem {
   private pickKind(): AgentKind {
     const h = this.sim.clock.state.hours;
     const rush = (h > 7 && h < 9.5) || (h > 17 && h < 19.5);
-    return this.sim.rng.weighted<AgentKind>(['scooter', 'car', 'taxi', 'bus'], [rush ? 66 : 54, rush ? 22 : 30, 11, 2.2]);
+    return this.sim.rng.weighted<AgentKind>(['scooter', 'car', 'taxi', 'bus'], [rush ? 66 : 54, rush ? 24 : 33, rush ? 4 : 5.5, 2.2]);
   }
 
   private trySpawn(px: number, pz: number, ph: number, minD = 70): void {
@@ -375,6 +375,15 @@ export class TrafficSystem implements SimSystem {
         consider(ahead - sp.len / 2 - (pv ? 1.2 : 0.6), pv ? Math.max(0, pv.speed) : 0);
         if (a.v < 0.5 && ahead < 12) { a.honkT -= DT; if (a.honkT <= 0) { a.honkT = this.sim.rng.range(3, 7); sim.emit({ type: 'horn', source: 'ai', x: a.x, z: a.z, vehicleId: a.id }); } }
       }
+    }
+    // parked / abandoned player vehicles (a car left in the lane must block traffic, not be driven through)
+    for (const v of sim.vehicles.values()) {
+      if (v === pv) continue;
+      const vp = v.position();
+      const dx = vp.x - a.x, dz = vp.z - a.z;
+      if (Math.abs(dx) > 30 || Math.abs(dz) > 30) continue;
+      const ahead = dx * fx + dz * fz, side = Math.abs(dx * fz - dz * fx);
+      if (ahead > 0 && ahead < 30 && side < sp.halfW + v.def.half[0] + 0.2) consider(ahead - sp.len / 2 - v.def.half[2] - 0.6, Math.max(0, v.speed));
     }
     // pedestrians stepping into the lane
     for (const p of sim.peds.peds) {
