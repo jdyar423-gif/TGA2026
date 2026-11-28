@@ -186,7 +186,7 @@ export class TrafficSystem implements SimSystem {
       // never spawn in the approach to a stop line / scooter box (no room to stop) or inside a junction box
       const lines = [this.stopS[lane.id], this.boxS[lane.id], this.yieldS[lane.id]].filter((v) => v >= 0);
       // (prewarm fills queues too: a car waiting at a light is where it would be — spawnOnLane starts it slow there)
-      if (lines.some((ln) => s > ln - (pool ? 3 : 35) && s < ln + 6)) continue;
+      if (lines.some((ln) => s > ln - (pool ? 12 : 35) && s < ln + 6)) continue;
       if (s < this.net.nodes[lane.from].r + 3) continue;
       geom.sample(s, tmp);
       const d = Math.hypot(tmp.x - px, tmp.z - pz);
@@ -290,7 +290,8 @@ export class TrafficSystem implements SimSystem {
         this.laneOcc[a.elem].push(a);
         if (a.lastConn >= 0) {
           const lc = this.conn(a.lastConn);
-          if (a.s < this.net.nodes[lc.node].r + 3) { const j = this.junction.get(lc.node); if (j) j.push(a); else this.junction.set(lc.node, [a]); }
+          // still in the box until the tail is out (a bus or the 8.5 m garbage truck clears it half a length later)
+          if (a.s < this.net.nodes[lc.node].r + 3 + (a.spec.len > 6 ? a.spec.len / 2 : 0)) { const j = this.junction.get(lc.node); if (j) j.push(a); else this.junction.set(lc.node, [a]); }
           else a.lastConn = -1;
         }
       }

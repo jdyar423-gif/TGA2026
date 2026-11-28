@@ -67,6 +67,7 @@ export class GarbageSystem implements SimSystem {
   get active(): boolean { return !!this.truck && !this.truck.dead; }
 
   private evening = false;
+  private gapWaitT = 0;
   private truckDue = 0;
 
   /** Start a round now (debug, tests). */
@@ -78,6 +79,9 @@ export class GarbageSystem implements SimSystem {
     if (first.conn) return false;
     this.truck = sim.traffic.spawnOnLane(first.id, r.startS, 'garbageTruck', true);
     this.truck.v = 4; this.truck.color = 0;
+    // it pulls out from the depot side street: nothing of the AI traffic may be parked inside its body at that spot
+    const tk = this.truck;
+    for (const o of sim.traffic.agents) if (o !== tk && !o.dead && !o.scripted && Math.hypot(o.x - tk.x, o.z - tk.z) < tk.spec.len / 2 + 2) sim.traffic.despawn(o);
     this.ei = 0; this.s = r.startS; this.next = 0; this.dwell = 0; this.leftAt = -1;
     this.state = 'driving';
     this.tune = sim.rng.chance(0.5) ? 'elise' : 'prayer';
@@ -158,7 +162,11 @@ export class GarbageSystem implements SimSystem {
     if (!el.conn) {
       const nxt = r.elems[this.ei + 1];
       const toEnd = el.len - this.s;
-      if (nxt && nxt.conn && toEnd < 10 && this.junctionBusy(sim, a, el.id)) vt = Math.min(vt, Math.sqrt(Math.max(0, 2 * 1.6 * Math.max(0, toEnd - 1.2))));
+      // waits for a gap, but after ~5 s noses in like a real truck: once it is in the box the others hold (occupancy),
+      // and anything directly ahead still stops it (clearAhead)
+      const busy = nxt && nxt.conn && toEnd < 10 && this.junctionBusy(sim, a, el.id);
+      this.gapWaitT = busy && a.v < 0.5 ? this.gapWaitT + DT : busy ? this.gapWaitT : 0;
+      if (busy && this.gapWaitT < 5) vt = Math.min(vt, Math.sqrt(Math.max(0, 2 * 1.6 * Math.max(0, toEnd - 1.2))));
     }
     this.ghostT -= DT;
     const ahead = this.clearAhead(sim, a);
@@ -171,6 +179,8 @@ export class GarbageSystem implements SimSystem {
     this.s += a.v * DT;
     while (this.s > r.elems[this.ei].len) {
       this.s -= r.elems[this.ei].len;
+      // leaving a junction connection: Traffic keeps the truck in that junction's occupancy until its tail is out
+      if (r.elems[this.ei].conn) a.lastConn = r.elems[this.ei].id;
       this.ei++;
       if (this.ei >= r.elems.length) { tr.despawn(a); this.truck = null; this.state = 'idle'; this.evening = false; return; }
     }
@@ -217,7 +227,11 @@ export class GarbageSystem implements SimSystem {
       const dx = x - a.x, dz = z - a.z;
       if (Math.abs(dx) > 18 || Math.abs(dz) > 18) return;
       const ahead = dx * fx + dz * fz, side = Math.abs(dx * fz - dz * fx);
-      if (ahead <= 0 || ahead > 16 || side > a.spec.halfW + halfW + 0.15) return;
+      // anything in the front half of the body counts too: a scooter that slipped up beside the cab while the
+      // truck stood at a stop must not be driven over when it moves off (PED-009 overlaps)
+      if (ahead <= -a.spec.len * 0.1 || ahead > 16 || side > a.spec.halfW + halfW + 0.15) return;
+      // beside the cab only a real intrusion into the body counts — scooters filtering past keep their gap
+      if (ahead < a.spec.len / 2 && side > a.spec.halfW * 0.8) return;
       const gap = ahead - a.spec.len / 2 - 1.5;
       const vv = Math.max(0, gap * 0.7 + ov * 0.8);
       if (vv < v) { v = vv; if (this.debug) this.blockedBy = `${what()} ahead=${ahead.toFixed(1)} side=${side.toFixed(1)}`; }
@@ -226,8 +240,15 @@ export class GarbageSystem implements SimSystem {
     // creep past it like a real truck driver would
     const ghost = this.ghostT > 0;
     for (const o of sim.traffic.agents) {
-      if (o === a || o.dead || ghost) continue;
+      if (o === a || o.dead) continue;
       if (Math.abs(wrapAngle(o.h - a.h)) > 2.3) continue; // oncoming: it keeps to its own lane
+      // creeping past a deadlock: an AI rider wedged in the truck's path rides off (is retired) rather than being
+      // driven through; scripted units (police) are never touched
+      if (ghost) {
+        const dx = o.x - a.x, dz = o.z - a.z, ah = dx * fx + dz * fz, sd = Math.abs(dx * fz - dz * fx);
+        if (!o.scripted && ah > -a.spec.len * 0.1 && ah < a.spec.len / 2 + 3 && sd < a.spec.halfW + o.spec.halfW + 0.15) sim.traffic.despawn(o);
+        continue;
+      }
       check(o.x, o.z, o.spec.halfW, Math.max(0, o.v * Math.cos(o.h - a.h)), () => `agent:${o.kind}:${o.v.toFixed(1)}`);
     }
     const edges = sim.world.roads.pedEdges;
