@@ -1,0 +1,21 @@
+
+ RUN  v5.1.1 /home/user
+
+stdout | tests/sim/world.test.ts > world_raw_cache > world:fetch verifies the cache without any network request
+[wld001] [fetch] osm: 9/9 tiles, fetched 2026-11-28T05:45:48Z | [fetch] taipei_buildings: 3.4 MB, fetched 2026-11-28T05:45:20Z | [fetch] cache ok — no network requests made
+
+ ✓ tests/sim/world.test.ts (14 tests) 20496ms
+   ✓ world_raw_cache (2)
+     ✓ world:fetch verifies the cache without any network request 2095ms
+   ✓ world_projection (2)
+     ✓ keeps landmarks where the raw OSM source puts them (< 2 m) and aligns TWD97 with OSM (median < 3 m) 2667ms
+   ✓ world_chunks (2)
+     ✓ is deterministic: two offline builds produce identical files 14450ms
+   ✓ world_buildings (2)
+     ✓ infill never covers a carriageway centreline 664ms
+
+ Test Files  1 passed (1)
+      Tests  14 passed (14)
+   Start at  09:55:16
+   Duration  21.19s (tests 99%, import 1%)
+

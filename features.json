@@ -10,8 +10,8 @@
    "world:fetch 在快取存在時不發網路請求"
   ],
   "verify": "sim:world_raw_cache",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/world.test.ts world_raw_cache (2 tests); reports/evidence/world-20261128-0956.log: [wld001] osm 9/9 tiles fetched 2026-11-28T05:45:48Z | taipei_buildings 3.4 MB | cache ok — no network requests made"
  },
  {
   "id": "M0-WLD-002",
@@ -23,8 +23,8 @@
    "TWD97 與 OSM 同一建物輪廓中心差 < 3 m"
   ],
   "verify": "sim:world_projection",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/world.test.ts world_projection: 'keeps landmarks … (< 2 m) and aligns TWD97 with OSM (median < 3 m)' ✓; reports/evidence/world-20261128-0956.log"
  },
  {
   "id": "M0-WLD-003",
@@ -37,8 +37,8 @@
    "build 完全離線且可重複（同輸入同輸出雜湊）"
   ],
   "verify": "sim:world_chunks",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/world.test.ts world_chunks: manifest/sources/200 m chunks ✓, 'two offline builds produce identical files' ✓; reports/evidence/world-20261128-0956.log"
  },
  {
   "id": "M0-WLD-004",
@@ -52,8 +52,8 @@
    "高度分布以 4–7 樓為主（中位數 4–7 樓）"
   ],
   "verify": "sim:world_buildings",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/world.test.ts world_buildings: 'merges OSM + SHP + infill into a dense 4–7 storey city' ✓, 'infill never covers a carriageway centreline' ✓; reports/evidence/world-20261128-0956.log"
  },
  {
   "id": "M0-WLD-005",
@@ -66,8 +66,8 @@
    "路網最大連通分量涵蓋 ≥ 95% 路段"
   ],
   "verify": "sim:world_roads",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/world.test.ts world_roads: bilingual street names/widths/lanes ✓, largest component ≥95% ✓; reports/evidence/world-20261128-0956.log"
  },
  {
   "id": "M0-WLD-006",
@@ -80,8 +80,8 @@
    "zones 含夜市、廟埕"
   ],
   "verify": "sim:world_zones",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/world.test.ts world_zones: Ximending pedestrian zone, arcade street, night markets, temples ✓; reports/evidence/world-20261128-0956.log"
  },
  {
   "id": "M0-WLD-007",
@@ -94,8 +94,8 @@
    "三角網無退化三角形（面積 > 0.01 m²）"
   ],
   "verify": "sim:world_ground",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/world.test.ts world_ground: road/sidewalk triangles, zebra crossings, scooter boxes, no degenerate triangles ✓; reports/evidence/world-20261128-0956.log"
  },
  {
   "id": "M0-WLD-008",
@@ -108,8 +108,8 @@
    "店名依 POI 類型（餐飲、五金、眼鏡、KTV、旅社…）生成"
   ],
   "verify": "sim:world_signs",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/world.test.ts world_signs: ≥1 sign per 10 m frontage, Traditional only, Taiwanese naming ✓; reports/evidence/world-20261128-0956.log"
  },
  {
   "id": "M0-REN-001",

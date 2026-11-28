@@ -1,0 +1,26 @@
+
+ RUN  v5.1.1 /home/user
+
+stdout | tests/sim/world.test.ts > world_raw_cache > world:fetch verifies the cache without any network request
+[wld001] [fetch] osm: 9/9 tiles, fetched 2026-11-28T05:45:48Z | [fetch] taipei_buildings: 3.4 MB, fetched 2026-11-28T05:45:20Z | [fetch] cache ok — no network requests made
+
+ ✓ tests/sim/world.test.ts > world_raw_cache > caches OSM tiles and the Taipei building SHP with fetch dates 2ms
+ ✓ tests/sim/world.test.ts > world_raw_cache > world:fetch verifies the cache without any network request 1531ms
+ ✓ tests/sim/world.test.ts > world_projection > round-trips WGS84 <-> local within 1 mm and preserves distances within 0.1% 3ms
+ ✓ tests/sim/world.test.ts > world_projection > keeps landmarks where the raw OSM source puts them (< 2 m) and aligns TWD97 with OSM (median < 3 m) 4104ms
+ ✓ tests/sim/world.test.ts > world_chunks > writes a manifest with sources, attribution and 200 m chunks whose buildings lie inside 74ms
+ ✓ tests/sim/world.test.ts > world_chunks > is deterministic: two offline builds produce identical files 15757ms
+ ✓ tests/sim/world.test.ts > world_buildings > merges OSM + SHP + infill into a dense 4–7 storey city 3ms
+ ✓ tests/sim/world.test.ts > world_buildings > infill never covers a carriageway centreline 665ms
+ ✓ tests/sim/world.test.ts > world_roads > has real bilingual street names, widths and lane counts 12ms
+ ✓ tests/sim/world.test.ts > world_roads > largest connected component covers ≥95% of segments 2ms
+ ✓ tests/sim/world.test.ts > world_zones > marks the Ximending pedestrian zone, an adjacent arcade street, night markets and temples 65ms
+ ✓ tests/sim/world.test.ts > world_ground > has road/sidewalk triangles, zebra crossings and scooter boxes, no degenerate triangles 17ms
+ ✓ tests/sim/world.test.ts > world_signs > has ≥1 sign per 10 m of street frontage, Traditional Chinese only, Taiwanese naming patterns 20ms
+ ✓ tests/sim/world.test.ts > world_signs > uses no real brand names for convenience stores 1ms
+
+ Test Files  1 passed (1)
+      Tests  14 passed (14)
+   Start at  09:55:44
+   Duration  22.95s (tests 99%, import 1%)
+

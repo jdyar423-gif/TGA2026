@@ -1,4 +1,5 @@
 // World pipeline tests (M0-WLD-*). Run against public/world (built by `npm run world:build`).
+import { execFileSync } from 'node:child_process';
 import { describe, it, expect, beforeAll } from 'vitest';
 import { existsSync, readdirSync, readFileSync, mkdtempSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -28,6 +29,11 @@ describe('world_raw_cache', () => {
     expect(readFileSync(join(ROOT, 'data/raw/osm/FETCHED_AT.txt'), 'utf8')).toMatch(/^\d{4}-\d\d-\d\dT/);
     expect(existsSync(join(ROOT, 'data/raw/taipei_buildings/taipei_buildings.zip'))).toBe(true);
     expect(readFileSync(join(ROOT, 'data/raw/taipei_buildings/FETCHED_AT.txt'), 'utf8')).toMatch(/^\d{4}-\d\d-\d\dT/);
+  });
+  it('world:fetch verifies the cache without any network request', () => {
+    const out = execFileSync('npx', ['tsx', '--import', join(ROOT, 'tests/helpers/no-network.mjs'), join(ROOT, 'tools/world/fetch.ts')], { cwd: ROOT, encoding: 'utf8' });
+    console.log(`[wld001] ${out.trim().split('\n').join(' | ')}`);
+    expect(out).toMatch(/no network requests made/);
   });
 });
 
