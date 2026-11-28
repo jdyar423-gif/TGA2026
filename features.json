@@ -1506,8 +1506,8 @@
    "每步有目標文字 key 與地圖標記"
   ],
   "verify": "sim:mission_framework",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/missions.test.ts 'M1-MIS-001/006: data-defined steps with objective keys and markers; unlock order' ✓; reports/evidence/simall-20261128-1020.log: [mis006]"
  },
  {
   "id": "M1-MIS-002",
@@ -1556,8 +1556,8 @@
    "失敗畫面顯示原因；重試 < 3 s 回到檢查點"
   ],
   "verify": "sim:mission_framework",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/missions.test.ts 'M1-MIS-005…' ✓; reports/evidence/simall-20261128-1020.log: [mis005] reason=mis.fail.late retryAfter=2.22s step=mis.lastorder.obj.deliver"
  },
  {
   "id": "M1-MIS-006",
@@ -1568,8 +1568,8 @@
    "主線一完成解鎖二、二完成解鎖三；進度寫入存檔"
   ],
   "verify": "sim:mission_progress",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/missions.test.ts 'M1-MIS-001/006…unlock order' ✓; reports/evidence/simall-20261128-1020.log: [mis006] unlock lastOrder>nightRun>temple, saved={completed:[lastOrder,nightRun]}"
  },
  {
   "id": "M1-MIS-007",
@@ -1580,8 +1580,8 @@
    "所有任務台詞有 zh-TW 與 en"
   ],
   "verify": "sim:i18n_coverage",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/missions.test.ts 'M1-MIS-007: every mission line has zh-TW and English text' ✓; reports/evidence/simall-20261128-1020.log: [mis007] keys=63 missing=none"
  },
  {
   "id": "M1-MIS-008",
@@ -1617,8 +1617,8 @@
    "依時間與餐點完好度給錢"
   ],
   "verify": "sim:delivery",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/delivery.test.ts 'M1-ACT-001…' ✓; reports/evidence/simall-20261128-1020.log: [act001] 正鬆餅屋 → 昆明街4號4樓 313 m, paid fast NT$101 / late NT$39"
  },
  {
   "id": "M1-ACT-002",
@@ -1629,8 +1629,8 @@
    "連續 5 單起訖點不同，皆來自 POI"
   ],
   "verify": "sim:delivery",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/delivery.test.ts 'M1-ACT-002…' ✓; reports/evidence/simall-20261128-1020.log: [act002] 5 orders, 5 distinct pairs from world POIs"
  },
  {
   "id": "M1-ACT-003",
@@ -1641,8 +1641,8 @@
    "送餐途中碰撞降低餐點完好度與報酬"
   ],
   "verify": "sim:delivery",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/delivery.test.ts 'M1-ACT-003…' ✓; reports/evidence/simall-20261128-1020.log: [act003] condition 1.00→0.55; payout NT$103 vs NT$71"
  },
  {
   "id": "M1-ACT-004",
@@ -1654,8 +1654,8 @@
    "名次與完成時間正確"
   ],
   "verify": "sim:race",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/activities.test.ts 'M1-ACT-004…' ✓; reports/evidence/simall-20261128-1020.log: [act004] ximenAlleys 822 m (alleys 258 m), wanhuaNight 753 m (alleys 58 m); result rank=4 time=261.9s aiFinished=3"
  },
  {
   "id": "M1-ACT-005",
@@ -1666,8 +1666,8 @@
    "AI 對手在無玩家干擾下 100% 完賽"
   ],
   "verify": "sim:race",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/activities.test.ts 'M1-ACT-005…' ✓; reports/evidence/simall-20261128-1020.log: [act005] aiFinishTimes ximenAlleys:67/65/64 wanhuaNight:60/58/57"
  },
  {
   "id": "M1-ACT-006",
@@ -1679,8 +1679,8 @@
    "中獎機率可調且不為 0 或 100%"
   ],
   "verify": "sim:claw",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/activities.test.ts 'M1-ACT-006…' ✓; reports/evidence/simall-20261128-1020.log: [act006] cost/play=10 winRate grip0.45=0.52 grip0.8=0.90 grip0.1=0.15"
  },
  {
   "id": "M1-ACT-007",
@@ -1751,8 +1751,8 @@
    "彪哥、小芸、客戶對話隨任務進度出現"
   ],
   "verify": "sim:messages",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/social.test.ts 'M1-PHN-004: 彪哥 and 小芸 threads are seeded, postMessage feeds missions…' ✓; reports/evidence/simall-20261128-1020.log: [phn004] kai threads=biao,yun,customer (12 msgs) yun threads=kai"
  },
  {
   "id": "M1-PHN-005",
@@ -1763,8 +1763,8 @@
    "犯罪／事故被拍到後 30 遊戲秒內出現引用街名、時間、天氣的貼文"
   ],
   "verify": "sim:forum_posts",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/social.test.ts 'M1-PHN-005 …within 30 game-seconds…' ✓ (3 tests); reports/evidence/simall-20261128-1020.log: [phn005] post +15 game-s street=峨眉街 time=20:01; [phn005b] all offence kinds + chase/evaded/arrest"
  },
  {
   "id": "M1-PHN-006",
@@ -1775,8 +1775,8 @@
    "貼文推噓數隨時間變化，留言 ≥ 3 則"
   ],
   "verify": "sim:forum_posts",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/social.test.ts 'M1-PHN-006: push/boo counts evolve…≥ 3 comments' ✓; reports/evidence/simall-20261128-1020.log: [phn006] 3/0(1) > … > 39/9(10); 30/30 minutes changed"
  },
  {
   "id": "M1-PHN-007",
@@ -2090,8 +2090,8 @@
    "完成任務時自動存檔；標題畫面繼續可回到該狀態"
   ],
   "verify": "e2e:save",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/save.test.ts 'M1-SAV-002…' ✓ (2 tests); reports/evidence/simall-20261128-1020.log: [sav002] autosave at ticks 41,181 (missionComplete, delivery complete); continue hash match"
  },
  {
   "id": "M1-SAV-003",
@@ -2102,8 +2102,8 @@
    "存檔含 version；舊版本經遷移函式可載入"
   ],
   "verify": "sim:save_roundtrip",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/save.test.ts 'M1-SAV-003…' ✓; reports/evidence/simall-20261128-1020.log: [sav003] version=1; v0 → v1 via migrate; newer/corrupt → SaveError"
  },
  {
   "id": "M1-AUD-001",

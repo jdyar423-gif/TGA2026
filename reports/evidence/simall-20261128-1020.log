@@ -1,0 +1,344 @@
+
+ RUN  v5.1.1 /home/user
+
+stdout | tests/sim/traffic.test.ts > lane_graph > largest strongly connected component covers ≥ 90% of lanes inside the playable slice
+[lane_graph] largest SCC (playable lanes) 1684 / 1830 all lanes 2029
+
+ ✓ tests/sim/traffic.test.ts > lane_graph > builds directional lanes with straight/left/right connections at junctions 3ms
+ ✓ tests/sim/traffic.test.ts > lane_graph > largest strongly connected component covers ≥ 90% of lanes inside the playable slice 17ms
+ ✓ tests/sim/traffic.test.ts > signals > never shows green to both groups; every phase has yellow and all-red; cycles 60–150 s 185ms
+ ✓ tests/sim/traffic.test.ts > signals > coordinates a green wave along 中華路 (offsets track position) 1ms
+stdout | tests/sim/missions.test.ts > missions > M1-MIS-001/006: data-defined steps with objective keys and markers; unlock order
+[mis006] unlock lastOrder>nightRun>temple, saved={"completed":["lastOrder","nightRun"]}
+
+ ✓ tests/sim/missions.test.ts > missions > M1-MIS-001/006: data-defined steps with objective keys and markers; unlock order 1953ms
+stdout | tests/sim/traffic.test.ts > traffic_flow > 10 game minutes off-peak: agents follow lanes without overlapping, average > 15 km/h
+[traffic_flow] {"agents":129,"overlaps":0,"avgKmh":"28.3"}
+
+ ✓ tests/sim/traffic.test.ts > traffic_flow > 10 game minutes off-peak: agents follow lanes without overlapping, average > 15 km/h 5546ms
+stdout | tests/sim/traffic.test.ts > traffic_red > AI never enters on red over 30 game minutes at rush hour
+[traffic_red] {"redRuns":0,"agents":219}
+
+ ✓ tests/sim/traffic.test.ts > traffic_red > AI never enters on red over 30 game minutes at rush hour 8190ms
+stdout | tests/sim/traffic.test.ts > scooter_swarm > scooters filter to the 停等區 on red and launch first on green
+[scooter_swarm] {"sumScoot":4910,"sumCar":1915,"inBox":1891,"waitingScoot":4315,"scooterLaunch":"0.38","carLaunch":"1.30","within3":"1.00","nS":13,"nC":5}
+
+ ✓ tests/sim/traffic.test.ts > scooter_swarm > scooters filter to the 停等區 on red and launch first on green 15710ms
+stdout | tests/sim/activities.test.ts > street races > M1-ACT-004: two courses through alleys, 3 AI opponents, positions and finish time
+[act004] ximenAlleys:len=822m alleys=258m wanhuaNight:len=753m alleys=58m | result rank=4 time=261.9s aiFinished=3 ranksSeen=1,2,4
+
+ ✓ tests/sim/activities.test.ts > street races > M1-ACT-004: two courses through alleys, 3 AI opponents, positions and finish time 47756ms
+stdout | tests/sim/traffic.test.ts > two_stage_left > scooters turning left at 兩段式左轉 approaches wait in the 待轉區 and cross on the cross green
+[two_stage_left] {"completed":5,"directLeft":0,"waitedOnRedOnly":true}
+
+ ✓ tests/sim/traffic.test.ts > two_stage_left > scooters turning left at 兩段式左轉 approaches wait in the 待轉區 and cross on the cross green 18763ms
+stdout | tests/sim/traffic.test.ts > traffic_density > peaks at 08:00 and 18:00 and drops ≥ 70% at 03:00
+[traffic_density] {"3":30,"8":168,"18":168}
+
+ ✓ tests/sim/traffic.test.ts > traffic_density > peaks at 08:00 and 18:00 and drops ≥ 70% at 03:00 3993ms
+stdout | tests/sim/traffic.test.ts > traffic_perf > steps ~300 agents in < 2 ms per tick
+[traffic_perf] {"agents":257,"msPerTick":"0.721"}
+
+ ✓ tests/sim/traffic.test.ts > traffic_perf > steps ~300 agents in < 2 ms per tick 1544ms
+stdout | tests/sim/wanted.test.ts > crimes > M1-WNT-001: every crime kind produces a crime event with a severity
+[wnt001] kinds=hitPed:2,hitVehicle:2,steal:2,shove:1,arcadeRide:1,redLight:1,wrongWay:1,reckless:1
+
+ ✓ tests/sim/wanted.test.ts > crimes > M1-WNT-001: every crime kind produces a crime event with a severity 638ms
+stdout | tests/sim/wanted.test.ts > crimes > M1-WNT-001: gameplay offences are detected (shove on foot, arcade riding, hijack)
+[wnt001b] crimes=shove,arcadeRide,steal arcadeSpeed=4.4
+
+ ✓ tests/sim/wanted.test.ts > crimes > M1-WNT-001: gameplay offences are detected (shove on foot, arcade riding, hijack) 912ms
+stdout | tests/sim/wanted.test.ts > traffic offences > M1-WNT-001: riding through a red light and riding against a one-way street are offences
+[wnt001c] crimes=redLight,wrongWay seg=西園路一段
+
+ ✓ tests/sim/wanted.test.ts > traffic offences > M1-WNT-001: riding through a red light and riding against a one-way street are offences 1422ms
+stdout | tests/sim/wanted.test.ts > witnesses > M1-WNT-002: only pedestrians within 35 m with line of sight become witnesses
+[wnt002] witnesses=1 open=true blocked=false far=false
+
+ ✓ tests/sim/wanted.test.ts > witnesses > M1-WNT-002: only pedestrians within 35 m with line of sight become witnesses 358ms
+stdout | tests/sim/wanted.test.ts > witnesses > M1-WNT-003: witnesses report after 4–10 s; heat only rises on report
+[wnt003] reportAt=8.23s heat=24.0
+
+ ✓ tests/sim/wanted.test.ts > witnesses > M1-WNT-003: witnesses report after 4–10 s; heat only rises on report 2040ms
+stdout | tests/sim/wanted.test.ts > witnesses > M1-WNT-003: a witness who leaves (>60 m) or is scared off before calling does not report
+[wnt003b] heat=0 scared=true
+
+ ✓ tests/sim/wanted.test.ts > witnesses > M1-WNT-003: a witness who leaves (>60 m) or is scared off before calling does not report 3116ms
+stdout | tests/sim/wanted.test.ts > witnesses > M1-WNT-004: CCTV reports crimes in view after 2 s
+[wnt004] cams=90 report by=cctv at=2.02s heat=12.0
+
+ ✓ tests/sim/wanted.test.ts > witnesses > M1-WNT-004: CCTV reports crimes in view after 2 s 745ms
+stdout | tests/sim/wanted.test.ts > witnesses > M1-WNT-005: a crime nobody sees adds no heat
+[wnt005] heat=0 unwitnessed=1
+
+ ✓ tests/sim/wanted.test.ts > witnesses > M1-WNT-005: a crime nobody sees adds no heat 2085ms
+stdout | tests/sim/wanted.test.ts > witnesses > M1-WNT-013: a police officer who sees a crime raises heat immediately
+[wnt013] report=police heat=32
+
+ ✓ tests/sim/wanted.test.ts > witnesses > M1-WNT-013: a police officer who sees a crime raises heat immediately 455ms
+stdout | tests/sim/activities.test.ts > street races > M1-ACT-005: AI racers finish 100% of the time without player interference
+[act005] aiFinishTimes ximenAlleys:67/65/64 wanhuaNight:60/58/57
+
+ ✓ tests/sim/activities.test.ts > street races > M1-ACT-005: AI racers finish 100% of the time without player interference 18586ms
+stdout | tests/sim/wanted.test.ts > witnesses > M1-PED-011 / M1-WNT-003: in a crowded Ximending evening, a crime gets filmed and reported within 10 s
+[ped011] witnesses=68 filming=22 durations=5.2,6.2,6.4,6.9,7.6,7.9,8.1,10.3,10.6,10.9,12.1,12.6,13.2,13.3,14.3,14.5,14.8,14.9 reportAt=4.1 level=1
+
+ ✓ tests/sim/wanted.test.ts > witnesses > M1-PED-011 / M1-WNT-003: in a crowded Ximending evening, a crime gets filmed and reported within 10 s 4747ms
+stdout | tests/sim/wanted.test.ts > levels and police > M1-WNT-006: heat thresholds map to levels 1–3 with wantedLevel events
+[wnt006] levels=1>2>3 heat=100
+
+ ✓ tests/sim/wanted.test.ts > levels and police > M1-WNT-006: heat thresholds map to levels 1–3 with wantedLevel events 894ms
+stdout | tests/sim/wanted.test.ts > levels and police > M1-WNT-007: heat decays after 15 s out of sight and reaches 0; it does not decay in police view
+[wnt007] h0=45 h14=45.0 end=0.0 evaded=true
+
+stdout | tests/sim/wanted.test.ts > levels and police > M1-WNT-007: heat decays after 15 s out of sight and reaches 0; it does not decay in police view
+[wnt007b] inView heat 45 -> 45.0
+
+ ✓ tests/sim/wanted.test.ts > levels and police > M1-WNT-007: heat decays after 15 s out of sight and reaches 0; it does not decay in police view 10753ms
+stdout | tests/sim/wanted.test.ts > levels and police > M1-WNT-008: dispatch scales 1 / 3 / 5 units with level; level 3 comes from several sides
+[wnt008] units=1/3/5 spreadDeg=172
+
+ ✓ tests/sim/wanted.test.ts > levels and police > M1-WNT-008: dispatch scales 1 / 3 / 5 units with level; level 3 comes from several sides 16584ms
+stdout | tests/sim/missions.test.ts > missions > M1-MIS-002: 〈最後一單〉 completes with scripted input (pickup, timed delivery, 彪哥 call subtitles)
+[mis002] complete=false t=600s steps=mis.lastorder.obj.pickup>mis.lastorder.obj.pickup>mis.lastorder.obj.pickup>mis.lastorder.obj.wait>mis.lastorder.obj.deliver fails=none money 820->820 subs=3
+
+stdout | tests/sim/wanted.test.ts > levels and police > M1-WNT-009: police close in on a stationary player within 60 s; scooters can use alleys
+[wnt009] d0=232 dMin=0.1 kind=policeScooter
+[wnt009b] alley 83 m: scooter 83 m, car 206 m
+
+ ✓ tests/sim/wanted.test.ts > levels and police > M1-WNT-009: police close in on a stationary player within 60 s; scooters can use alleys 9033ms
+stdout | tests/sim/wanted.test.ts > levels and police > M1-WNT-010: stopping next to police for 3 s at level ≥1 is an arrest: fine and respawn at the station
+[wnt010] arrestAt=3.02s money 820->320 distToStation=0.0
+
+ ✓ tests/sim/wanted.test.ts > levels and police > M1-WNT-010: stopping next to police for 3 s at level ≥1 is an arrest: fine and respawn at the station 1380ms
+stdout | tests/sim/wanted.test.ts > levels and police > M1-WNT-011: police remember vehicle/character; switching decays heat 2× faster; repeat offenders get faster response
+[wnt011] decay8s same=25.6 switched=51.2 response first=6.02s repeat=2.42s
+
+ ✓ tests/sim/wanted.test.ts > levels and police > M1-WNT-011: police remember vehicle/character; switching decays heat 2× faster; repeat offenders get faster response 12026ms
+stdout | tests/sim/wanted.test.ts > levels and police > M1-WNT-012: in heavy rain police drive slower and no police scooters are sent
+[wnt012] dry vmax=20.9 kinds=police,policeScooter | storm rain=1.00 vmax=17.8 kinds=police
+
+ ✓ tests/sim/wanted.test.ts > levels and police > M1-WNT-012: in heavy rain police drive slower and no police scooters are sent 13753ms
+stdout | tests/sim/wanted.test.ts > pedestrian reactions and temples > M1-PED-010: a fast scooter knocks a pedestrian down (no injury); they get up after 2–5 s and complain
+[ped010] hitAt=3.78 fallDur=2.25 complained=true bystander=flee
+
+ ✓ tests/sim/wanted.test.ts > pedestrian reactions and temples > M1-PED-010: a fast scooter knocks a pedestrian down (no injury); they get up after 2–5 s and complain 3014ms
+stdout | tests/sim/wanted.test.ts > pedestrian reactions and temples > M1-WNT-017: no knock-downs inside temple zones — shoves are blocked with a hint
+[wnt017] pedState=idle hint=true inTemple=true
+
+ ✓ tests/sim/wanted.test.ts > pedestrian reactions and temples > M1-WNT-017: no knock-downs inside temple zones — shoves are blocked with a hint 1103ms
+stdout | tests/sim/wanted.test.ts > pedestrian reactions and temples > M1-WNT-018: a knock-out sends the player to the clinic with a bill (no death screen)
+[wnt018] hospital=true money 820->329 dist=0.0 health=1
+
+ ✓ tests/sim/wanted.test.ts > pedestrian reactions and temples > M1-WNT-018: a knock-out sends the player to the clinic with a bill (no death screen) 840ms
+stdout | tests/sim/save.test.ts > M1-SAV-001 round trip and determinism > M1-SAV-001: after a load, 600 more ticks with neutral input give the same state hash as the original
+[sav001] continuation: 600 ticks after load hashA=949a676b1a5c3296 hashB=949a676b1a5c3296 (from 267fb389f6a8559d; weather storm→afterRain, heat 9.5→0.000, vehicles=2 parked)
+
+ × tests/sim/save.test.ts > M1-SAV-001 round trip and determinism > M1-SAV-001: serialize → load into a fresh sim → serialize is byte-identical (both leads, vehicles, wanted, weather) 3080ms
+   → expected '{"version":1,"savedAt":"2026-11-28T12…' to be '{"version":1,"savedAt":"2026-11-28T12…' // Object.is equality
+ ✓ tests/sim/save.test.ts > M1-SAV-001 round trip and determinism > M1-SAV-001: after a load, 600 more ticks with neutral input give the same state hash as the original 3721ms
+ ✓ tests/sim/save.test.ts > M1-SAV-001 vehicles kept in a save > keeps the ridden vehicle and each lead's last ride, then the newest (max 8); forgets rides that are gone 1066ms
+stdout | tests/sim/save.test.ts > M1-SAV-002 autosave and continue > M1-SAV-002: autosave when a mission or a delivery completes; Continue restores that state
+[sav002] autosave at ticks 41,181 (missionComplete main1, delivery complete; pickup ignored) → 'taipeirush.save.v1' 14878 B, toast.autosaved x2; continue (fresh sim + running sim) hash=94ebf2e458cf20a5 kai NT$3605
+
+ ✓ tests/sim/save.test.ts > M1-SAV-002 autosave and continue > M1-SAV-002: autosave when a mission or a delivery completes; Continue restores that state 2933ms
+stdout | tests/sim/save.test.ts > M1-SAV-002 autosave and continue > M1-SAV-002: autosave triggers, disabled autosave, and a slot that survives missing, blocked, full or corrupt storage
+[sav002] triggers: missionComplete + delivery complete only; slot: no storage / blocked / quota / truncated / newer-version → no save, copies on read
+
+ ✓ tests/sim/save.test.ts > M1-SAV-002 autosave and continue > M1-SAV-002: autosave triggers, disabled autosave, and a slot that survives missing, blocked, full or corrupt storage 497ms
+stdout | tests/sim/save.test.ts > M1-SAV-003 versioning > M1-SAV-003: saves carry a version; a v0 (M0 prototype layout) save loads through migrate
+[sav003] version=1; v0 (no version, flat clock, one lead, ambient stubs) → v1: yun @ (-415.65, 332.89) NT$4567, 23.25h rain, wanted heat 22 lv1 offenses 3, systems wanted+signals (traffic/peds dropped); newer/corrupt → SaveError
+
+ ✓ tests/sim/save.test.ts > M1-SAV-003 versioning > M1-SAV-003: saves carry a version; a v0 (M0 prototype layout) save loads through migrate 713ms
+stdout | tests/sim/social.test.ts > forum content > every template exists in zh-TW and en, uses only the vars the system provides, and incident bodies quote street, time and weather
+[phn005c] topics=26 templates=258
+
+stdout | tests/sim/social.test.ts > 鄉民夜市 BBS > M1-PHN-005: a scooter knocks a pedestrian over in crowded Ximending at 20:00; within 30 game-seconds of the first phone filming it a post names the street, time and weather
+[phn005] crime=hitPed filmers=18 post +15 game-s board=ximen street=峨眉街/Emei Street time=20:01 :: [問卦] 有沒有峨眉街一直有人被撞的八卦？ || 剛剛（20:01，雨後）在峨眉街，看到機車騎士把路人撞倒。路人跌坐在地上愣了三秒，接著爬起來追了半條街。台北人真的很耐撞。 :: [Q] Why does everyone keep getting hit on Emei Street?
+
+ ✓ tests/sim/social.test.ts > forum content > every template exists in zh-TW and en, uses only the vars the system provides, and incident bodies quote street, time and weather 24ms
+ ✓ tests/sim/social.test.ts > 鄉民夜市 BBS > M1-PHN-005: a scooter knocks a pedestrian over in crowded Ximending at 20:00; within 30 game-seconds of the first phone filming it a post names the street, time and weather 1614ms
+stdout | tests/sim/social.test.ts > 鄉民夜市 BBS > M1-PHN-005: every offence kind and the police storyline (chase, arrest, evaded) gets its own post with the right topic
+[phn005b] hitPed(police):1 hitVehicle(police):3 steal(police):2 shove(police):1 arcadeRide(police):0 redLight(police):0 wrongWay(police):2 reckless(police):0 chase+evaded+arrest ok arrest@艋舺大道
+
+ ✓ tests/sim/social.test.ts > 鄉民夜市 BBS > M1-PHN-005: every offence kind and the police storyline (chase, arrest, evaded) gets its own post with the right topic 12618ms
+stdout | tests/sim/social.test.ts > 鄉民夜市 BBS > M1-PHN-006: push/boo counts evolve over game time and posts accumulate ≥ 3 templated comments
+[phn006] post #10 forum.t.hitVehicle.1: push/boo(comments) every 3 game-min 3/0(1) > 7/3(2) > 11/4(4) > 17/5(5) > 21/6(6) > 26/7(7) > 29/9(8) > 33/9(9) > 36/9(9) > 39/9(10); 30/30 minutes changed; comments=push:行車紀錄器救台灣 | arrow:這條路一下雨真的很滑 | arrow:又是廣州街，每週都在撞 | arrow:這不是我家附近嗎 | push:希望保險理賠順利 | boo:這也能發一篇 | push:台北日常 | push:原PO辛苦了 | push:這篇會爆 | arrow:廣州街最近真的怪怪的
+
+ ✓ tests/sim/social.test.ts > 鄉民夜市 BBS > M1-PHN-006: push/boo counts evolve over game time and posts accumulate ≥ 3 templated comments 3880ms
+stdout | tests/sim/social.test.ts > 鄉民夜市 BBS > M1-PHN-005: the boards are never empty, ambient posts follow the weather and the clock, storage stays capped
+[phn005d] seeded boards={"gossip":3,"wanhua":3,"ximen":3} rain post=forum.t.rain.2 "[情報] 內江街路面很滑，騎車小心" after fast-forward posts=713 stored=60 boards={"gossip":29,"wanhua":19,"ximen":12} topics=temple,crowd,nightmarket,rain,scooter,claw,delivery,latenight,breakfast,mrt,afterRain,performer,garbage
+
+ ✓ tests/sim/social.test.ts > 鄉民夜市 BBS > M1-PHN-005: the boards are never empty, ambient posts follow the weather and the clock, storage stays capped 4268ms
+stdout | tests/sim/social.test.ts > phone messages > M1-PHN-004: 彪哥 and 小芸 threads are seeded, postMessage feeds missions, customers and story beats follow progress, each lead has a phone
+[phn004] kai threads=biao,yun,customer (12 msgs, unread 8) yun threads=kai; customer=msg.cust.accept.0,msg.cust.thanks.0; debt="阿凱，月底到了。NT$1,280,000，彪哥這邊幫你記得清清楚楚。"
+
+ ✓ tests/sim/social.test.ts > phone messages > M1-PHN-004: 彪哥 and 小芸 threads are seeded, postMessage feeds missions, customers and story beats follow progress, each lead has a phone 1576ms
+stdout | tests/sim/activities.test.ts > claw machine > M1-ACT-006: NT$10 a play; steer + drop; win chance tunable and never 0% or 100%
+[act006] cost/play=10 winRate grip0.45=0.52 grip0.8=0.90 grip0.1=0.15 prizes=6
+
+ ✓ tests/sim/activities.test.ts > claw machine > M1-ACT-006: NT$10 a play; steer + drop; win chance tunable and never 0% or 100% 116776ms
+stdout | tests/sim/social.test.ts > save > serialize()/load() round-trips the forum and phones as plain JSON and evolves identically afterwards
+[social_save] 11370 bytes, posts=10 msgs=10; after 15 more game-min identical=true
+
+ ✓ tests/sim/social.test.ts > save > serialize()/load() round-trips the forum and phones as plain JSON and evolves identically afterwards 6216ms
+stdout | tests/sim/world.test.ts > world_raw_cache > world:fetch verifies the cache without any network request
+[wld001] [fetch] osm: 9/9 tiles, fetched 2026-11-28T05:45:48Z | [fetch] taipei_buildings: 3.4 MB, fetched 2026-11-28T05:45:20Z | [fetch] cache ok — no network requests made
+
+ ✓ tests/sim/world.test.ts > world_raw_cache > caches OSM tiles and the Taipei building SHP with fetch dates 2ms
+ ✓ tests/sim/world.test.ts > world_raw_cache > world:fetch verifies the cache without any network request 779ms
+ ✓ tests/sim/world.test.ts > world_projection > round-trips WGS84 <-> local within 1 mm and preserves distances within 0.1% 2ms
+ ✓ tests/sim/world.test.ts > world_projection > keeps landmarks where the raw OSM source puts them (< 2 m) and aligns TWD97 with OSM (median < 3 m) 2993ms
+ ✓ tests/sim/world.test.ts > world_chunks > writes a manifest with sources, attribution and 200 m chunks whose buildings lie inside 58ms
+ ✓ tests/sim/world.test.ts > world_chunks > is deterministic: two offline builds produce identical files 14775ms
+ ✓ tests/sim/world.test.ts > world_buildings > merges OSM + SHP + infill into a dense 4–7 storey city 3ms
+ ✓ tests/sim/world.test.ts > world_buildings > infill never covers a carriageway centreline 592ms
+ ✓ tests/sim/world.test.ts > world_roads > has real bilingual street names, widths and lane counts 10ms
+ ✓ tests/sim/world.test.ts > world_roads > largest connected component covers ≥95% of segments 1ms
+ ✓ tests/sim/world.test.ts > world_zones > marks the Ximending pedestrian zone, an adjacent arcade street, night markets and temples 55ms
+ ✓ tests/sim/world.test.ts > world_ground > has road/sidewalk triangles, zebra crossings and scooter boxes, no degenerate triangles 10ms
+ ✓ tests/sim/world.test.ts > world_signs > has ≥1 sign per 10 m of street frontage, Traditional Chinese only, Taiwanese naming patterns 19ms
+ ✓ tests/sim/world.test.ts > world_signs > uses no real brand names for convenience stores 1ms
+stdout | tests/sim/vehicles.test.ts > vehicle_envelope > scooter: 0–50 km/h in 2.8–4.5 s, 50→0 in 8–15 m, R(10 km/h) ≤ 3.5 m, top 85–105 km/h
+[vehicle_envelope] scooter {"t50":"3.30","brake":"12.3","R":"2.50","top":"87.4"}
+
+ ✓ tests/sim/vehicles.test.ts > vehicle_envelope > scooter: 0–50 km/h in 2.8–4.5 s, 50→0 in 8–15 m, R(10 km/h) ≤ 3.5 m, top 85–105 km/h 345ms
+stdout | tests/sim/vehicles.test.ts > vehicle_envelope > car: 0–50 km/h in 3.5–6 s, 50→0 in 10–18 m, R(10 km/h) ≤ 6.5 m
+[vehicle_envelope] car {"t50":"3.80","brake":"14.4","R":"3.89"}
+
+stdout | tests/sim/vehicles.test.ts > vehicle_envelope > taxi drives like a car
+[vehicle_envelope] taxi {"t50":"4.15","brake":"14.9"}
+
+stdout | tests/sim/vehicles.test.ts > vehicle_lean > scooter reaches 90% of target lean within 0.25 s at 40 km/h and recentres within 0.3 s
+[vehicle_lean] {"t90":"0.167","recentre":"0.167"}
+
+ ✓ tests/sim/vehicles.test.ts > vehicle_envelope > car: 0–50 km/h in 3.5–6 s, 50→0 in 10–18 m, R(10 km/h) ≤ 6.5 m 66ms
+ ✓ tests/sim/vehicles.test.ts > vehicle_envelope > taxi drives like a car 31ms
+ ✓ tests/sim/vehicles.test.ts > vehicle_lean > scooter reaches 90% of target lean within 0.25 s at 40 km/h and recentres within 0.3 s 7ms
+stdout | tests/sim/vehicles.test.ts > vehicle_tunneling > a car at 150 km/h hits a building and stays outside it
+[vehicle_tunneling] {"maxZ":"197.80","finalKmh":"-0.0"}
+
+stdout | tests/sim/vehicles.test.ts > vehicle_wet > wet braking distance is at least 1.2× dry
+[vehicle_wet] {"scooterDry":"12.3","scooterWet":"17.5","carDry":"14.4","carWet":"20.7"}
+
+ ✓ tests/sim/vehicles.test.ts > vehicle_tunneling > a car at 150 km/h hits a building and stays outside it 29ms
+ ✓ tests/sim/vehicles.test.ts > vehicle_tunneling > a scooter at 150 km/h does not tunnel either 14ms
+ ✓ tests/sim/vehicles.test.ts > vehicle_wet > wet braking distance is at least 1.2× dry 71ms
+ ✓ tests/sim/vehicles.test.ts > vehicle_flip > vehicles never flip: roll/pitch are locked, a big torque leaves them upright 7ms
+stdout | tests/sim/delivery.test.ts > 飽嗝外送 BURP > M1-ACT-001: accept an order from a real eatery POI, pick it up at the shopfront, deliver to an address; pay by distance, time left and condition to the active lead
+[act001] #2047 正鬆餅屋 @ 峨眉街11號 → 昆明街4號4樓 (cafe#1484 → apartment70#996 313 m) limit 110s; paid fast NT$101 (tip 36, 107s left) / +40s NT$91 (tip 26) / late NT$39; kai 820→921; yun +102
+
+ ✓ tests/sim/delivery.test.ts > 飽嗝外送 BURP > M1-ACT-001: accept an order from a real eatery POI, pick it up at the shopfront, deliver to an address; pay by distance, time left and condition to the active lead 20883ms
+stdout | tests/sim/delivery.test.ts > 飽嗝外送 BURP > M1-ACT-002: orders repeat: 5 consecutive orders have distinct pickup/dropoff pairs, all from world POIs and buildings
+[act002] 5 orders, 5 distinct pairs: 阿忠藥燉排骨本舖 NT$109 [restaurant#693 → apartment70#665 225 m] | 小林牛肉麵 NT$100 [restaurant#942 → hair#1512 214 m] | 大頭牛肉麵 NT$106 [restaurant#1421 → tower#4366 255 m] | 順利豆花總店 NT$98 [restaurant#1574 → apartment90#4680 236 m] | 阿美炒飯 NT$136 [restaurant#1384 → shophouse#3995 643 m]
+
+ ✓ tests/sim/delivery.test.ts > 飽嗝外送 BURP > M1-ACT-002: orders repeat: 5 consecutive orders have distinct pickup/dropoff pairs, all from world POIs and buildings 3861ms
+stdout | tests/sim/delivery.test.ts > 飽嗝外送 BURP > M1-ACT-003: crashing the scooter into a wall on the way spills the food: lower condition, lower payout
+[act003] crash force=0.91 crashes=1 condition 1.00→0.55; payout clean NT$103 vs crashed NT$71
+
+ ✓ tests/sim/delivery.test.ts > 飽嗝外送 BURP > M1-ACT-003: crashing the scooter into a wall on the way spills the food: lower condition, lower payout 2676ms
+stdout | tests/sim/delivery.test.ts > 飽嗝外送 BURP > M1-ACT-008 (view data): offers are map markers and phone offers; the active order is a BURP receipt with stage, timer and payout
+[act008] offers=3 markers; receipt "飽嗝 #2047": 取餐 正鬆餅屋 / 送達 昆明街4號4樓 / 餐點完好 100%; earnings today NT$101 (1 order)
+
+ ✓ tests/sim/delivery.test.ts > 飽嗝外送 BURP > M1-ACT-008 (view data): offers are map markers and phone offers; the active order is a BURP receipt with stage, timer and payout 1157ms
+stdout | tests/sim/missions.test.ts > missions > M1-MIS-003: 〈夜市逃亡〉 completes: passenger, lose a level-2 chase, reach the safe point
+[mis003] complete=false t=900s levels=1>0>1>0>1>0>2>1>2>1>0>2>3>0>2>3>0>2>0>2>0>2>1>2>1>0>2>3>0>2>3>0>2>1>0>1>2>1>0>1>2>1>2 fails=mis.fail.wrecked,mis.fail.arrested,mis.fail.arrested,mis.fail.wrecked,mis.fail.arrested,mis.fail.wrecked,mis.fail.arrested steps=mis.nightrun.obj.pickup>mis.nightrun.obj.pickup>mis.nightrun.obj.pickup>mis.nightrun.obj.pickup>mis.nightrun.obj.drop>mis.nightrun.obj.drop>mis.nightrun.obj.drop>mis.nightrun.obj.drop
+
+ × tests/sim/missions.test.ts > missions > M1-MIS-002: 〈最後一單〉 completes with scripted input (pickup, timed delivery, 彪哥 call subtitles) 104772ms
+   → expected false to be true // Object.is equality
+stdout | tests/sim/missions.test.ts > missions > M1-MIS-004: 〈龍福寺前〉 completes, requires switching characters, ends at the temple
+[mis004] complete=false t=900s switches=yun debt 1280000->1280000 distToTemple=818
+
+ × tests/sim/missions.test.ts > missions > M1-MIS-003: 〈夜市逃亡〉 completes: passenger, lose a level-2 chase, reach the safe point 149253ms
+   → expected false to be true // Object.is equality
+stdout | tests/sim/missions.test.ts > missions > M1-MIS-005: failing shows a reason and retries from the checkpoint in < 3 s
+[mis005] reason=mis.fail.late retryAfter=2.22s step=mis.lastorder.obj.deliver
+
+ × tests/sim/missions.test.ts > missions > M1-MIS-004: 〈龍福寺前〉 completes, requires switching characters, ends at the temple 138354ms
+   → expected false to be true // Object.is equality
+stdout | tests/sim/missions.test.ts > missions > M1-MIS-007: every mission line has zh-TW and English text
+[mis007] keys=63 missing=none
+
+ ✓ tests/sim/missions.test.ts > missions > M1-MIS-005: failing shows a reason and retries from the checkpoint in < 3 s 103046ms
+ ✓ tests/sim/missions.test.ts > missions > M1-MIS-007: every mission line has zh-TW and English text 3ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/sim/missions.test.ts > missions > M1-MIS-002: 〈最後一單〉 completes with scripted input (pickup, timed delivery, 彪哥 call subtitles)
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ tests/sim/missions.test.ts:128:53
+    127|   }, 300000);
+    128|
+    129|   it('M1-MIS-007: every mission line has zh-TW and English text', () =…
+       |                                                    ^
+    130|     const zh = JSON.parse(readFileSync(join(ROOT, 'src/core/i18n/zh-TW…
+    131|     const src = readFileSync(join(ROOT, 'src/sim/missions/main.ts'), '…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  tests/sim/missions.test.ts > missions > M1-MIS-003: 〈夜市逃亡〉 completes: passenger, lose a level-2 chase, reach the safe point
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ tests/sim/missions.test.ts:146:52
+    136|     expect(missing).toEqual([]);
+    137|   });
+    138| });
+       |    ^
+    139|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  tests/sim/missions.test.ts > missions > M1-MIS-004: 〈龍福寺前〉 completes, requires switching characters, ends at the temple
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ tests/sim/missions.test.ts:161:50
+    136|     expect(missing).toEqual([]);
+    137|   });
+    138| });
+       |    ^
+    139|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  tests/sim/save.test.ts > M1-SAV-001 round trip and determinism > M1-SAV-001: serialize → load into a fresh sim → serialize is byte-identical (both leads, vehicles, wanted, weather)
+AssertionError: expected '{"version":1,"savedAt":"2026-11-28T12…' to be '{"version":1,"savedAt":"2026-11-28T12…' // Object.is equality
+
+Expected: "{"version":1,"savedAt":"2026-11-28T12:00:00.000Z","tick":185,"nextId":5,"rng":[-1740782690,493250204,-8027412,5377],"clock":{"hours":22.55138888888906,"day":0,"timeScale":60,"weather":"storm","rain":1,"wetness":1,"wind":0.7,"cloud":1,"lightning":0,"nextChange":105.54548094763128,"locked":false,"thunderT":4.685116009538383,"rng":[-2108924581,1256780748,854946144,141]},"player":{"active":"yun","mode":"vehicle","hurtT":30,"chars":{"kai":{"x":459.46,"z":-414.04,"heading":1.005,"money":820,"debt":1275000,"stamina":1,"health":1,"vehicleId":1},"yun":{"x":463.05,"z":-411.71,"heading":-0.266,"money":4434,"debt":0,"stamina":1,"health":1,"vehicleId":2}}},"vehicles":[{"id":1,"kind":"scooter","x":459.46,"z":-414.04,"heading":1.005,"color":3,"damage":0.125},{"id":2,"kind":"car","x":463.05,"z":-411.71,"heading":-0.266,"color":0,"damage":0.4},{"id":3,"kind":"taxi","x":421.06,"z":-387.5,"heading":-1.811,"color":0,"damage":0.5261148953967983}],"systems":{"signals":{"time":3.0833333333333273},"wanted":{"heat":45,"level":2,"lastSeen":[463.1797180175781,-412.1776123046875],"sinceSeen":0.3333333333333333,"searching":false,"dispatchT":5.666666666666668,"memory":{"vehicleId":2,"character":"yun","offenses":1},"stats":{"reports":0,"unwitnessed":0,"arrests":0,"evasions":0},"lastCrimeT":{"steal":2.75}},"missions":{"completed":[]},"race":{"best":{}},"claw":{"won":[],"plays":0},"social":{"v":1,"gs":185,"nextId":12,"nextMsgId":11,"rng":[321566777,-2059284045,-1654609205,1442153622],"nextAmbientS":935.3572253510356,"lastWeather":"storm","lastToastS":175,"crashS":-1000000000,"flags":{},"deliveries":0,"lastTpl":{"t.rain":0,"b.rain":0,"t.nightmarket":2,"b.nightmarket":1,"t.garbage":0,"b.garbage":1,"t.scooter":0,"b.scooter":1,"t.mrt":1,"b.mrt":1,"t.steal":0,"b.steal":0,"t.chase":2,"b.chase":1},"lastAmbient":["rain","nightmarket","garbage"],"forum":[{"id":1,"board":"gossip","topic":"rain","titleKey":"forum.t.rain.0","bodyKey":"forum.b.rain.0","vars":{"time":"22:23","weather":"@weather.storm"},"loc":{"street":{"zh":"愛國西路","en":"Aiguo West Road"}},"author":"CongeeCat","atGameMin":1343,"push":5,"boo":5,"comments":[{"author":"rainychan21","key":"forum.c.any.p2","tag":"push"},{"author":"pepperboy40","key":"forum.c.any.p3","tag":"push"},{"author":"ScooterBoy","key":"forum.c.rain.p1","tag":"push"},{"author":"dogeking60","key":"forum.c.rain.b0","tag":"boo"},{"author":"taro9016","key":"forum.c.any.b1","tag":"boo"}],"crimeId":-1,"player":false,"x":631.24,"z":401.89,"bornS":-412.9254137445241,"reach":23,"silent":5,"tauMin":38.08758481149562,"pushRatio":0.5440019587427378,"nextCommentS":193.0284165169578,"maxComments":8},{"id":2,"board":"wanhua","topic":"nightmarket","titleKey":"forum.t.nightmarket.0","bodyKey":"forum.b.nightmarket.0","vars":{"time":"21:44","weather":"@weather.storm","place":"@place.nightmarket","n":90},"loc":{"street":{"zh":"華西街","en":"華西街"}},"author":"lucky3907","atGameMin":1304,"push":30,"boo":9,"comments":[{"author":"ahbo4253","key":"forum.c.nightmarket.p1","tag":"push"},{"author":"cattw72","key":"forum.c.any.p1","tag":"push"},{"author":"guava6545","key":"forum.c.nightmarket.a0","tag":"arrow"},{"author":"mango4639","key":"forum.c.any.p3","tag":"push"},{"author":"BobaKid","key":"forum.c.nightmarket.p0","tag":"push"},{"author":"GogoDog","key":"forum.c.nightmarket.b0","tag":"boo"},{"author":"congeetw54","key":"forum.c.any.p5","tag":"push"},{"author":"kikiman22","key":"forum.c.any.p4","tag":"push"}],"crimeId":-1,"player":false,"x":-551.2566238769144,"z":141.70793834086507,"bornS":-2737.9768785710135,"reach":40,"silent":32,"tauMin":29.490458401618525,"pushRatio":0.7309260174632073,"nextCommentS":-1464.231772939364,"maxComments":8},{"id":3,"board":"ximen","topic":"garbage","titleKey":"forum.t.garbage.2","bodyKey":"forum.b.garbage.0","vars":{"time":"21:31","weather":"@weather.storm","tune":"@forum.tune.elise"},"loc":{"street":{"zh":"中華路一段","en":"Section 1, Zhonghua Road"}},"author":"rainyboy7","atGameMin":1292,"push":13,"boo":11,"comments":[{"author":"lanterndog93","key":"forum.c.any.p3","tag":"push"},{"author":"boba1479","key":"forum.c.garbage.a0","tag":"arrow"},{"author":"helmet8879","key":"forum.c.garbage.b0","tag":"boo"},{"author":"douhua1240","key":"forum.c.any.a6","tag":"arrow"},{"author":"cat4571","key":"forum.c.any.a5","tag":"arrow"},{"author":"luckynight12","key":"forum.c.garbage.p1","tag":"push"}],"crimeId":-1,"player":false,"x":486.89143975287675,"z":-542.1467405469716,"bornS":-3501.600029322629,"reach":26,"silent":21,"tauMin":35.36910235416144,"pushRatio":0.5911025517061352,"nextCommentS":-2502.025451006678,"maxComments":6},{"id":4,"board":"gossip","topic":"scooter","titleKey":"forum.t.scooter.0","bodyKey":"forum.b.scooter.1","vars":{"time":"20:53","weather":"@weather.storm"},"loc":{"street":{"zh":"西昌街","en":"Xichang Street"}},"author":"lurou6009","atGameMin":1253,"push":24,"boo":12,"comments":[{"author":"momo6759","key":"forum.c.any.p6","tag":"push"},{"author":"helmetkid92","key":"forum.c.any.b4","tag":"boo"},{"author":"sugar267","key":"forum.c.any.p2","tag":"push"},{"author":"wanhuagirl68","key":"forum.c.scooter.p1","tag":"push"},{"author":"lantern5923","key":"forum.c.scooter.b0","tag":"boo"},{"author":"bento9545","key":"forum.c.any.b2","tag":"boo"},{"author":"gogolover62","key":"forum.c.any.p5","tag":"push"}],"crimeId":-1,"player":false,"x":-344.48,"z":107.57,"bornS":-5806.401824010536,"reach":30,"silent":29,"tauMin":24.14363557496108,"pushRatio":0.6325627414137125,"nextCommentS":-4802.612555902451,"maxComments":7},{"id":5,"board":"wanhua","topic":"rain","titleKey":"forum.t.rain.1","bodyKey":"forum.b.rain.0","vars":{"time":"20:34","weather":"@weather.storm"},"loc":{"street":{"zh":"成都路","en":"Chengdu Road"}},"author":"CongeeGod","atGameMin":1235,"push":9,"boo":16,"comments":[{"author":"ximen895","key":"forum.c.rain.b0","tag":"boo"},{"author":"nightstar44","key":"forum.c.any.b0","tag":"boo"},{"author":"TakoTw","key":"forum.c.any.b2","tag":"boo"},{"author":"lantern5145","key":"forum.c.rain.p1","tag":"push"},{"author":"neon2307","key":"forum.c.any.b1","tag":"boo"},{"author":"iceteatw62","key":"forum.c.any.b3","tag":"boo"},{"author":"iamcongee","key":"forum.c.rain.a0","tag":"arrow"},{"author":"iambear","key":"forum.c.any.a6","tag":"arrow"}],"crimeId":-1,"player":false,"x":-162.24,"z":-475.73,"bornS":-6908.1127114656065,"reach":20,"silent":19,"tauMin":34.23187154810876,"pushRatio":0.5286093167029321,"nextCommentS":-5604.462304276336,"maxComments":8},{"id":6,"board":"ximen","topic":"mrt","titleKey":"forum.t.mrt.1","bodyKey":"forum.b.mrt.1","vars":{"time":"20:13","weather":"@weather.storm","place":"@place.mrt_ximen"},"loc":{"street":{"zh":"中華路一段","en":"Section 1, Zhonghua Road"}},"author":"helmet3730","atGameMin":1214,"push":10,"boo":17,"comments":[{"author":"mochi1923","key":"forum.c.mrt.a1","tag":"arrow"},{"author":"MochiNight","key":"forum.c.any.b2","tag":"boo"},{"author":"PinkyStar","key":"forum.c.any.a1","tag":"arrow"},{"author":"rainy9457","key":"forum.c.mrt.b0","tag":"boo"},{"author":"ilovelurou","key":"forum.c.mrt.p0","tag":"push"},{"author":"ahbo537","key":"forum.c.any.b3","tag":"boo"},{"author":"ahma1096","key":"forum.c.any.b4","tag":"boo"},{"author":"OysterKing","key":"forum.c.any.p5","tag":"push"},{"author":"wanhua4880","key":"forum.c.any.b0","tag":"boo"}],"crimeId":-1,"player":false,"x":462.1308354242891,"z":-252.11768541751428,"bornS":-8189.422713782018,"reach":21,"silent":20,"tauMin":43.82151714200154,"pushRatio":0.4172366551309824,"nextCommentS":-6675.715771992071,"maxComments":9},{"id":7,"board":"gossip","topic":"garbage","titleKey":"forum.t.garbage.0","bodyKey":"forum.b.garbage.1","vars":{"time":"19:42","weather":"@weather.storm","tune":"@forum.tune.elise"},"loc":{"street":{"zh":"桂林路","en":"Guilin Road"}},"author":"PepperStar","atGameMin":1182,"push":20,"boo":5,"comments":[{"author":"imissximen","key":"forum.c.garbage.a0","tag":"arrow"},{"author":"rainy3299","key":"forum.c.garbage.p0","tag":"push"},{"author":"GogoCat","key":"forum.c.any.a3","tag":"arrow"},{"author":"cat2382","key":"forum.c.any.a4","tag":"arrow"},{"author":"sugar3762","key":"forum.c.any.p5","tag":"push"},{"author":"pepper1509","key":"forum.c.any.a2","tag":"arrow"},{"author":"AhboKid","key":"forum.c.garbage.p1","tag":"push"},{"author":"LurouNight","key":"forum.c.any.p0","tag":"push"},{"author":"AhmaMan","key":"forum.c.any.p6","tag":"push"}],"crimeId":-1,"player":false,"x":253.92,"z":214.08,"bornS":-10054.689394542947,"reach":21,"silent":20,"tauMin":33.85219272086397,"pushRatio":0.6110962524078786,"nextCommentS":-8447.151310537942,"maxComments":9},{"id":8,"board":"wanhua","topic":"nightmarket","titleKey":"forum.t.nightmarket.2","bodyKey":"forum.b.nightmarket.1","vars":{"time":"19:17","weather":"@weather.storm","place":"@place.nightmarket","n":100},"loc":{"street":{"zh":"華西街","en":"華西街"}},"author":"taro6316","atGameMin":1157,"push":25,"boo":13,"comments":[{"author":"NightDog","key":"forum.c.nightmarket.p1","tag":"push"},{"author":"iamoyster","key":"forum.c.nightmarket.p0","tag":"push"},{"author":"scooter410","key":"forum.c.any.p0","tag":"push"},{"author":"cat5860","key":"forum.c.nightmarket.b0","tag":"boo"},{"author":"raincoat6018","key":"forum.c.any.a5","tag":"arrow"},{"author":"douhua2303","key":"forum.c.nightmarket.a0","tag":"arrow"},{"author":"ilovecat","key":"forum.c.any.a6","tag":"arrow"},{"author":"RaincoatChan","key":"forum.c.any.b3","tag":"boo"},{"author":"pinky1159","key":"forum.c.any.p1","tag":"push"}],"crimeId":-1,"player":false,"x":-561.8494354432263,"z":131.77114279419183,"bornS":-11564.335180080185,"reach":33,"silent":32,"tauMin":31.57540006376803,"pushRatio":0.7588050647638738,"nextCommentS":-10277.70580155511,"maxComments":9},{"id":9,"board":"ximen","topic":"rain","titleKey":"forum.t.rain.0","bodyKey":"forum.b.rain.0","vars":{"time":"18:57","weather":"@weather.storm"},"loc":{"street":{"zh":"峨眉街","en":"Emei Street"}},"author":"NeonDog","atGameMin":1138,"push":19,"boo":8,"comments":[{"author":"ximen2646","key":"forum.c.rain.p0","tag":"push"},{"author":"gogoman61","key":"forum.c.any.p0","tag":"push"},{"author":"mango1274","key":"forum.c.rain.b0","tag":"boo"},{"author":"kikiking80","key":"forum.c.any.p6","tag":"push"},{"author":"icetearider4","key":"forum.c.any.p1","tag":"push"},{"author":"boba2449","key":"forum.c.rain.a0","tag":"arrow"},{"author":"LuckyGod","key":"forum.c.any.a6","tag":"arrow"},{"author":"imisstofu","key":"forum.c.any.p5","tag":"push"}],"crimeId":-1,"player":false,"x":393.4104426859319,"z":-412.1856827946007,"bornS":-12739.760379030678,"reach":22,"silent":21,"tauMin":33.552628551609814,"pushRatio":0.6542328530550003,"nextCommentS":-11461.608781399515,"maxComments":8},{"id":10,"board":"gossip","topic":"steal","titleKey":"forum.t.steal.0","bodyKey":"forum.b.steal.0","vars":{"time":"22:32","weather":"@weather.storm","who":"@forum.who.car","ride":"@forum.ride.car","n":9},"loc":{"street":{"zh":"中華路一段","en":"Section 1, Zhonghua Road"}},"author":"iamboba","atGameMin":1352,"push":0,"boo":0,"comments":[],"crimeId":4,"player":true,"x":463.1797180175781,"z":-412.1776123046875,"bornS":175,"reach":105,"silent":0,"tauMin":31.72969860699959,"pushRatio":0.8173901873268187,"nextCommentS":252.75831257924438,"maxComments":18},{"id":11,"board":"ximen","topic":"chase","titleKey":"forum.t.chase.2","bodyKey":"forum.b.chase.1","vars":{"time":"22:32","weather":"@weather.storm","who":"@forum.who.car","ride":"@forum.ride.car","n":3},"loc":{"street":{"zh":"中華路一段","en":"Section 1, Zhonghua Road"}},"author":"raincoatgirl","atGameMin":1352,"push":0,"boo":0,"comments":[],"crimeId":-1,"player":true,"x":463.1797180175781,"z":-412.1776123046875,"bornS":179,"reach":97,"silent":0,"tauMin":31.538375527365133,"pushRatio":0.7555762025341392,"nextCommentS":234.39056671783328,"maxComments":13}],"messages":[{"id":1,"owner":"kai","thread":"biao","fromKey":"char.biao","key":"msg.biao.0","vars":{"amount":1280000},"mine":false,"atGameMin":1254,"read":true,"atS":-5760},{"id":2,"owner":"kai","thread":"biao","fromKey":"char.kai","key":"msg.kai.0","mine":true,"atGameMin":1256,"read":true,"atS":-5640},{"id":3,"owner":"kai","thread":"biao","fromKey":"char.biao","key":"msg.biao.1","mine":false,"atGameMin":1259,"read":true,"atS":-5460},{"id":4,"owner":"kai","thread":"biao","fromKey":"char.biao","key":"msg.biao.2","mine":false,"atGameMin":1343,"read":false,"atS":-420},{"id":5,"owner":"kai","thread":"yun","fromKey":"char.yun","key":"msg.yun.0","mine":false,"atGameMin":1309,"read":false,"atS":-2460},{"id":6,"owner":"yun","thread":"kai","fromKey":"char.yun","key":"msg.yun.0","mine":true,"atGameMin":1309,"read":true,"atS":-2460},{"id":7,"owner":"kai","thread":"yun","fromKey":"char.kai","key":"msg.kai.1","mine":true,"atGameMin":1311,"read":true,"atS":-2340},{"id":8,"owner":"yun","thread":"kai","fromKey":"char.kai","key":"msg.kai.1","mine":false,"atGameMin":1311,"read":false,"atS":-2340},{"id":9,"owner":"kai","thread":"yun","fromKey":"char.yun","key":"msg.yun.1w","mine":false,"atGameMin":1314,"read":false,"atS":-2160},{"id":10,"owner":"yun","thread":"kai","fromKey":"char.yun","key":"msg.yun.1w","mine":true,"atGameMin":1314,"read":true,"atS":-2160}],"pending":[],"scheduled":[],"stats":{"posts":11,"incidentPosts":2,"merged":0,"comments":69}},"delivery":{"v":1,"simS":3.0833333333333273,"nextId":2050,"rng":[139017945,1073460079,-254478253,1954620932],"offerT":4.726843700433782,"offers":[{"id":2047,"pickup":{"key":"p:1428","kind":"eatery","x":384.07320292632187,"z":-426.4765025090526,"poiId":1428,"buildingId":4881,"floors":4,"name":"昌寶甜點","poiKind":"cafe","open":[11,23.5]},"dropoff":{"key":"h:4337:0","kind":"home","x":429.326,"z":209.74800000000002,"poiId":-1,"buildingId":4337,"floors":4,"name":"","poiKind":null,"open":[0,24]},"pickupAddr":{"street":{"zh":"峨眉街","en":"Emei Street"},"num":25},"dropoffAddr":{"street":{"zh":"延平南路","en":"Yanping South Road"},"num":11,"floor":2},"pickupLabel":{"zh":"峨眉街25號","en":"No. 25, Emei Street"},"dropoffLabel":{"zh":"延平南路11號2樓","en":"2F, No. 11, Yanping South Road"},"dist":637.8318220627465,"base":90,"bonus":30,"timeLimitS":190,"expiresS":190.02291612094268,"generosity":1.2096430622856134,"createdGameMin":1350},{"id":2048,"pickup":{"key":"p:1439","kind":"eatery","x":684.8502950157852,"z":-356.7307239886427,"poiId":1439,"buildingId":5643,"floors":5,"name":"西門霜淇淋","poiKind":"cafe","open":[10,24]},"dropoff":{"key":"h:119:13","kind":"home","x":420.9586029184333,"z":234.26660329458002,"poiId":-1,"buildingId":119,"floors":8,"name":"","poiKind":null,"open":[0,24]},"pickupAddr":{"street":{"zh":"延平南路","en":"Yanping South Road"},"num":18},"dropoffAddr":{"street":{"zh":"延平南路","en":"Yanping South Road"},"num":21,"floor":4},"pickupLabel":{"zh":"延平南路18號","en":"No. 18, Yanping South Road"},"dropoffLabel":{"zh":"延平南路21號4樓","en":"4F, No. 21, Yanping South Road"},"dist":647.237719863356,"base":90,"bonus":30,"timeLimitS":220,"expiresS":202.92929318966344,"generosity":0.820277011487633,"createdGameMin":1350},{"id":2049,"pickup":{"key":"p:1393","kind":"eatery","x":349.8664459470737,"z":-685.716302494792,"poiId":1393,"buildingId":458,"floors":14,"name":"發飲青草茶","poiKind":"drinks","open":[10,24]},"dropoff":{"key":"h:5572:2","kind":"home","x":681.7402589890523,"z":-461.41878711330753,"poiId":-1,"buildingId":5572,"floors":5,"name":"","poiKind":null,"open":[0,24]},"pickupAddr":{"street":{"zh":"開封街二段42巷","en":"Lane 42, Section 2, Kaifeng Street"},"num":8},"dropoffAddr":{"street":{"zh":"延平南路","en":"Yanping South Road"},"num":16,"floor":5},"pickupLabel":{"zh":"開封街二段42巷8號","en":"No. 8, Lane 42, Section 2, Kaifeng Street"},"dropoffLabel":{"zh":"延平南路16號5樓","en":"5F, No. 16, Yanping South Road"},"dist":400.5616097298011,"base":70,"bonus":30,"timeLimitS":180,"expiresS":245.07832552772015,"generosity":0.8602498346590437,"createdGameMin":1350}],"active":null,"history":[],"recentPick":[],"recentNames":[],"recentDrop":[],"stats":{"offered":3,"accepted":0,"delivered":0,"late":0,"failed":0,"earned":0,"crashes":0}}}}"
+Received: "{"version":1,"savedAt":"2026-11-28T12:00:00.000Z","tick":185,"nextId":5,"rng":[-1740782690,493250204,-8027412,5377],"clock":{"hours":22.55138888888906,"day":0,"timeScale":60,"weather":"storm","rain":1,"wetness":1,"wind":0.7,"cloud":1,"lightning":0,"nextChange":105.54548094763128,"locked":false,"thunderT":4.685116009538383,"rng":[-2108924581,1256780748,854946144,141]},"player":{"active":"yun","mode":"vehicle","hurtT":30,"chars":{"kai":{"x":459.46,"z":-414.04,"heading":1.005,"money":820,"debt":1275000,"stamina":1,"health":1,"vehicleId":1},"yun":{"x":463.05,"z":-411.71,"heading":-0.266,"money":4434,"debt":0,"stamina":1,"health":1,"vehicleId":2}}},"vehicles":[{"id":1,"kind":"scooter","x":459.46,"z":-414.04,"heading":1.005,"color":3,"damage":0.125},{"id":2,"kind":"car","x":463.05,"z":-411.71,"heading":-0.266,"color":0,"damage":0.4},{"id":3,"kind":"taxi","x":421.06,"z":-387.5,"heading":-1.811,"color":0,"damage":0.5261148953967983}],"systems":{"signals":{"time":3.0833333333333273},"wanted":{"heat":45,"level":2,"lastSeen":[463.1797180175781,-412.1776123046875],"sinceSeen":0.3333333333333333,"searching":false,"dispatchT":5.666666666666668,"memory":{"vehicleId":2,"character":"yun","offenses":1},"stats":{"reports":0,"unwitnessed":0,"arrests":0,"evasions":0},"lastCrimeT":{"steal":2.75}},"missions":{"completed":[]},"race":{"best":{}},"claw":{"won":[],"plays":0},"social":{"v":1,"gs":185,"nextId":12,"nextMsgId":11,"rng":[321566777,-2059284045,-1654609205,1442153622],"nextAmbientS":935.3572253510356,"lastWeather":"storm","lastToastS":175,"crashS":-1000000000,"flags":{},"deliveries":0,"lastTpl":{"b.chase":1,"b.garbage":1,"b.mrt":1,"b.nightmarket":1,"b.rain":0,"b.scooter":1,"b.steal":0,"t.chase":2,"t.garbage":0,"t.mrt":1,"t.nightmarket":2,"t.rain":0,"t.scooter":0,"t.steal":0},"lastAmbient":["rain","nightmarket","garbage"],"forum":[{"atGameMin":1343,"author":"CongeeCat","board":"gossip","bodyKey":"forum.b.rain.0","boo":5,"bornS":-412.9254137445241,"comments":[{"author":"rainychan21","key":"forum.c.any.p2","tag":"push"},{"author":"pepperboy40","key":"forum.c.any.p3","tag":"push"},{"author":"ScooterBoy","key":"forum.c.rain.p1","tag":"push"},{"author":"dogeking60","key":"forum.c.rain.b0","tag":"boo"},{"author":"taro9016","key":"forum.c.any.b1","tag":"boo"}],"crimeId":-1,"id":1,"loc":{"street":{"en":"Aiguo West Road","zh":"愛國西路"}},"maxComments":8,"nextCommentS":193.0284165169578,"player":false,"push":5,"pushRatio":0.5440019587427378,"reach":23,"silent":5,"tauMin":38.08758481149562,"titleKey":"forum.t.rain.0","topic":"rain","vars":{"time":"22:23","weather":"@weather.storm"},"x":631.24,"z":401.89},{"atGameMin":1304,"author":"lucky3907","board":"wanhua","bodyKey":"forum.b.nightmarket.0","boo":9,"bornS":-2737.9768785710135,"comments":[{"author":"ahbo4253","key":"forum.c.nightmarket.p1","tag":"push"},{"author":"cattw72","key":"forum.c.any.p1","tag":"push"},{"author":"guava6545","key":"forum.c.nightmarket.a0","tag":"arrow"},{"author":"mango4639","key":"forum.c.any.p3","tag":"push"},{"author":"BobaKid","key":"forum.c.nightmarket.p0","tag":"push"},{"author":"GogoDog","key":"forum.c.nightmarket.b0","tag":"boo"},{"author":"congeetw54","key":"forum.c.any.p5","tag":"push"},{"author":"kikiman22","key":"forum.c.any.p4","tag":"push"}],"crimeId":-1,"id":2,"loc":{"street":{"en":"華西街","zh":"華西街"}},"maxComments":8,"nextCommentS":-1464.231772939364,"player":false,"push":30,"pushRatio":0.7309260174632073,"reach":40,"silent":32,"tauMin":29.490458401618525,"titleKey":"forum.t.nightmarket.0","topic":"nightmarket","vars":{"n":90,"place":"@place.nightmarket","time":"21:44","weather":"@weather.storm"},"x":-551.2566238769144,"z":141.70793834086507},{"atGameMin":1292,"author":"rainyboy7","board":"ximen","bodyKey":"forum.b.garbage.0","boo":11,"bornS":-3501.600029322629,"comments":[{"author":"lanterndog93","key":"forum.c.any.p3","tag":"push"},{"author":"boba1479","key":"forum.c.garbage.a0","tag":"arrow"},{"author":"helmet8879","key":"forum.c.garbage.b0","tag":"boo"},{"author":"douhua1240","key":"forum.c.any.a6","tag":"arrow"},{"author":"cat4571","key":"forum.c.any.a5","tag":"arrow"},{"author":"luckynight12","key":"forum.c.garbage.p1","tag":"push"}],"crimeId":-1,"id":3,"loc":{"street":{"en":"Section 1, Zhonghua Road","zh":"中華路一段"}},"maxComments":6,"nextCommentS":-2502.025451006678,"player":false,"push":13,"pushRatio":0.5911025517061352,"reach":26,"silent":21,"tauMin":35.36910235416144,"titleKey":"forum.t.garbage.2","topic":"garbage","vars":{"time":"21:31","tune":"@forum.tune.elise","weather":"@weather.storm"},"x":486.89143975287675,"z":-542.1467405469716},{"atGameMin":1253,"author":"lurou6009","board":"gossip","bodyKey":"forum.b.scooter.1","boo":12,"bornS":-5806.401824010536,"comments":[{"author":"momo6759","key":"forum.c.any.p6","tag":"push"},{"author":"helmetkid92","key":"forum.c.any.b4","tag":"boo"},{"author":"sugar267","key":"forum.c.any.p2","tag":"push"},{"author":"wanhuagirl68","key":"forum.c.scooter.p1","tag":"push"},{"author":"lantern5923","key":"forum.c.scooter.b0","tag":"boo"},{"author":"bento9545","key":"forum.c.any.b2","tag":"boo"},{"author":"gogolover62","key":"forum.c.any.p5","tag":"push"}],"crimeId":-1,"id":4,"loc":{"street":{"en":"Xichang Street","zh":"西昌街"}},"maxComments":7,"nextCommentS":-4802.612555902451,"player":false,"push":24,"pushRatio":0.6325627414137125,"reach":30,"silent":29,"tauMin":24.14363557496108,"titleKey":"forum.t.scooter.0","topic":"scooter","vars":{"time":"20:53","weather":"@weather.storm"},"x":-344.48,"z":107.57},{"atGameMin":1235,"author":"CongeeGod","board":"wanhua","bodyKey":"forum.b.rain.0","boo":16,"bornS":-6908.1127114656065,"comments":[{"author":"ximen895","key":"forum.c.rain.b0","tag":"boo"},{"author":"nightstar44","key":"forum.c.any.b0","tag":"boo"},{"author":"TakoTw","key":"forum.c.any.b2","tag":"boo"},{"author":"lantern5145","key":"forum.c.rain.p1","tag":"push"},{"author":"neon2307","key":"forum.c.any.b1","tag":"boo"},{"author":"iceteatw62","key":"forum.c.any.b3","tag":"boo"},{"author":"iamcongee","key":"forum.c.rain.a0","tag":"arrow"},{"author":"iambear","key":"forum.c.any.a6","tag":"arrow"}],"crimeId":-1,"id":5,"loc":{"street":{"en":"Chengdu Road","zh":"成都路"}},"maxComments":8,"nextCommentS":-5604.462304276336,"player":false,"push":9,"pushRatio":0.5286093167029321,"reach":20,"silent":19,"tauMin":34.23187154810876,"titleKey":"forum.t.rain.1","topic":"rain","vars":{"time":"20:34","weather":"@weather.storm"},"x":-162.24,"z":-475.73},{"atGameMin":1214,"author":"helmet3730","board":"ximen","bodyKey":"forum.b.mrt.1","boo":17,"bornS":-8189.422713782018,"comments":[{"author":"mochi1923","key":"forum.c.mrt.a1","tag":"arrow"},{"author":"MochiNight","key":"forum.c.any.b2","tag":"boo"},{"author":"PinkyStar","key":"forum.c.any.a1","tag":"arrow"},{"author":"rainy9457","key":"forum.c.mrt.b0","tag":"boo"},{"author":"ilovelurou","key":"forum.c.mrt.p0","tag":"push"},{"author":"ahbo537","key":"forum.c.any.b3","tag":"boo"},{"author":"ahma1096","key":"forum.c.any.b4","tag":"boo"},{"author":"OysterKing","key":"forum.c.any.p5","tag":"push"},{"author":"wanhua4880","key":"forum.c.any.b0","tag":"boo"}],"crimeId":-1,"id":6,"loc":{"street":{"en":"Section 1, Zhonghua Road","zh":"中華路一段"}},"maxComments":9,"nextCommentS":-6675.715771992071,"player":false,"push":10,"pushRatio":0.4172366551309824,"reach":21,"silent":20,"tauMin":43.82151714200154,"titleKey":"forum.t.mrt.1","topic":"mrt","vars":{"place":"@place.mrt_ximen","time":"20:13","weather":"@weather.storm"},"x":462.1308354242891,"z":-252.11768541751428},{"atGameMin":1182,"author":"PepperStar","board":"gossip","bodyKey":"forum.b.garbage.1","boo":5,"bornS":-10054.689394542947,"comments":[{"author":"imissximen","key":"forum.c.garbage.a0","tag":"arrow"},{"author":"rainy3299","key":"forum.c.garbage.p0","tag":"push"},{"author":"GogoCat","key":"forum.c.any.a3","tag":"arrow"},{"author":"cat2382","key":"forum.c.any.a4","tag":"arrow"},{"author":"sugar3762","key":"forum.c.any.p5","tag":"push"},{"author":"pepper1509","key":"forum.c.any.a2","tag":"arrow"},{"author":"AhboKid","key":"forum.c.garbage.p1","tag":"push"},{"author":"LurouNight","key":"forum.c.any.p0","tag":"push"},{"author":"AhmaMan","key":"forum.c.any.p6","tag":"push"}],"crimeId":-1,"id":7,"loc":{"street":{"en":"Guilin Road","zh":"桂林路"}},"maxComments":9,"nextCommentS":-8447.151310537942,"player":false,"push":20,"pushRatio":0.6110962524078786,"reach":21,"silent":20,"tauMin":33.85219272086397,"titleKey":"forum.t.garbage.0","topic":"garbage","vars":{"time":"19:42","tune":"@forum.tune.elise","weather":"@weather.storm"},"x":253.92,"z":214.08},{"atGameMin":1157,"author":"taro6316","board":"wanhua","bodyKey":"forum.b.nightmarket.1","boo":13,"bornS":-11564.335180080185,"comments":[{"author":"NightDog","key":"forum.c.nightmarket.p1","tag":"push"},{"author":"iamoyster","key":"forum.c.nightmarket.p0","tag":"push"},{"author":"scooter410","key":"forum.c.any.p0","tag":"push"},{"author":"cat5860","key":"forum.c.nightmarket.b0","tag":"boo"},{"author":"raincoat6018","key":"forum.c.any.a5","tag":"arrow"},{"author":"douhua2303","key":"forum.c.nightmarket.a0","tag":"arrow"},{"author":"ilovecat","key":"forum.c.any.a6","tag":"arrow"},{"author":"RaincoatChan","key":"forum.c.any.b3","tag":"boo"},{"author":"pinky1159","key":"forum.c.any.p1","tag":"push"}],"crimeId":-1,"id":8,"loc":{"street":{"en":"華西街","zh":"華西街"}},"maxComments":9,"nextCommentS":-10277.70580155511,"player":false,"push":25,"pushRatio":0.7588050647638738,"reach":33,"silent":32,"tauMin":31.57540006376803,"titleKey":"forum.t.nightmarket.2","topic":"nightmarket","vars":{"n":100,"place":"@place.nightmarket","time":"19:17","weather":"@weather.storm"},"x":-561.8494354432263,"z":131.77114279419183},{"atGameMin":1138,"author":"NeonDog","board":"ximen","bodyKey":"forum.b.rain.0","boo":8,"bornS":-12739.760379030678,"comments":[{"author":"ximen2646","key":"forum.c.rain.p0","tag":"push"},{"author":"gogoman61","key":"forum.c.any.p0","tag":"push"},{"author":"mango1274","key":"forum.c.rain.b0","tag":"boo"},{"author":"kikiking80","key":"forum.c.any.p6","tag":"push"},{"author":"icetearider4","key":"forum.c.any.p1","tag":"push"},{"author":"boba2449","key":"forum.c.rain.a0","tag":"arrow"},{"author":"LuckyGod","key":"forum.c.any.a6","tag":"arrow"},{"author":"imisstofu","key":"forum.c.any.p5","tag":"push"}],"crimeId":-1,"id":9,"loc":{"street":{"en":"Emei Street","zh":"峨眉街"}},"maxComments":8,"nextCommentS":-11461.608781399515,"player":false,"push":19,"pushRatio":0.6542328530550003,"reach":22,"silent":21,"tauMin":33.552628551609814,"titleKey":"forum.t.rain.0","topic":"rain","vars":{"time":"18:57","weather":"@weather.storm"},"x":393.4104426859319,"z":-412.1856827946007},{"atGameMin":1352,"author":"iamboba","board":"gossip","bodyKey":"forum.b.steal.0","boo":0,"bornS":175,"comments":[],"crimeId":4,"id":10,"loc":{"street":{"en":"Section 1, Zhonghua Road","zh":"中華路一段"}},"maxComments":18,"nextCommentS":252.75831257924438,"player":true,"push":0,"pushRatio":0.8173901873268187,"reach":105,"silent":0,"tauMin":31.72969860699959,"titleKey":"forum.t.steal.0","topic":"steal","vars":{"n":9,"ride":"@forum.ride.car","time":"22:32","weather":"@weather.storm","who":"@forum.who.car"},"x":463.1797180175781,"z":-412.1776123046875},{"atGameMin":1352,"author":"raincoatgirl","board":"ximen","bodyKey":"forum.b.chase.1","boo":0,"bornS":179,"comments":[],"crimeId":-1,"id":11,"loc":{"street":{"en":"Section 1, Zhonghua Road","zh":"中華路一段"}},"maxComments":13,"nextCommentS":234.39056671783328,"player":true,"push":0,"pushRatio":0.7555762025341392,"reach":97,"silent":0,"tauMin":31.538375527365133,"titleKey":"forum.t.chase.2","topic":"chase","vars":{"n":3,"ride":"@forum.ride.car","time":"22:32","weather":"@weather.storm","who":"@forum.who.car"},"x":463.1797180175781,"z":-412.1776123046875}],"messages":[{"atGameMin":1254,"atS":-5760,"fromKey":"char.biao","id":1,"key":"msg.biao.0","mine":false,"owner":"kai","read":true,"thread":"biao","vars":{"amount":1280000}},{"atGameMin":1256,"atS":-5640,"fromKey":"char.kai","id":2,"key":"msg.kai.0","mine":true,"owner":"kai","read":true,"thread":"biao"},{"atGameMin":1259,"atS":-5460,"fromKey":"char.biao","id":3,"key":"msg.biao.1","mine":false,"owner":"kai","read":true,"thread":"biao"},{"atGameMin":1343,"atS":-420,"fromKey":"char.biao","id":4,"key":"msg.biao.2","mine":false,"owner":"kai","read":false,"thread":"biao"},{"atGameMin":1309,"atS":-2460,"fromKey":"char.yun","id":5,"key":"msg.yun.0","mine":false,"owner":"kai","read":false,"thread":"yun"},{"atGameMin":1309,"atS":-2460,"fromKey":"char.yun","id":6,"key":"msg.yun.0","mine":true,"owner":"yun","read":true,"thread":"kai"},{"atGameMin":1311,"atS":-2340,"fromKey":"char.kai","id":7,"key":"msg.kai.1","mine":true,"owner":"kai","read":true,"thread":"yun"},{"atGameMin":1311,"atS":-2340,"fromKey":"char.kai","id":8,"key":"msg.kai.1","mine":false,"owner":"yun","read":false,"thread":"kai"},{"atGameMin":1314,"atS":-2160,"fromKey":"char.yun","id":9,"key":"msg.yun.1w","mine":false,"owner":"kai","read":false,"thread":"yun"},{"atGameMin":1314,"atS":-2160,"fromKey":"char.yun","id":10,"key":"msg.yun.1w","mine":true,"owner":"yun","read":true,"thread":"kai"}],"pending":[],"scheduled":[],"stats":{"posts":11,"incidentPosts":2,"merged":0,"comments":69}},"delivery":{"v":1,"simS":3.0833333333333273,"nextId":2050,"rng":[139017945,1073460079,-254478253,1954620932],"offerT":4.726843700433782,"offers":[{"base":90,"bonus":30,"createdGameMin":1350,"dist":637.8318220627465,"dropoff":{"buildingId":4337,"floors":4,"key":"h:4337:0","kind":"home","name":"","open":[0,24],"poiId":-1,"poiKind":null,"x":429.326,"z":209.74800000000002},"dropoffAddr":{"floor":2,"num":11,"street":{"en":"Yanping South Road","zh":"延平南路"}},"dropoffLabel":{"en":"2F, No. 11, Yanping South Road","zh":"延平南路11號2樓"},"expiresS":190.02291612094268,"generosity":1.2096430622856134,"id":2047,"pickup":{"buildingId":4881,"floors":4,"key":"p:1428","kind":"eatery","name":"昌寶甜點","open":[11,23.5],"poiId":1428,"poiKind":"cafe","x":384.07320292632187,"z":-426.4765025090526},"pickupAddr":{"num":25,"street":{"en":"Emei Street","zh":"峨眉街"}},"pickupLabel":{"en":"No. 25, Emei Street","zh":"峨眉街25號"},"timeLimitS":190},{"base":90,"bonus":30,"createdGameMin":1350,"dist":647.237719863356,"dropoff":{"buildingId":119,"floors":8,"key":"h:119:13","kind":"home","name":"","open":[0,24],"poiId":-1,"poiKind":null,"x":420.9586029184333,"z":234.26660329458002},"dropoffAddr":{"floor":4,"num":21,"street":{"en":"Yanping South Road","zh":"延平南路"}},"dropoffLabel":{"en":"4F, No. 21, Yanping South Road","zh":"延平南路21號4樓"},"expiresS":202.92929318966344,"generosity":0.820277011487633,"id":2048,"pickup":{"buildingId":5643,"floors":5,"key":"p:1439","kind":"eatery","name":"西門霜淇淋","open":[10,24],"poiId":1439,"poiKind":"cafe","x":684.8502950157852,"z":-356.7307239886427},"pickupAddr":{"num":18,"street":{"en":"Yanping South Road","zh":"延平南路"}},"pickupLabel":{"en":"No. 18, Yanping South Road","zh":"延平南路18號"},"timeLimitS":220},{"base":70,"bonus":30,"createdGameMin":1350,"dist":400.5616097298011,"dropoff":{"buildingId":5572,"floors":5,"key":"h:5572:2","kind":"home","name":"","open":[0,24],"poiId":-1,"poiKind":null,"x":681.7402589890523,"z":-461.41878711330753},"dropoffAddr":{"floor":5,"num":16,"street":{"en":"Yanping South Road","zh":"延平南路"}},"dropoffLabel":{"en":"5F, No. 16, Yanping South Road","zh":"延平南路16號5樓"},"expiresS":245.07832552772015,"generosity":0.8602498346590437,"id":2049,"pickup":{"buildingId":458,"floors":14,"key":"p:1393","kind":"eatery","name":"發飲青草茶","open":[10,24],"poiId":1393,"poiKind":"drinks","x":349.8664459470737,"z":-685.716302494792},"pickupAddr":{"num":8,"street":{"en":"Lane 42, Section 2, Kaifeng Street","zh":"開封街二段42巷"}},"pickupLabel":{"en":"No. 8, Lane 42, Section 2, Kaifeng Street","zh":"開封街二段42巷8號"},"timeLimitS":180}],"active":null,"history":[],"recentPick":[],"recentNames":[],"recentDrop":[],"stats":{"offered":3,"accepted":0,"delivered":0,"late":0,"failed":0,"earned":0,"crashes":0}}}}"
+
+ ❯ tests/sim/save.test.ts:133:52
+    131|     const c = await Sim.create({ seed: 3, world: W, startTime: 8, weat…
+    132|     loadSim(c, canonicalJSON(s1));
+    133|     expect(json(serializeSim(c, { savedAt: AT }))).toBe(json(s1));
+       |                                                    ^
+    134|
+    135|     // and into the running game after playing on (quit to title → 繼續)…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+
+ Test Files  2 failed | 7 passed (9)
+      Tests  4 failed | 74 passed (78)
+   Start at  10:01:10
+   Duration  498.21s (tests 100%)
+
+exit 1
