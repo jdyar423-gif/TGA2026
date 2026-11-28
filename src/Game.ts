@@ -46,6 +46,11 @@ export class Game {
   loadGame(): boolean { return false; }
   hasSave(): boolean { return false; }
 
+  // Activity hooks (GameUIHooks): BURP app "accept", and side-activity entry points.
+  acceptDelivery(id: number): void { this.sim.delivery.accept(id); }
+  /** 'delivery': go online and take the nearest BURP order (race / claw: their systems plug in here). */
+  startActivity(kind: 'race' | 'claw' | 'delivery'): void { if (kind === 'delivery') this.sim.delivery.start(); }
+
   async start(): Promise<void> {
     this.onProgress('loading.world', 0.05);
     this.world = await loadWorld(async (p) => { const r = await fetch(`./${p}`); if (!r.ok) throw new Error(`fetch ${p} ${r.status}`); return r.text(); },
