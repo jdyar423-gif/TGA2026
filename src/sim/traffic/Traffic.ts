@@ -7,6 +7,7 @@ import { LanePaths, PathGeom } from './LanePaths';
 import { GREEN, YELLOW } from './Signals';
 import { RAPIER, IG_TRAFFIC, groups, G_TRAFFIC, G_STATIC, G_VEHICLE, G_CHAR } from '../physics/Physics';
 import { DT, clamp, quatFromHeading } from '../../core/math';
+import type { Ped } from '../peds/PedSystem';
 
 export type AgentKind = 'car' | 'taxi' | 'scooter' | 'bus' | 'police' | 'policeScooter' | 'garbageTruck';
 
@@ -60,6 +61,7 @@ export class TrafficSystem implements SimSystem {
   private junction = new Map<number, Agent[]>();    // node -> agents on connections there
   private twoBoxes = new Map<string, WaitBox>();    // `${seg}:${node}`
   private grid = new Map<number, Agent[]>();        // 6 m spatial hash for proximity sensing
+  private pedGrid = new Map<number, Ped[]>();       // 8 m buckets of pedestrians (rebuilt every step)
   private boxCount = new Map<number, number>();     // lane -> scooters assigned to its box
   cap = 230;
   spawnRadius = 330;
@@ -227,7 +229,9 @@ export class TrafficSystem implements SimSystem {
     for (const l of this.laneOcc) l.length = 0;
     this.junction.clear();
     for (const a of this.agents) {
-      if (a.two || a.state === 'hit' || a.scripted) continue; // scripted agents (police) are seen via the proximity grid only
+      // scripted agents (police) are seen via the proximity grid only; the garbage truck follows lanes, so followers
+      // also see it as their IDM leader (it keeps elem/s/onConn current)
+      if (a.two || a.state === 'hit' || (a.scripted && a.kind !== 'garbageTruck')) continue;
       if (a.onConn) {
         const c = this.conn(a.elem);
         this.laneOcc[c.to].push(a);
@@ -244,6 +248,9 @@ export class TrafficSystem implements SimSystem {
     }
     this.grid.clear();
     for (const a of this.agents) { if (a.dead) continue; const k = gkey(a.x, a.z); const l = this.grid.get(k); if (l) l.push(a); else this.grid.set(k, [a]); }
+    // pedestrians in 8 m buckets (each agent only looks at the few around it)
+    this.pedGrid.clear();
+    for (const p of sim.peds.peds) { const k = pkey(Math.floor(p.x / 8), Math.floor(p.z / 8)); const l = this.pedGrid.get(k); if (l) l.push(p); else this.pedGrid.set(k, [p]); }
     const pv = sim.player.mode === 'vehicle' ? sim.player.vehicle : null;
     for (const a of this.agents) {
       a.px = a.x; a.pz = a.z; a.ph = a.h;
@@ -377,11 +384,13 @@ export class TrafficSystem implements SimSystem {
       }
     }
     // pedestrians stepping into the lane
-    for (const p of sim.peds.peds) {
-      const dx = p.x - a.x, dz = p.z - a.z;
-      if (Math.abs(dx) > 14 || Math.abs(dz) > 14) continue;
-      const ahead = dx * fx + dz * fz, side = Math.abs(dx * fz - dz * fx);
-      if (ahead > 0 && ahead < 10 && side < sp.halfW + 0.4) consider(ahead - sp.len / 2 - 0.8, 0);
+    for (let gx = Math.floor((a.x - 10) / 8); gx <= Math.floor((a.x + 10) / 8); gx++) for (let gz = Math.floor((a.z - 10) / 8); gz <= Math.floor((a.z + 10) / 8); gz++) {
+      const l = this.pedGrid.get(pkey(gx, gz)); if (!l) continue;
+      for (const p of l) {
+        const dx = p.x - a.x, dz = p.z - a.z;
+        const ahead = dx * fx + dz * fz, side = Math.abs(dx * fz - dz * fx);
+        if (ahead > 0 && ahead < 10 && side < sp.halfW + 0.4) consider(ahead - sp.len / 2 - 0.8, 0);
+      }
     }
     // IDM
     const v = a.v, v0 = a.v0 * (sim.clock.weather.rain > 0.5 ? 0.85 : 1);
@@ -548,6 +557,7 @@ export class TrafficSystem implements SimSystem {
   // ------------------------------------------------------------------ impacts (player rams an agent)
   onImpact(a: Agent, fx: number, fz: number, force: number): void {
     if (a.state === 'hit' || !a.body) return;
+    if (a.scripted && a.kind === 'garbageTruck') return; // 9 t of truck on its round: it does not get shoved around
     a.state = 'hit'; a.hitT = 6; a.v = 0;
     const b = a.body;
     b.setBodyType(RAPIER.RigidBodyType.Dynamic, true);
@@ -575,3 +585,4 @@ export class TrafficSystem implements SimSystem {
 
 const tmp2 = { x: 0, z: 0, h: 0 };
 function gkey(x: number, z: number): number { return (Math.floor(x / 6) + 2000) * 5000 + (Math.floor(z / 6) + 2000); }
+function pkey(gx: number, gz: number): number { return (gx + 4096) * 8192 + (gz + 4096); }

@@ -12,6 +12,7 @@ import type { SimEvent } from './events';
 import { Rng } from '../core/rng';
 import { SignalSystem } from './traffic/Signals';
 import { PedSystem } from './peds/PedSystem';
+import { GarbageSystem } from './peds/Garbage';
 import { TrafficSystem } from './traffic/Traffic';
 import { WantedSystem } from './wanted/Wanted';
 import { OffenseSystem } from './player/Offenses';
@@ -37,6 +38,7 @@ export class Sim {
   readonly systems: SimSystem[] = [];
   signals!: SignalSystem;
   peds!: PedSystem;
+  garbage!: GarbageSystem;
   traffic!: TrafficSystem;
   wanted!: WantedSystem;
   offenses!: OffenseSystem;
@@ -68,7 +70,8 @@ export class Sim {
     this.traffic = new TrafficSystem(this);
     this.wanted = new WantedSystem(this);
     this.offenses = new OffenseSystem();
-    this.systems.push(this.signals, this.traffic, this.peds, this.offenses, this.wanted);
+    this.garbage = new GarbageSystem(this);
+    this.systems.push(this.signals, this.traffic, this.peds, this.garbage, this.offenses, this.wanted);
   }
 
   newId(): number { return this.nextId++; }

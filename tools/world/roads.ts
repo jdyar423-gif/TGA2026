@@ -2,7 +2,7 @@
 // scooter wait boxes (機車停等區 / 兩段式左轉待轉區) and the pedestrian graph.
 import type { OsmData, OsmWay } from './sources';
 import type { P2 } from '../../src/core/geom';
-import { offsetPolyline, polylineLength, samplePolyline, distPointPolyline, trimPolyline } from '../../src/core/geom';
+import { offsetPolyline, polylineLength, samplePolyline, distPointPolyline, trimPolyline, segmentsIntersect } from '../../src/core/geom';
 import type { RoadNetwork, RoadSegment, RoadClass, Lane, LaneConnection, SignalSpec, WaitBox, PedNode, PedEdge, RoadNode } from '../../src/sim/world/types';
 import { wrapAngle } from '../../src/core/math';
 
@@ -483,7 +483,65 @@ function buildPedGraph(
   }
   // connect dangling components to the nearest node of the largest component (≤ 25 m)
   linkComponents(pedNodes, pedEdges, addEdge);
-  return { pedNodes, pedEdges };
+  // footways that cut across a carriageway (OSM footway=crossing ways, component links) are crossings, with the
+  // junction's walk signal when they sit at a signalised junction (people wait for the green man there too)
+  classifyCrossings(pedNodes, pedEdges, segments, nodes, axisOf);
+  // islands nobody can walk to or from (cut-off courtyards, footway stubs) are dropped
+  return pruneIslands(pedNodes, pedEdges);
+}
+
+function classifyCrossings(pedNodes: PedNode[], pedEdges: PedEdge[], segments: RoadSegment[], nodes: RoadNode[], axisOf: Map<string, number>): void {
+  const car = segments.filter((s) => !s.pedOnly && s.cls !== 'service' && s.cls !== 'alley');
+  const C = 20;
+  const grid = new Map<string, [number, number][]>();
+  car.forEach((s, si) => {
+    for (let k = 0; k < s.pts.length - 1; k++) {
+      const a = s.pts[k], b = s.pts[k + 1];
+      for (let gx = Math.floor(Math.min(a[0], b[0]) / C); gx <= Math.floor(Math.max(a[0], b[0]) / C); gx++) for (let gz = Math.floor(Math.min(a[1], b[1]) / C); gz <= Math.floor(Math.max(a[1], b[1]) / C); gz++) {
+        const key = `${gx},${gz}`; (grid.get(key) ?? grid.set(key, []).get(key)!).push([si, k]);
+      }
+    }
+  });
+  for (const e of pedEdges) {
+    if (e.kind === 'crossing') continue;
+    const A = pedNodes[e.a], B = pedNodes[e.b];
+    const pa: P2 = [A.x, A.z], pb: P2 = [B.x, B.z];
+    let hit: { s: RoadSegment; x: number; z: number } | null = null;
+    for (let gx = Math.floor(Math.min(A.x, B.x) / C); gx <= Math.floor(Math.max(A.x, B.x) / C) && !hit; gx++) for (let gz = Math.floor(Math.min(A.z, B.z) / C); gz <= Math.floor(Math.max(A.z, B.z) / C) && !hit; gz++) {
+      for (const [si, k] of grid.get(`${gx},${gz}`) ?? []) {
+        const s = car[si];
+        if (!segmentsIntersect(pa, pb, s.pts[k], s.pts[k + 1])) continue;
+        hit = { s, x: (A.x + B.x) / 2, z: (A.z + B.z) / 2 };
+        break;
+      }
+    }
+    if (!hit) continue;
+    e.kind = 'crossing';
+    let best: RoadNode | null = null, bd = Infinity;
+    for (const nid of [hit.s.a, hit.s.b]) {
+      const n = nodes[nid]; const d = Math.hypot(n.x - hit.x, n.z - hit.z);
+      if (n.junction && d < n.r + 14 && d < bd) { bd = d; best = n; }
+    }
+    if (best && best.signal >= 0) {
+      const g = axisOf.get(`${hit.s.id}:${best.id}`);
+      if (g !== undefined) { e.signal = best.signal; e.group = (g + 1) % 2; }
+    }
+  }
+}
+
+function pruneIslands(pedNodes: PedNode[], pedEdges: PedEdge[]): { pedNodes: PedNode[]; pedEdges: PedEdge[] } {
+  const parent = pedNodes.map((_, i) => i);
+  const find = (i: number): number => { while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; } return i; };
+  for (const e of pedEdges) { const a = find(e.a), b = find(e.b); if (a !== b) parent[a] = b; }
+  const size = new Map<number, number>();
+  for (let i = 0; i < pedNodes.length; i++) { const r = find(i); size.set(r, (size.get(r) ?? 0) + 1); }
+  let main = -1, best = -1; for (const [r, n] of size) if (n > best) { best = n; main = r; }
+  const remap = new Int32Array(pedNodes.length).fill(-1);
+  const nodesOut: PedNode[] = [];
+  for (let i = 0; i < pedNodes.length; i++) if (find(i) === main) { remap[i] = nodesOut.length; nodesOut.push({ id: nodesOut.length, x: pedNodes[i].x, z: pedNodes[i].z }); }
+  const edgesOut: PedEdge[] = [];
+  for (const e of pedEdges) if (remap[e.a] >= 0 && remap[e.b] >= 0) edgesOut.push({ ...e, a: remap[e.a], b: remap[e.b] });
+  return { pedNodes: nodesOut, pedEdges: edgesOut };
 }
 
 function resampleLine(pts: P2[], step: number): P2[] {

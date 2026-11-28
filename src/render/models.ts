@@ -1,6 +1,7 @@
 // Procedural low-poly models built from boxes/cylinders with vertex colours.
 // Attributes: color (vertex colour, multiplied by instance colour for body tint), emis (0..1 lamp mask),
-// limb (people: 0 body, 1 left leg, 2 right leg, 3 left arm, 4 right arm) for GPU walk animation.
+// limb (people: 0 body, 1 left leg, 2 right leg, 3 left arm, 4 right arm, 5 backpack, 6 shoulder bag, 7 phone,
+// 8 garbage bag, 9 hair) for GPU walk animation and per-instance accessories / tints.
 import * as THREE from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -161,7 +162,7 @@ export function personGeometry(): THREE.BufferGeometry {
     finish(hips, { color: 0x0f0f0f, limb: 0 }),                                       // hips (pants colour)
     cyl(0.05, 0.1, 0, 1.49, 0, 'y', { color: SKIN, limb: 0 }, 6),                    // neck
     sphere(0.108, 0, 1.62, 0.01, { color: SKIN, limb: 0 }, 1.12),                   // head
-    sphere(0.116, 0, 1.636, -0.008, { color: HAIR, limb: 0 }, 1.05, Math.PI * 0.55), // hair cap
+    sphere(0.116, 0, 1.636, -0.008, { color: HAIR, limb: 9 }, 1.05, Math.PI * 0.55), // hair cap (tinted per instance: grey for elders)
     capsule(0.062, 0.66, -0.092, 0.45, 0, { color: 0x0f0f0f, limb: 1 }),             // legs (pants colour)
     capsule(0.062, 0.66, 0.092, 0.45, 0, { color: 0x0f0f0f, limb: 2 }),
     box(0.1, 0.075, 0.24, -0.092, 0.038, 0.035, { color: SHOE, limb: 1 }), box(0.1, 0.075, 0.24, 0.092, 0.038, 0.035, { color: SHOE, limb: 2 }),
@@ -173,6 +174,8 @@ export function personGeometry(): THREE.BufferGeometry {
     rbox(0.08, 0.26, 0.3, 0.27, 0.92, 0.02, { color: 0x6a4a32, limb: 6 }, 0.03),        // shoulder bag + strap
     box(0.03, 0.62, 0.03, 0.05, 1.2, 0.08, { color: 0x3a2a1e, limb: 6, rotZ: -0.75 }),
     box(0.075, 0.14, 0.012, 0.245, 0.86, 0.05, { color: 0x111418, limb: 7 }),          // phone in the right hand
+    rbox(0.25, 0.32, 0.23, -0.292, 0.6, 0.03, { color: 0xf2c4d2, limb: 8 }, 0.09),       // garbage bag (專用垃圾袋) in the left hand
+    box(0.07, 0.07, 0.05, -0.265, 0.79, 0.02, { color: 0xe8a8bc, limb: 8, rotZ: 0.6 }),   // its knotted handles
   ]);
 }
 

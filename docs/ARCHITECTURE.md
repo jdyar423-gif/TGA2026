@@ -170,6 +170,10 @@ class Sim { world; query; phys; clock; rng; player; vehicles: Map<number, Vehicl
   signals; peds; traffic; wanted; offenses; events: SimEvent[]; tick; emit(e); newId(); spawnVehicle(); tryHijack(); hurt(f) }
 ```
 
+- 系統順序：`signals → traffic → peds → garbage → offenses → wanted`。
+- `src/sim/peds/`：`PedSystem`（行人圖代理人、區域×時段密度、`PedRouter` A* 選路、活動點 `sites.ts`：排隊／參拜／便利商店門口／晨運／捷運出口，任務 `PedTask` 讓行人離圖走到站位再回圖或「進屋」消失）；
+  `GarbageSystem`（`Garbage.ts`：每世界規劃一次的萬華住宅區垃圾車路線，腳本化 `garbageTruck` 交通代理人，停靠時發 `garbageTruck` arrive/leave 事件〔`stop`、`truckId`、`final`〕，居民 `carrying = 1` 聚集、丟袋、回家）。
+  AudioBridge 每幀以 `garbageTruckAudio(sim.garbage)` 把垃圾車放進音源並同步曲目。
 - `src/sim/wanted/`：`WantedSystem`（目擊、CCTV、熱度、派遣、`PoliceRouter` 道路圖追捕、逮捕）。
 - `src/sim/player/Offenses.ts`：撞人、推人、騎樓、闖紅燈、逆向 → `wanted.commit(kind, x, z)`。
 - `src/sim/social/`（M1-PHN-004..006）：`SocialSystem` — `forum: ForumPost[]`、`threads`；讀同 tick 的 `pedFilm`／`crime`／`report`／`missionComplete` 事件產生貼文（引用街名、時間、天氣），推噓隨時間演進；`postMessage(thread, fromKey, key, vars)` 給任務用。
