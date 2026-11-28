@@ -214,6 +214,7 @@
   "burp.route": "{from} → {to}",
   "burp.history": "收入紀錄",
   "menu.continue": "繼續遊戲",
+  "menu.load": "讀取存檔",
   "menu.newGame": "新遊戲",
   "menu.settings": "設定",
   "menu.credits": "製作名單",
@@ -820,5 +821,6 @@
   "switch.yun.2": "小芸出動！",
   "toast.drink": "在{name}買了冷飲，體力回滿（NT$25）",
   "toast.hurt": "受傷了！再撞一次就要送醫，騎慢一點。",
+  "toast.loaded": "已讀取存檔",
   "toast.edge": "前面就是地圖邊界了，掉頭吧。"
 }

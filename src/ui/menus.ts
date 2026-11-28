@@ -207,6 +207,8 @@ export class Menus {
           this.station('menu.resume', 'resume', () => this.host.go('hud')),
           this.station('menu.settings', 'settings', () => this.host.go('settings')),
           this.station('menu.save', 'save', () => { this.host.toast(a.save() ? 'toast.saved' : 'toast.saveUnavailable'); }),
+          // 讀檔: back to the last save (UI-010 / art M1: the pause menu had no way to load)
+          a.hasSave() ? this.station('menu.load', 'load', () => { a.continueGame(); this.host.toast('toast.loaded'); this.host.go('hud'); }) : null,
           this.station('menu.credits', 'credits', () => this.host.go('credits')),
           this.station('menu.quitTitle', 'quitTitle', () => { a.quitToTitle(); this.host.go('title'); }))),
       this.creditsReceipt(true),

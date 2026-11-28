@@ -4,7 +4,8 @@ window.__pilot2 = function (ticks, maxKmh, opts) {
     const v = __ui.view(); const tel = __game.telemetry(); const p = tel.player;
     const m = __game.missions.state(); if (opts.stopKey && (!m || m.key !== opts.stopKey)) { out.push(['stopKey', m && m.key]); break; }
     const r = (v.route || []); let best = null;
-    for (let i = 0; i < r.length; i++) { const d = Math.hypot(r[i][0]-p.x, r[i][1]-p.z); if (d > (opts.look||8)) { best = r[i]; break; } }
+    let i0=0, dm=1e9; for (let i=0;i<r.length;i++){ const d=Math.hypot(r[i][0]-p.x, r[i][1]-p.z); if(d<dm){dm=d;i0=i;} }
+    for (let i = i0; i < r.length; i++) { const d = Math.hypot(r[i][0]-p.x, r[i][1]-p.z); if (d > (opts.look||8)) { best = r[i]; break; } }
     if (!best && r.length) best = r[r.length-1];
     if (opts.target) best = opts.target;
     let steer = 0, thr = 0, brk = 0;

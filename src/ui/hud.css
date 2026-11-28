@@ -107,7 +107,8 @@
 .tr-ui .hud .obj .foot .code { font-weight: 700; }
 .tr-ui .hud .obj:has(.timer.is-off) .r-timer, .tr-ui .hud .obj:has(.total.is-off) .r-total { display: none; }
 /* while riding fast the slip keeps only the items, timer and total */
-.tr-ui .hud .obj.compact .head, .tr-ui .hud .obj.compact .r-head, .tr-ui .hud .obj.compact .meta, .tr-ui .hud .obj.compact .r-meta,
+/* compact while riding: the brand header stays so it is visibly the same receipt (art M1) */
+.tr-ui .hud .obj.compact .meta, .tr-ui .hud .obj.compact .r-meta,
 .tr-ui .hud .obj.compact .barcode, .tr-ui .hud .obj.compact .foot, .tr-ui .hud .obj.compact .item .en { display: none; }
 
 /* ---------- (b) speed + vehicle: MRT station-number badge ---------- */

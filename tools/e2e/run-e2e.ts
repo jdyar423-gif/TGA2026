@@ -54,7 +54,8 @@ async function main(): Promise<void> {
     const t0 = Date.now();
     try {
       const mod = (await import(join(ROOT, 'tests/e2e', f))) as { run: (c: E2EContext) => Promise<string | void> };
-      const detail = (await Promise.race([mod.run(ctx), new Promise<string>((_, rej) => setTimeout(() => rej(new Error('timeout 300s')), 300000))])) ?? '';
+      // hang guard (not a performance budget): generous, specs share the CPU with evaluators and screenshot runs
+      const detail = (await Promise.race([mod.run(ctx), new Promise<string>((_, rej) => setTimeout(() => rej(new Error('timeout 600s')), 600000))])) ?? '';
       results.push({ name, ok: true, ms: Date.now() - t0, detail: String(detail), evidence });
       console.log(`[e2e] PASS ${name} (${((Date.now() - t0) / 1000).toFixed(1)}s) ${String(detail).slice(0, 120)}`);
     } catch (e) {

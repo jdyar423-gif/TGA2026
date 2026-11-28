@@ -214,6 +214,7 @@
   "burp.route": "{from} → {to}",
   "burp.history": "Earnings",
   "menu.continue": "Continue",
+  "menu.load": "Load",
   "menu.newGame": "New game",
   "menu.settings": "Settings",
   "menu.credits": "Credits",
@@ -820,5 +821,6 @@
   "switch.yun.2": "Yun, on the move!",
   "toast.drink": "Bought a cold drink at {name} — stamina full (NT$25)",
   "toast.hurt": "You're hurt! One more crash and it's the clinic — take it easy.",
+  "toast.loaded": "Save loaded",
   "toast.edge": "That's the edge of the map — turn around."
 }

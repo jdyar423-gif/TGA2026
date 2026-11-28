@@ -2511,8 +2511,8 @@
    "npm run features:summary 依里程碑與狀態統計"
   ],
   "verify": "sim:features_contract",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "npm run features:summary: per-milestone passing/failing/blocked counts (features 232; M0 22/28, M1 129/188 …) and failing ids by area for the current milestone — reports/evidence/features-summary-20261128-1440.log"
  },
  {
   "id": "M1-PRF-001",

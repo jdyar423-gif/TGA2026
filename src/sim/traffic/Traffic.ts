@@ -75,7 +75,7 @@ export class TrafficSystem implements SimSystem {
   base = 230;
   /** hard limit on simultaneous agents, whatever the density or settings scale */
   cap = 260;
-  spawnRadius = 330;
+  spawnRadius = 240;   // the same head-count closer to the player: a rush hour you can see (art M1: empty 08:00 street)
   densityScale = 1;
   private spawnAcc = 0;
   stats = { spawned: 0, despawned: 0, overlaps: 0, redRuns: 0 };
@@ -174,10 +174,10 @@ export class TrafficSystem implements SimSystem {
     return this.sim.rng.weighted<AgentKind>(['scooter', 'car', 'taxi', 'bus'], [rush ? 66 : 54, rush ? 24 : 33, rush ? 4 : 5.5, 2.2]);
   }
 
-  private trySpawn(px: number, pz: number, ph: number, minD = 70): void {
+  private trySpawn(px: number, pz: number, ph: number, minD = 70, pool?: Lane[]): void {
     const rng = this.sim.rng;
     for (let tries = 0; tries < 6; tries++) {
-      const lane = this.net.lanes[rng.int(0, this.net.lanes.length - 1)];
+      const lane = pool ? pool[rng.int(0, pool.length - 1)] : this.net.lanes[rng.int(0, this.net.lanes.length - 1)];
       const seg = this.net.segments[lane.seg];
       if (seg.cls === 'service' || seg.cls === 'pedestrian') continue;
       const geom = this.paths.lane[lane.id];
@@ -185,7 +185,8 @@ export class TrafficSystem implements SimSystem {
       const s = rng.range(2, geom.len - 4);
       // never spawn in the approach to a stop line / scooter box (no room to stop) or inside a junction box
       const lines = [this.stopS[lane.id], this.boxS[lane.id], this.yieldS[lane.id]].filter((v) => v >= 0);
-      if (lines.some((ln) => s > ln - 35 && s < ln + 6)) continue;
+      // (prewarm fills queues too: a car waiting at a light is where it would be — spawnOnLane starts it slow there)
+      if (lines.some((ln) => s > ln - (pool ? 3 : 35) && s < ln + 6)) continue;
       if (s < this.net.nodes[lane.from].r + 3) continue;
       geom.sample(s, tmp);
       const d = Math.hypot(tmp.x - px, tmp.z - pz);
@@ -228,7 +229,9 @@ export class TrafficSystem implements SimSystem {
     // fill around the player (playtest M1 m-12: 157 cars in 西門町, 17 after a jump; the 08:00 rush bookmark was empty)
     for (const a of this.agents) if (!a.scripted && Math.hypot(a.x - pp.x, a.z - pp.z) > this.spawnRadius + 60) this.despawn(a);
     { let w = 0; for (let i = 0; i < this.agents.length; i++) if (!this.agents[i].dead) this.agents[w++] = this.agents[i]; this.agents.length = w; }
-    for (let k = 0; k < target * 4 && this.agents.length < target; k++) this.trySpawn(pp.x, pp.z, 99, 12);
+    // sample the lanes around the player (not the whole map) so the neighbourhood actually fills
+    const pool = [...new Set(this.sim.query.lanesNear(pp.x, pp.z, this.spawnRadius).map((c) => c.lane))];
+    if (pool.length) for (let k = 0; k < target * 4 && this.agents.length < target; k++) this.trySpawn(pp.x, pp.z, 99, 12, pool);
   }
 
   /** Stop-line positions (s along lane) for tests/UI: cars, scooter box front. -1 = none. */
