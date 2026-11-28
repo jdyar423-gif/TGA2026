@@ -1,5 +1,5 @@
 const { chromium } = require('/home/user/node_modules/playwright');
-const SHOT = '/home/user/reports/playtest/M1-20261128-1318';
+const SHOT = process.env.SHOT || '/home/user/reports/playtest/M1-20261128-1426';
 async function open(params = '', opts = {}) {
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });

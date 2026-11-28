@@ -16,6 +16,18 @@ export class MissionBot {
   /** where evade() decided to hide (null = not evading) */
   private evadeGoal: [number, number] | null = null;
   private blockT = 0;
+  private backT = 0;
+  private backSteer = 0;
+  private wedgeT = 0;
+
+  /** Reverse ~1.2 s, turning the nose away from the nearest unit (or just straight back when wedged). */
+  private backOff(cops: { x: number; z: number }[]): void {
+    const v = this.sim.player.vehicle; if (!v) return;
+    const q = v.position(), h = v.heading(), fx = Math.sin(h), fz = Math.cos(h);
+    let side = 0, best = Infinity;
+    for (const c of cops) { const dx = c.x - q.x, dz = c.z - q.z, d = Math.hypot(dx, dz); if (d < best && d < 15) { best = d; side = dx * fz - dz * fx; } }
+    this.backT = 1.2; this.backSteer = side === 0 ? 0 : side > 0 ? 1 : -1;
+  }
   readonly log: string[] = [];
 
   constructor(private sim: Sim) { this.ap = new Autopilot(sim); }
@@ -82,6 +94,8 @@ export class MissionBot {
    *  until the heat fades; only run again if a unit comes close. Needs the player on a vehicle. */
   evade(): InputFrame {
     const sim = this.sim, p = sim.player;
+    // backing off (a unit parked across our path, or wedged after a crash): reverse, steering away, then re-plan
+    if (this.backT > 0) { this.backT -= 1 / 60; return { ...neutralInput(), brake: 1, steer: this.backSteer }; }
     {
       const pos = p.pos;
       const cops = sim.wanted.police.filter((a) => !a.dead);
@@ -114,7 +128,10 @@ export class MissionBot {
       }
       this.ap.opts.obeySignals = nearest > 90;
       // a unit parked across our path: turn away from it now (pick a new hiding spot on the far side)
-      if (this.ap.limit.startsWith('traffic:police')) { this.blockT += 1 / 60; if (this.blockT > 0.8) { this.blockT = 0; this.evadeT = 0; this.evadeGoal = null; } } else this.blockT = 0;
+      if (this.ap.limit.startsWith('traffic:police')) { this.blockT += 1 / 60; if (this.blockT > 0.8) { this.blockT = 0; this.evadeT = 0; this.evadeGoal = null; this.backOff(cops); } } else this.blockT = 0;
+      const sp = p.vehicle ? Math.abs(p.vehicle.speed) : 0;
+      this.wedgeT = sp < 0.4 && this.ap.limit !== 'signal' && !this.ap.limit.startsWith('traffic:') ? this.wedgeT + 1 / 60 : 0;
+      if (this.wedgeT > 1.5) { this.wedgeT = 0; this.evadeT = 0; this.evadeGoal = null; this.backOff(cops); }
       return this.ap.drive();
     }
   }

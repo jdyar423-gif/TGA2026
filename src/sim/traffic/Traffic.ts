@@ -224,6 +224,10 @@ export class TrafficSystem implements SimSystem {
   prewarm(): void {
     const pp = this.sim.player.pos;
     const target = this.target();
+    // after a teleport / bookmark the head-count is still spent on the old neighbourhood: retire those first, then
+    // fill around the player (playtest M1 m-12: 157 cars in 西門町, 17 after a jump; the 08:00 rush bookmark was empty)
+    for (const a of this.agents) if (!a.scripted && Math.hypot(a.x - pp.x, a.z - pp.z) > this.spawnRadius + 60) this.despawn(a);
+    { let w = 0; for (let i = 0; i < this.agents.length; i++) if (!this.agents[i].dead) this.agents[w++] = this.agents[i]; this.agents.length = w; }
     for (let k = 0; k < target * 4 && this.agents.length < target; k++) this.trySpawn(pp.x, pp.z, 99, 12);
   }
 

@@ -320,7 +320,9 @@ export class WantedSystem implements SimSystem {
       const ux = (tgt[0] - a.x) / (dist || 1), uz = (tgt[1] - a.z) / (dist || 1);
       const away = pv ? Math.max(0, pv.preVx * ux + pv.preVz * uz) : 0;
       const stopV = Math.sqrt(2 * 6 * Math.max(0, dist - 4.5)) + away;
-      const vt = Math.min(follow, stopV, vmax * close * cornerSlow * (Math.abs(dh) > 1.2 ? 0.4 : 1));
+      // inside a 徒步區 / night-market crowd the police crawl too: ducking into one is a real escape route
+      const crowdCap = sim.query.inZone(a.x, a.z, 'pedestrian') || sim.query.inZone(a.x, a.z, 'nightmarket') ? (scooter ? 5.5 : 3.5) : Infinity;
+      const vt = Math.min(follow, stopV, crowdCap, vmax * close * cornerSlow * (Math.abs(dh) > 1.2 ? 0.4 : 1));
       a.v += clamp(vt - a.v, -8 * DT, 4.5 * DT);
       const nx = a.x + Math.sin(a.h) * a.v * DT, nz = a.z + Math.cos(a.h) * a.v * DT;
       if (!sim.query.buildingAt(nx, nz)) { a.x = nx; a.z = nz; }

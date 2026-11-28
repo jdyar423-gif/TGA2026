@@ -209,13 +209,18 @@ export function createFacadeMaterial(lightmap: THREE.Texture): { material: THREE
       // generic shops (no trade from the sign) get one of six trades per bay; consecutive bays always differ
       // (step 5 mod 6), so a row of small shops never shows the same card twice in a row
       const gv = floor(mod(shopBay.mul(5.0).add(floor(fract(seedI.mul(0.618)).mul(6.0))).add(0.5), 6.0));
-      const isG = (k: number) => isB(0).mul(step(abs(gv.sub(k)), 0.5));
+      // one shop per bay: the building's trade (from its sign) keeps about half the bays and its neighbours are other
+      // trades (art M1: one interior card ran six bays); the 全日便利, clinic, lobby and claw arcade stay whole
+      const whole = isB(5).add(isB(9)).add(isB(10)).add(isB(11)).min(1);
+      const bizC = biz.mul(step(fract(sh.mul(7.31)), 0.45).max(whole));
+      const isC = (k: number) => step(abs(bizC.sub(k)), 0.5);
+      const isG = (k: number) => isC(0).mul(step(abs(gv.sub(k)), 0.5));
       const interior0 = cardShelves.mul(isG(0)).add(cardClothes.mul(isG(1))).add(cardShoes.mul(isG(2))).add(cardDrinks.mul(isG(3)))
         .add(cardEat.mul(isG(4))).add(cardFabric.mul(isG(5)))
-        .add(cardShoes.mul(isB(1))).add(cardClothes.mul(isB(2))).add(cardDrinks.mul(isB(3)))
-        .add(cardFried.mul(isB(4))).add(cardConv.mul(isB(5))).add(cardFabric.mul(isB(6))).add(cardEat.mul(isB(7)))
-        .add(cardHard.mul(isB(8))).add(cardClinic.mul(isB(9))).add(cardLobby.mul(isB(10))).add(cardClaw.mul(isB(11)));
-      const brightBiz = float(1).add(isB(5).mul(0.6)).add(isB(9).mul(0.3)).add(isB(11).mul(0.4)).sub(isB(8).mul(0.45)).sub(isB(10).mul(0.3));
+        .add(cardShoes.mul(isC(1))).add(cardClothes.mul(isC(2))).add(cardDrinks.mul(isC(3)))
+        .add(cardFried.mul(isC(4))).add(cardConv.mul(isC(5))).add(cardFabric.mul(isC(6))).add(cardEat.mul(isC(7)))
+        .add(cardHard.mul(isC(8))).add(cardClinic.mul(isC(9))).add(cardLobby.mul(isC(10))).add(cardClaw.mul(isC(11)));
+      const brightBiz = float(1).add(isC(5).mul(0.6)).add(isC(9).mul(0.3)).add(isC(11).mul(0.4)).sub(isC(8).mul(0.45)).sub(isC(10).mul(0.3));
       // aluminium door frames / glass mullions break the opening into panes (typical 鋁門窗)
       const mull = step(0.965, fract(su.mul(3.0))).add(step(abs(V.sub(2.55)), 0.04)).min(1).mul(float(1).sub(prodAA.mul(0.6)));
       // fake interior depth: dark floor band, ceiling shadow, corner shading near pilasters; back walls darker than goods

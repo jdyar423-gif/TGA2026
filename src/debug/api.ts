@@ -22,7 +22,13 @@ export function installDebugApi(game: Game, version: string): Record<string, unk
     setWeather: (k: WeatherKind, i?: number) => { game.sim.clock.setWeather(k, i ?? 1); game.sim.clock.weatherLocked = true; },
     pause: (p: boolean) => { game.paused = p; },
     step: (n: number) => game.stepTicks(Math.max(0, Math.floor(n))),
-    teleport: (x: number, z: number, opts?: { heading?: number }) => { game.sim.player.teleport(x, 1, z, opts?.heading); if (game.gfx) { game.gfx.rig.mode = 'follow'; game.gfx.rig.snapBehind(opts?.heading ?? game.sim.player.heading); } },
+    teleport: (x: number, z: number, opts?: { heading?: number }) => {
+      const from = game.sim.player.pos, far = Math.hypot(x - from.x, z - from.z) > 150;
+      game.sim.player.teleport(x, 1, z, opts?.heading);
+      if (game.gfx) { game.gfx.rig.mode = 'follow'; game.gfx.rig.snapBehind(opts?.heading ?? game.sim.player.heading); }
+      // a long jump brings the street life along (traffic and pedestrians around the new spot), like a bookmark does
+      if (far) { game.sim.traffic.prewarm(); game.sim.peds.prewarm(); }
+    },
     teleportTo: (id: string) => {
       const p = game.world.manifest.places.find((q) => q.id === id); if (!p) return false;
       api.teleport(p.x, p.z, { heading: p.heading }); return true;
