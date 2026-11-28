@@ -379,8 +379,8 @@
    "平地乾地全油門 0→50 km/h 時間落在 2.8–4.5 s"
   ],
   "verify": "sim:vehicle_envelope",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/vehicles.test.ts vehicle_envelope scooter ✓; reports/evidence/veh-traffic-wanted-20261128-1012.log: [vehicle_envelope] scooter t50=3.30 s"
  },
  {
   "id": "M1-VEH-002",
@@ -391,8 +391,8 @@
    "50 km/h 全煞車停止距離 8–15 m"
   ],
   "verify": "sim:vehicle_envelope",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/vehicles.test.ts vehicle_envelope scooter ✓; reports/evidence/veh-traffic-wanted-20261128-1012.log: [vehicle_envelope] scooter brake=12.3 m"
  },
  {
   "id": "M1-VEH-003",
@@ -403,8 +403,8 @@
    "10 km/h 全轉向的迴轉半徑 ≤ 3.5 m"
   ],
   "verify": "sim:vehicle_envelope",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/vehicles.test.ts vehicle_envelope scooter ✓; reports/evidence/veh-traffic-wanted-20261128-1012.log: [vehicle_envelope] scooter R=2.50 m"
  },
  {
   "id": "M1-VEH-004",
@@ -416,8 +416,8 @@
    "放開後 0.3 s 內回正"
   ],
   "verify": "sim:vehicle_lean",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/vehicles.test.ts vehicle_lean ✓; reports/evidence/veh-traffic-wanted-20261128-1012.log: [vehicle_lean] t90=0.167 s"
  },
  {
   "id": "M1-VEH-005",
@@ -428,8 +428,8 @@
    "平地全油門 20 s 內極速落在 85–105 km/h"
   ],
   "verify": "sim:vehicle_envelope",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/vehicles.test.ts vehicle_envelope scooter ✓; reports/evidence/veh-traffic-wanted-20261128-1012.log: [vehicle_envelope] scooter top=87.4 km/h"
  },
  {
   "id": "M1-VEH-006",
@@ -440,8 +440,8 @@
    "汽車 0→50 時間與 50→0 距離在範圍內"
   ],
   "verify": "sim:vehicle_envelope",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/vehicles.test.ts vehicle_envelope car ✓; reports/evidence/veh-traffic-wanted-20261128-1012.log: [vehicle_envelope] car t50=3.80 s brake=14.4 m"
  },
  {
   "id": "M1-VEH-007",
@@ -452,8 +452,8 @@
    "10 km/h 全轉向迴轉半徑 ≤ 6.5 m"
   ],
   "verify": "sim:vehicle_envelope",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/vehicles.test.ts vehicle_envelope car ✓; reports/evidence/veh-traffic-wanted-20261128-1012.log: [vehicle_envelope] car R=3.89 m"
  },
  {
   "id": "M1-VEH-008",
@@ -478,8 +478,8 @@
    "撞後速度 < 30 km/h"
   ],
   "verify": "sim:vehicle_tunneling",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/vehicles.test.ts vehicle_tunneling (car + scooter at 150 km/h) ✓; reports/evidence/veh-traffic-wanted-20261128-1012.log: [vehicle_tunneling] maxZ=197.80 finalKmh=-0.0"
  },
  {
   "id": "M1-VEH-010",
@@ -491,8 +491,8 @@
    "濕地極限側向加速度較低"
   ],
   "verify": "sim:vehicle_wet",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/vehicles.test.ts vehicle_wet ✓; reports/evidence/veh-traffic-wanted-20261128-1012.log: [vehicle_wet] scooter dry 12.3 m / wet 17.5 m, car 14.4 / 20.7 m"
  },
  {
   "id": "M1-VEH-011",
@@ -581,8 +581,8 @@
    "載具翻覆 3 s 後自動扶正"
   ],
   "verify": "sim:vehicle_flip",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/vehicles.test.ts vehicle_flip 'vehicles never flip: roll/pitch are locked, a big torque leaves them upright' ✓ — design: roll/pitch locked, so a vehicle is never left overturned (ADR-005); reports/evidence/veh-traffic-wanted-20261128-1012.log"
  },
  {
   "id": "M1-VEH-018",
@@ -693,8 +693,8 @@
    "推擠讓行人跌倒並產生 assault 犯罪事件"
   ],
   "verify": "sim:crimes",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/wanted.test.ts 'gameplay offences are detected (shove…)' ✓: shoved ped state=fall, crime 'shove' (assault); reports/evidence/veh-traffic-wanted-20261128-1012.log: [wnt001b] crimes=shove,arcadeRide,steal"
  },
  {
   "id": "M1-PLY-006",
@@ -742,8 +742,8 @@
    "路口有直行、左轉、右轉銜接"
   ],
   "verify": "sim:lane_graph",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/traffic.test.ts lane_graph 'builds directional lanes with straight/left/right connections' ✓; reports/evidence/veh-traffic-wanted-20261128-1012.log"
  },
  {
   "id": "M1-TRF-002",
@@ -754,8 +754,8 @@
    "最大強連通分量涵蓋 ≥ 90% 車道"
   ],
   "verify": "sim:lane_graph",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/traffic.test.ts lane_graph SCC ✓; reports/evidence/veh-traffic-wanted-20261128-1012.log: [lane_graph] largest SCC (playable lanes) 1684 / 1830 (92%)"
  },
  {
   "id": "M1-TRF-003",
@@ -767,8 +767,8 @@
    "每個週期有黃燈與全紅"
   ],
   "verify": "sim:signals",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/traffic.test.ts signals 'never shows green to both groups; every phase has yellow and all-red' ✓; reports/evidence/veh-traffic-wanted-20261128-1012.log"
  },
  {
   "id": "M1-TRF-004",
@@ -780,8 +780,8 @@
    "中華路連續路口偏移量形成綠波"
   ],
   "verify": "sim:signals",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/traffic.test.ts signals 'cycles 60–150 s' ✓ + 'coordinates a green wave along 中華路' ✓; reports/evidence/veh-traffic-wanted-20261128-1012.log"
  },
  {
   "id": "M1-TRF-005",
@@ -793,8 +793,8 @@
    "平均車速 > 15 km/h（非尖峰）"
   ],
   "verify": "sim:traffic_flow",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/traffic.test.ts traffic_flow ✓; reports/evidence/veh-traffic-wanted-20261128-1012.log: [traffic_flow] agents=129 overlaps=0 avgKmh=28.3"
  },
  {
   "id": "M1-TRF-006",
@@ -806,8 +806,8 @@
    "闖紅燈次數 = 0"
   ],
   "verify": "sim:traffic_red",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/traffic.test.ts traffic_red ✓; reports/evidence/veh-traffic-wanted-20261128-1012.log: [traffic_red] redRuns=0 agents=219 (30 game min, rush hour)"
  },
  {
   "id": "M1-TRF-007",
@@ -819,8 +819,8 @@
    "設有停等區的路口機車停在停等區框內"
   ],
   "verify": "sim:scooter_swarm",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/traffic.test.ts scooter_swarm ✓; reports/evidence/veh-traffic-wanted-20261128-1012.log: [scooter_swarm] inBox=1891 waitingScoot=4315"
  },
  {
   "id": "M1-TRF-008",
@@ -832,8 +832,8 @@
    "機車起步先於汽車"
   ],
   "verify": "sim:scooter_swarm",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/traffic.test.ts scooter_swarm ✓; reports/evidence/veh-traffic-wanted-20261128-1012.log: [scooter_swarm] scooterLaunch=0.38 s carLaunch=1.30 s within3=1.00"
  },
  {
   "id": "M1-TRF-009",
@@ -845,8 +845,8 @@
    "待橫向綠燈後再出發，不直接左轉"
   ],
   "verify": "sim:two_stage_left",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/traffic.test.ts two_stage_left ✓; reports/evidence/veh-traffic-wanted-20261128-1012.log: [two_stage_left] completed=5 directLeft=0 waitedOnRedOnly=true"
  },
  {
   "id": "M1-TRF-010",
@@ -857,8 +857,8 @@
    "08:00 與 18:00 密度最高，03:00 最低（至少低 70%）"
   ],
   "verify": "sim:traffic_density",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/traffic.test.ts traffic_density ✓; reports/evidence/veh-traffic-wanted-20261128-1012.log: [traffic_density] 03:00=30 08:00=168 18:00=168"
  },
  {
   "id": "M1-TRF-011",
@@ -956,8 +956,8 @@
    "玩家闖紅燈或逆向時產生 traffic_violation 事件（被目擊才計熱度）"
   ],
   "verify": "sim:traffic_violation",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/wanted.test.ts 'riding through a red light and riding against a one-way street are offences' ✓ (crime events redLight/wrongWay; heat only if witnessed — WNT-005); reports/evidence/veh-traffic-wanted-20261128-1012.log: [wnt001c] crimes=redLight,wrongWay"
  },
  {
   "id": "M1-PED-001",

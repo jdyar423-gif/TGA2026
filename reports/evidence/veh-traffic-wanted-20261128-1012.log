@@ -1,0 +1,150 @@
+
+ RUN  v5.1.1 /home/user
+
+stdout | tests/sim/traffic.test.ts > lane_graph > largest strongly connected component covers ≥ 90% of lanes inside the playable slice
+[lane_graph] largest SCC (playable lanes) 1684 / 1830 all lanes 2029
+
+ ✓ tests/sim/traffic.test.ts > lane_graph > builds directional lanes with straight/left/right connections at junctions 2ms
+ ✓ tests/sim/traffic.test.ts > lane_graph > largest strongly connected component covers ≥ 90% of lanes inside the playable slice 6ms
+ ✓ tests/sim/traffic.test.ts > signals > never shows green to both groups; every phase has yellow and all-red; cycles 60–150 s 126ms
+stdout | tests/sim/vehicles.test.ts > vehicle_envelope > scooter: 0–50 km/h in 2.8–4.5 s, 50→0 in 8–15 m, R(10 km/h) ≤ 3.5 m, top 85–105 km/h
+[vehicle_envelope] scooter {"t50":"3.30","brake":"12.3","R":"2.50","top":"87.4"}
+
+ ✓ tests/sim/vehicles.test.ts > vehicle_envelope > scooter: 0–50 km/h in 2.8–4.5 s, 50→0 in 8–15 m, R(10 km/h) ≤ 3.5 m, top 85–105 km/h 608ms
+stdout | tests/sim/vehicles.test.ts > vehicle_envelope > car: 0–50 km/h in 3.5–6 s, 50→0 in 10–18 m, R(10 km/h) ≤ 6.5 m
+[vehicle_envelope] car {"t50":"3.80","brake":"14.4","R":"3.89"}
+
+ ✓ tests/sim/vehicles.test.ts > vehicle_envelope > car: 0–50 km/h in 3.5–6 s, 50→0 in 10–18 m, R(10 km/h) ≤ 6.5 m 151ms
+stdout | tests/sim/vehicles.test.ts > vehicle_envelope > taxi drives like a car
+[vehicle_envelope] taxi {"t50":"4.15","brake":"14.9"}
+
+stdout | tests/sim/vehicles.test.ts > vehicle_lean > scooter reaches 90% of target lean within 0.25 s at 40 km/h and recentres within 0.3 s
+[vehicle_lean] {"t90":"0.167","recentre":"0.167"}
+
+stdout | tests/sim/vehicles.test.ts > vehicle_tunneling > a car at 150 km/h hits a building and stays outside it
+[vehicle_tunneling] {"maxZ":"197.80","finalKmh":"-0.0"}
+
+ ✓ tests/sim/vehicles.test.ts > vehicle_envelope > taxi drives like a car 36ms
+ ✓ tests/sim/vehicles.test.ts > vehicle_lean > scooter reaches 90% of target lean within 0.25 s at 40 km/h and recentres within 0.3 s 12ms
+ ✓ tests/sim/vehicles.test.ts > vehicle_tunneling > a car at 150 km/h hits a building and stays outside it 76ms
+stdout | tests/sim/vehicles.test.ts > vehicle_wet > wet braking distance is at least 1.2× dry
+[vehicle_wet] {"scooterDry":"12.3","scooterWet":"17.5","carDry":"14.4","carWet":"20.7"}
+
+ ✓ tests/sim/vehicles.test.ts > vehicle_tunneling > a scooter at 150 km/h does not tunnel either 34ms
+ ✓ tests/sim/vehicles.test.ts > vehicle_wet > wet braking distance is at least 1.2× dry 101ms
+ ✓ tests/sim/vehicles.test.ts > vehicle_flip > vehicles never flip: roll/pitch are locked, a big torque leaves them upright 9ms
+stdout | tests/sim/wanted.test.ts > crimes > M1-WNT-001: every crime kind produces a crime event with a severity
+[wnt001] kinds=hitPed:2,hitVehicle:2,steal:2,shove:1,arcadeRide:1,redLight:1,wrongWay:1,reckless:1
+
+ ✓ tests/sim/wanted.test.ts > crimes > M1-WNT-001: every crime kind produces a crime event with a severity 1118ms
+stdout | tests/sim/wanted.test.ts > crimes > M1-WNT-001: gameplay offences are detected (shove on foot, arcade riding, hijack)
+[wnt001b] crimes=shove,arcadeRide,steal arcadeSpeed=4.4
+
+ ✓ tests/sim/wanted.test.ts > crimes > M1-WNT-001: gameplay offences are detected (shove on foot, arcade riding, hijack) 1241ms
+stdout | tests/sim/traffic.test.ts > traffic_flow > 10 game minutes off-peak: agents follow lanes without overlapping, average > 15 km/h
+[traffic_flow] {"agents":129,"overlaps":0,"avgKmh":"28.3"}
+
+ ✓ tests/sim/traffic.test.ts > signals > coordinates a green wave along 中華路 (offsets track position) 1ms
+ ✓ tests/sim/traffic.test.ts > traffic_flow > 10 game minutes off-peak: agents follow lanes without overlapping, average > 15 km/h 4042ms
+stdout | tests/sim/wanted.test.ts > traffic offences > M1-WNT-001: riding through a red light and riding against a one-way street are offences
+[wnt001c] crimes=redLight,wrongWay seg=西園路一段
+
+ ✓ tests/sim/wanted.test.ts > traffic offences > M1-WNT-001: riding through a red light and riding against a one-way street are offences 1678ms
+stdout | tests/sim/wanted.test.ts > witnesses > M1-WNT-002: only pedestrians within 35 m with line of sight become witnesses
+[wnt002] witnesses=1 open=true blocked=false far=false
+
+ ✓ tests/sim/wanted.test.ts > witnesses > M1-WNT-002: only pedestrians within 35 m with line of sight become witnesses 305ms
+stdout | tests/sim/wanted.test.ts > witnesses > M1-WNT-003: witnesses report after 4–10 s; heat only rises on report
+[wnt003] reportAt=8.23s heat=24.0
+
+ ✓ tests/sim/wanted.test.ts > witnesses > M1-WNT-003: witnesses report after 4–10 s; heat only rises on report 2144ms
+stdout | tests/sim/wanted.test.ts > witnesses > M1-WNT-003: a witness who leaves (>60 m) or is scared off before calling does not report
+[wnt003b] heat=0 scared=true
+
+ ✓ tests/sim/wanted.test.ts > witnesses > M1-WNT-003: a witness who leaves (>60 m) or is scared off before calling does not report 3242ms
+stdout | tests/sim/wanted.test.ts > witnesses > M1-WNT-004: CCTV reports crimes in view after 2 s
+[wnt004] cams=90 report by=cctv at=2.02s heat=12.0
+
+ ✓ tests/sim/wanted.test.ts > witnesses > M1-WNT-004: CCTV reports crimes in view after 2 s 958ms
+stdout | tests/sim/traffic.test.ts > traffic_red > AI never enters on red over 30 game minutes at rush hour
+[traffic_red] {"redRuns":0,"agents":219}
+
+ ✓ tests/sim/traffic.test.ts > traffic_red > AI never enters on red over 30 game minutes at rush hour 7021ms
+stdout | tests/sim/wanted.test.ts > witnesses > M1-WNT-005: a crime nobody sees adds no heat
+[wnt005] heat=0 unwitnessed=1
+
+ ✓ tests/sim/wanted.test.ts > witnesses > M1-WNT-005: a crime nobody sees adds no heat 2608ms
+stdout | tests/sim/wanted.test.ts > witnesses > M1-WNT-013: a police officer who sees a crime raises heat immediately
+[wnt013] report=police heat=32
+
+ ✓ tests/sim/wanted.test.ts > witnesses > M1-WNT-013: a police officer who sees a crime raises heat immediately 471ms
+stdout | tests/sim/wanted.test.ts > witnesses > M1-PED-011 / M1-WNT-003: in a crowded Ximending evening, a crime gets filmed and reported within 10 s
+[ped011] witnesses=68 filming=22 durations=5.2,6.2,6.4,6.9,7.6,7.9,8.1,10.3,10.6,10.9,12.1,12.6,13.2,13.3,14.3,14.5,14.8,14.9 reportAt=4.1 level=1
+
+ ✓ tests/sim/wanted.test.ts > witnesses > M1-PED-011 / M1-WNT-003: in a crowded Ximending evening, a crime gets filmed and reported within 10 s 5135ms
+stdout | tests/sim/wanted.test.ts > levels and police > M1-WNT-006: heat thresholds map to levels 1–3 with wantedLevel events
+[wnt006] levels=1>2>3 heat=100
+
+ ✓ tests/sim/wanted.test.ts > levels and police > M1-WNT-006: heat thresholds map to levels 1–3 with wantedLevel events 825ms
+stdout | tests/sim/traffic.test.ts > scooter_swarm > scooters filter to the 停等區 on red and launch first on green
+[scooter_swarm] {"sumScoot":4910,"sumCar":1915,"inBox":1891,"waitingScoot":4315,"scooterLaunch":"0.38","carLaunch":"1.30","within3":"1.00","nS":13,"nC":5}
+
+ ✓ tests/sim/traffic.test.ts > scooter_swarm > scooters filter to the 停等區 on red and launch first on green 12855ms
+stdout | tests/sim/wanted.test.ts > levels and police > M1-WNT-007: heat decays after 15 s out of sight and reaches 0; it does not decay in police view
+[wnt007] h0=45 h14=45.0 end=0.0 evaded=true
+
+stdout | tests/sim/wanted.test.ts > levels and police > M1-WNT-007: heat decays after 15 s out of sight and reaches 0; it does not decay in police view
+[wnt007b] inView heat 45 -> 45.0
+
+ ✓ tests/sim/wanted.test.ts > levels and police > M1-WNT-007: heat decays after 15 s out of sight and reaches 0; it does not decay in police view 9346ms
+stdout | tests/sim/traffic.test.ts > two_stage_left > scooters turning left at 兩段式左轉 approaches wait in the 待轉區 and cross on the cross green
+[two_stage_left] {"completed":5,"directLeft":0,"waitedOnRedOnly":true}
+
+ ✓ tests/sim/traffic.test.ts > two_stage_left > scooters turning left at 兩段式左轉 approaches wait in the 待轉區 and cross on the cross green 16765ms
+stdout | tests/sim/traffic.test.ts > traffic_density > peaks at 08:00 and 18:00 and drops ≥ 70% at 03:00
+[traffic_density] {"3":30,"8":168,"18":168}
+
+ ✓ tests/sim/traffic.test.ts > traffic_density > peaks at 08:00 and 18:00 and drops ≥ 70% at 03:00 4005ms
+stdout | tests/sim/wanted.test.ts > levels and police > M1-WNT-008: dispatch scales 1 / 3 / 5 units with level; level 3 comes from several sides
+[wnt008] units=1/3/5 spreadDeg=172
+
+ ✓ tests/sim/wanted.test.ts > levels and police > M1-WNT-008: dispatch scales 1 / 3 / 5 units with level; level 3 comes from several sides 16200ms
+stdout | tests/sim/traffic.test.ts > traffic_perf > steps ~300 agents in < 2 ms per tick
+[traffic_perf] {"agents":257,"msPerTick":"0.759"}
+
+ ✓ tests/sim/traffic.test.ts > traffic_perf > steps ~300 agents in < 2 ms per tick 2075ms
+stdout | tests/sim/wanted.test.ts > levels and police > M1-WNT-009: police close in on a stationary player within 60 s; scooters can use alleys
+[wnt009] d0=232 dMin=0.1 kind=policeScooter
+[wnt009b] alley 83 m: scooter 83 m, car 206 m
+
+ ✓ tests/sim/wanted.test.ts > levels and police > M1-WNT-009: police close in on a stationary player within 60 s; scooters can use alleys 9411ms
+stdout | tests/sim/wanted.test.ts > levels and police > M1-WNT-010: stopping next to police for 3 s at level ≥1 is an arrest: fine and respawn at the station
+[wnt010] arrestAt=3.02s money 820->320 distToStation=0.0
+
+ ✓ tests/sim/wanted.test.ts > levels and police > M1-WNT-010: stopping next to police for 3 s at level ≥1 is an arrest: fine and respawn at the station 806ms
+stdout | tests/sim/wanted.test.ts > levels and police > M1-WNT-011: police remember vehicle/character; switching decays heat 2× faster; repeat offenders get faster response
+[wnt011] decay8s same=25.6 switched=51.2 response first=6.02s repeat=2.42s
+
+ ✓ tests/sim/wanted.test.ts > levels and police > M1-WNT-011: police remember vehicle/character; switching decays heat 2× faster; repeat offenders get faster response 8220ms
+stdout | tests/sim/wanted.test.ts > levels and police > M1-WNT-012: in heavy rain police drive slower and no police scooters are sent
+[wnt012] dry vmax=20.9 kinds=police,policeScooter | storm rain=1.00 vmax=17.8 kinds=police
+
+ ✓ tests/sim/wanted.test.ts > levels and police > M1-WNT-012: in heavy rain police drive slower and no police scooters are sent 11442ms
+stdout | tests/sim/wanted.test.ts > pedestrian reactions and temples > M1-PED-010: a fast scooter knocks a pedestrian down (no injury); they get up after 2–5 s and complain
+[ped010] hitAt=3.78 fallDur=2.25 complained=true bystander=flee
+
+ ✓ tests/sim/wanted.test.ts > pedestrian reactions and temples > M1-PED-010: a fast scooter knocks a pedestrian down (no injury); they get up after 2–5 s and complain 1647ms
+stdout | tests/sim/wanted.test.ts > pedestrian reactions and temples > M1-WNT-017: no knock-downs inside temple zones — shoves are blocked with a hint
+[wnt017] pedState=idle hint=true inTemple=true
+
+ ✓ tests/sim/wanted.test.ts > pedestrian reactions and temples > M1-WNT-017: no knock-downs inside temple zones — shoves are blocked with a hint 415ms
+stdout | tests/sim/wanted.test.ts > pedestrian reactions and temples > M1-WNT-018: a knock-out sends the player to the clinic with a bill (no death screen)
+[wnt018] hospital=true money 820->329 dist=0.0 health=1
+
+ ✓ tests/sim/wanted.test.ts > pedestrian reactions and temples > M1-WNT-018: a knock-out sends the player to the clinic with a bill (no death screen) 500ms
+
+ Test Files  3 passed (3)
+      Tests  38 passed (38)
+   Start at  10:11:13
+   Duration  78.72s (tests 100%)
+
