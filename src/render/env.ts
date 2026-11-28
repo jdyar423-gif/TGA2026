@@ -154,7 +154,8 @@ export class Environment {
     this.current.zen.copy(zen); this.current.hor.copy(hor); this.current.night = night;
     // fully fogged geometry melts into the horizon colour
     this.fog.color.copy(this.uHor.value as THREE.Color);
-    this.fog.density = 0.0024 + night * 0.0008 + rain * 0.004 + cloud * 0.0004;
+    // clear days see further (art M1: noon was a white haze); nights, rain and cloud close in
+    this.fog.density = 0.0017 + night * 0.0015 + rain * 0.004 + cloud * 0.0006;
     const sunCol = lerpHex(a.sun, b.sun, t, new THREE.Color());
     this.sun.color.copy(sunCol);
     this.sun.intensity = (a.sunI + (b.sunI - a.sunI) * t) * (1 - grey * 0.6) + lightning * 3;

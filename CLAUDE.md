@@ -85,3 +85,7 @@ ADRs: `docs/DECISIONS.md`. Done-contract: `features.json`. Session log: `PROGRES
 - CJK font subset is built from world names: tools/lib/server.ts runs ensure.ts so shots/e2e never miss glyphs.
 - Concave footprints can push arcade ground rings outside the building (walls across lanes): groundRing() validates.
 - three r187 `renderer.info.render.calls` is a lifetime count of render() calls; per-frame draws are `info.render.drawCalls` (autoReset off, reset once per frame).
+- InstancedMesh: `normalLocal` is already instance-rotated in TSL; face tests on it pick faces by street direction
+  (mirrored/missing sign text). Use `normalGeometry` for "which box face is this". BoxGeometry back faces read correctly.
+- Systems that run before physics contacts (missions, UI onTick, audio) must read events through EventCursor, never
+  `sim.events` directly: crash / hospital / UI-triggered events land after them and are lost at the next tick.

@@ -1,7 +1,7 @@
 // Signage: canvas-drawn monochrome text atlases (Noto Sans TC subset) + instanced sign boxes coloured in TSL.
 import * as THREE from 'three/webgpu';
 import T from '../tsl';
-const { Fn, uv, vec2, vec3, float, mix, step, texture, normalGeometry, abs, max, instancedBufferAttribute, struct, smoothstep, sin } = T;
+const { Fn, uv, vec2, vec3, float, mix, step, texture, normalGeometry, abs, max, instancedBufferAttribute, struct, smoothstep, sin, uniform, fract } = T;
 import type { SignSpec } from '../../sim/world/types';
 
 export const SIGN_PALETTES: [number, number][] = [
@@ -106,6 +106,8 @@ export class SignAtlas {
 }
 
 const SOut = struct({ col: 'vec3', emis: 'vec3', rough: 'float' });
+/** hour of day for the signs: between 03:30 and 08:00 about half the shops have switched theirs off (art M1 CLK-003) */
+export const uSignHour = uniform(21);
 
 export interface SignMaterialUniforms { night: { value: number } }
 
@@ -153,7 +155,8 @@ export function createSignMaterial(atlas: THREE.Texture, cell: readonly [number,
       // lightbox: whole face glows (bg dimmer than text); neon: tubes glow, bg dark
       const box = mix(bg.mul(0.55), fg.mul(1.4), max(textM, subM)).mul(lit.x);
       const tube = fg.mul(max(textM, frame.mul(0.8))).mul(3.2);
-      const emis = mix(box, tube, neon).add(art.mul(lit.x).mul(0.9)).mul(uNight.mul(0.85).add(banner ? 0.15 : 0)).mul(face);
+      const dawnOff = step(3.5, uSignHour).mul(step(uSignHour, 8.0)).mul(step(0.5, fract(cellR.mul(0.6180339))));
+      const emis = mix(box, tube, neon).add(art.mul(lit.x).mul(0.9)).mul(uNight.mul(0.85).add(banner ? 0.15 : 0)).mul(face).mul(float(1).sub(dawnOff));
       const flick = float(0);
       return SOut(col, emis.mul(float(1).sub(flick)), mix(float(0.35), float(0.2), face));
     });

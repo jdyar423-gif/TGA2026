@@ -5,7 +5,7 @@ import T from '../tsl';
 const { uniform, attribute, vertexColor, float, Fn, vec3, uv, texture, step, mix, smoothstep, positionLocal, abs, vec2, mx_noise_float, positionWorld, diffuseColor, cameraPosition, fract, screenCoordinate, select } = T;
 import type { ChunkData, WorldData, Prop, PropKind } from '../../sim/world/types';
 import { buildChunkBuildings } from './buildingMesh';
-import { SignAtlas, buildSignMeshes, SIGN_PALETTES, FONT_STACK } from './signs';
+import { SignAtlas, buildSignMeshes, SIGN_PALETTES, FONT_STACK, uSignHour } from './signs';
 import { BillboardAtlas, buildBillboardMeshes, uBoardTime } from './billboards';
 import { StreetSignAtlas, buildStreetPlates } from './streetSigns';
 import { createFacadeMaterial } from '../materials/facade';
@@ -85,8 +85,9 @@ export class WorldRenderer {
     this.propMatDark.emissiveNode = lmPick;
     this.propMatDark.opacityNode = nearFade; this.propMatDark.alphaTest = 0.5;
     // ground decals (painted text)
-    const dc = document.createElement('canvas'); dc.width = 1024; dc.height = 256;
+    const dc = document.createElement('canvas'); dc.width = 2048; dc.height = 512;
     this.decalTex = new THREE.CanvasTexture(dc);
+    this.decalTex.anisotropy = 16;   // painted text is seen at grazing angles (art M1: 「待轉」 was a blur)
     this.decalMat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
     const dtex = texture(this.decalTex, uv());
     const wear = mx_noise_float(vec2(positionWorld.x, positionWorld.z).mul(1.3)).mul(0.25).add(0.75);
@@ -121,12 +122,12 @@ export class WorldRenderer {
     i = this.decalCells.size;
     this.decalCells.set(text, i);
     const ctx = (this.decalTex.image as HTMLCanvasElement).getContext('2d')!;
-    const cx = (i % 4) * 256, cy = Math.floor(i / 4) * 128;
-    ctx.fillStyle = '#000'; ctx.fillRect(cx, cy, 256, 128);
+    const cx = (i % 4) * 512, cy = Math.floor(i / 4) * 256;
+    ctx.fillStyle = '#000'; ctx.fillRect(cx, cy, 512, 256);
     ctx.fillStyle = '#f00'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const n = [...text].length;
-    ctx.font = `900 ${Math.min(110, Math.floor(240 / n))}px ${FONT_STACK}`;
-    ctx.save(); ctx.translate(cx + 128, cy + 64); ctx.scale(1, n > 2 ? 1.0 : 1.6); ctx.fillText(text, 0, 0); ctx.restore();
+    ctx.font = `900 ${Math.min(220, Math.floor(480 / n))}px ${FONT_STACK}`;
+    ctx.save(); ctx.translate(cx + 256, cy + 128); ctx.scale(1, n > 2 ? 1.0 : 1.6); ctx.fillText(text, 0, 0); ctx.restore();
     this.decalTex.needsUpdate = true;
     return i;
   }
@@ -313,6 +314,7 @@ export class WorldRenderer {
   update(cam: THREE.PerspectiveCamera, focus: THREE.Vector3, night: number, wet: number, hours = 21): void {
     this.updateHours(hours);
     uBoardTime.value = performance.now() / 1000;
+    uSignHour.value = hours;
     this.uNight.value = night; this.uWet.value = wet; this.uLamp.value = 0.15 + night * 0.85;
     this.facade.uniforms.night.value = night; this.facade.uniforms.wet.value = wet;
     this.facade.uniforms.litFrac.value = 0.08 + night * 0.42;
