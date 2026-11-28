@@ -144,7 +144,7 @@ export class TrafficSystem implements SimSystem {
     return this.sim.rng.weighted<AgentKind>(['scooter', 'car', 'taxi', 'bus'], [rush ? 66 : 54, rush ? 22 : 30, 11, 2.2]);
   }
 
-  private trySpawn(px: number, pz: number, ph: number): void {
+  private trySpawn(px: number, pz: number, ph: number, minD = 70): void {
     const rng = this.sim.rng;
     for (let tries = 0; tries < 6; tries++) {
       const lane = this.net.lanes[rng.int(0, this.net.lanes.length - 1)];
@@ -159,7 +159,7 @@ export class TrafficSystem implements SimSystem {
       if (s < this.net.nodes[lane.from].r + 3) continue;
       geom.sample(s, tmp);
       const d = Math.hypot(tmp.x - px, tmp.z - pz);
-      if (d < 70 || d > this.spawnRadius) continue;
+      if (d < minD || d > this.spawnRadius) continue;
       // not in plain view right ahead of the player
       const ang = Math.atan2(tmp.x - px, tmp.z - pz);
       let da = Math.abs(ang - ph) % (Math.PI * 2); if (da > Math.PI) da = Math.PI * 2 - da;
@@ -180,7 +180,7 @@ export class TrafficSystem implements SimSystem {
   prewarm(): void {
     const pp = this.sim.player.pos;
     const target = Math.round(this.cap * this.densityAt(this.sim.clock.state.hours) * this.densityScale);
-    for (let k = 0; k < target * 4 && this.agents.length < target; k++) this.trySpawn(pp.x, pp.z, 99);
+    for (let k = 0; k < target * 4 && this.agents.length < target; k++) this.trySpawn(pp.x, pp.z, 99, 12);
   }
 
   /** Stop-line positions (s along lane) for tests/UI: cars, scooter box front. -1 = none. */
