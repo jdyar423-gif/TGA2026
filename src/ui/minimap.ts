@@ -35,6 +35,9 @@ export class Minimap {
   private readonly sprites = new LabelSprites();
   private zoom = 1;
   private rot: number | null = null;
+  private markersDrawn = 0; private policeDrawn = 0;
+  /** Debug/e2e read-out: street names drawn last frame, map rotation (heading-up), markers and police dots. */
+  debug(): { labels: string[]; rot: number; markers: number; police: number } { return { labels: [...this.last], rot: this.rot ?? 0, markers: this.markersDrawn, police: this.policeDrawn }; }
   private hatch: CanvasPattern | string = DARK_THEME.outside;
   private hatchK = -1;
   private last = new Set<string>();
@@ -124,6 +127,7 @@ export class Minimap {
       avoidPlain: polylineBoxes(ahead, 8 * K, 12 * K), cull: { x: px, z: pz, r: R },
     });
     this.last = new Set(placed.map((l) => l.text));
+    this.markersDrawn = items.length; this.policeDrawn = w.police.length;
     drawLabels(ctx, this.sprites, placed, 'dark', 'darkSign', 'plain');
     if (ahead.length || done.length) drawRoute(ctx, ahead, done, st, K, 'dark');
     drawLabels(ctx, this.sprites, placed, 'dark', 'darkSign', 'sign');

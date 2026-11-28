@@ -186,13 +186,24 @@ export const MAIN_MISSIONS: MissionDef[] = [
       },
       {
         id: 'switch', objKey: 'mis.temple.obj.switch',
-        enter: (c) => { c.say('char.biao', 'mis.temple.sub.biao1', 4); },
+        enter: (c) => {
+          c.say('char.biao', 'mis.temple.sub.biao1', 4);
+          // tonight 小芸 is at the family stall in the night market, on her scooter at the market's edge: switching
+          // to her puts the player there (not wherever she was left hours ago, possibly across town)
+          if (c.sim.player.active !== 'yun') {
+            const nm = c.place('nightmarket'); const env = onRoad(c, nm.x, nm.z); c.run.data.env = env;
+            const id = c.spawnVehicleNear('scooter', env[0], env[1], 0); c.run.data.bike2 = id;
+            const v = c.sim.vehicles.get(id)!, q = v.position(), y = c.sim.player.chars.yun;
+            y.x = q.x; y.y = q.y + 0.6; y.z = q.z; y.heading = v.heading(); y.vehicleId = id;
+          }
+        },
         check: (c) => c.sim.player.active === 'yun',
       },
       {
         id: 'envelope', objKey: 'mis.temple.obj.envelope', checkpoint: true,
         enter: (c) => {
-          c.say('char.yun', 'mis.temple.sub.yun1', 3.6); const nm = c.place('nightmarket'); c.run.data.env = onRoad(c, nm.x, nm.z);
+          c.say('char.yun', 'mis.temple.sub.yun1', 3.6);
+          if (!c.run.data.env) { const nm = c.place('nightmarket'); c.run.data.env = onRoad(c, nm.x, nm.z); }
           const p = c.sim.player.pos;
           if (c.sim.player.mode !== 'vehicle') c.run.data.bike2 = c.spawnVehicleNear('scooter', p.x + 3, p.z, c.sim.player.heading);
         },

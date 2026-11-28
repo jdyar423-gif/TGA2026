@@ -3,15 +3,37 @@
 import { createAudioEngine } from './audio';
 import type { IAudioEngine, AudioFrame, AudioSource, VehicleSoundKind } from './audio/types';
 import type { Game } from './Game';
+import type { GarbageSystem } from './sim/peds/Garbage';
+import type { SimEvent } from './sim/events';
 import { groundRing } from './sim/world/buildingGeom';
 import { pointInPolygon } from './core/geom';
+
+type Tune = 'elise' | 'prayer';
+/** Garbage-truck audio for one frame: the truck as a positional source and the tune it plays (null = no round on). */
+export function garbageTruckAudio(g: Pick<GarbageSystem, 'truck' | 'tune' | 'active'> | undefined, lx: number, lz: number): { source: AudioSource | null; music: { id: number; tune: Tune } | null } {
+  const a = g?.truck;
+  if (!g || !a || !g.active) return { source: null, music: null };
+  // the jingle carries for blocks: keep the truck in the source list well beyond engine-noise range
+  const near = Math.hypot(a.x - lx, a.z - lz) < 400;
+  return {
+    source: near ? { id: a.id, kind: 'garbageTruck', x: a.x, y: 1.2, z: a.z, speed: Math.abs(a.v), throttle: a.braking ? 0 : Math.min(1, 0.25 + a.v * 0.08) } : null,
+    music: { id: a.id, tune: g.tune },
+  };
+}
+/** A sim `garbageTruck` event as an audio command: arriving at a stop (re)starts the tune at the truck. */
+export function garbageTruckEventAudio(e: Extract<SimEvent, { type: 'garbageTruck' }>): { id: number; tune: Tune } | null {
+  return e.state === 'arrive' ? { id: e.truckId ?? -1, tune: e.tune } : null;
+}
 
 export class AudioBridge {
   readonly engine: IAudioEngine;
   private started = false;
+  /** true once a user gesture has started the audio context (debug API / e2e) */
+  get gestureStarted(): boolean { return this.started; }
   private sources: AudioSource[] = [];
   private ambCache = { t: 0, market: 0, temple: 0, crowd: 0, traffic: 0, cicadas: 0, underArcade: false };
   radioStation: number | null = 0;
+  private truckMusic: { id: number; tune: Tune } | null = null;
 
   constructor(private game: Game) {
     this.engine = createAudioEngine({ seed: game.opts.seed });
@@ -67,6 +89,15 @@ export class AudioBridge {
     }
     this.sources.sort((a, b) => Math.hypot(a.x - cam.position.x, a.z - cam.position.z) - Math.hypot(b.x - cam.position.x, b.z - cam.position.z));
     if (this.sources.length > 24) this.sources.length = 24;
+    // the garbage truck (a traffic agent) is always in the list while it is out: the jingle is positioned at it
+    const gt = garbageTruckAudio(sim.garbage, cam.position.x, cam.position.z);
+    if (gt.source) { if (this.sources.length >= 24) this.sources.length = 23; this.sources.push(gt.source); }
+    // the jingle plays for the whole round (approach, stops, driving off) and stops when the truck is gone
+    const m = gt.music;
+    if ((m?.id ?? null) !== (this.truckMusic?.id ?? null) || (m && this.truckMusic && m.tune !== this.truckMusic.tune)) {
+      this.truckMusic = m;
+      this.engine.setGarbageTruck(m ? m.id : null, m ? m.tune : 'elise');
+    }
     const w = sim.clock.weather;
     const frame: AudioFrame = {
       dt,
@@ -102,7 +133,11 @@ export class AudioBridge {
         case 'message': this.engine.trigger({ type: 'message' }); break;
         case 'money': if (e.delta > 0) this.engine.trigger({ type: 'cash' }); break;
         case 'sfx': this.engine.trigger({ type: e.name as never, x: e.x, y: e.y, z: e.z, intensity: e.intensity }); break;
-        case 'garbageTruck': this.engine.setGarbageTruck(e.state === 'arrive' ? -1 : null, e.tune); break;
+        case 'garbageTruck': {
+          const cmd = garbageTruckEventAudio(e);
+          if (cmd && (cmd.id !== this.truckMusic?.id || cmd.tune !== this.truckMusic?.tune)) { this.truckMusic = cmd; this.engine.setGarbageTruck(cmd.id, cmd.tune); }
+          break;
+        }
         default: break;
       }
     }

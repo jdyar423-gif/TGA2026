@@ -367,26 +367,41 @@ export function buildSigns(buildings: Building[], pois: Poi[], zones: Zone[], se
   const pedSegs = pedStreets ?? [];
   const boards: P2[] = [];
   let design = 0;
-  const cands: { b: Building; e: number; score: number }[] = [];
+  const cands: { b: Building; e: number; score: number; vista: boolean }[] = [];
+  // street ends: a facade across the junction that looks straight back down a pedestrian street is seen from the
+  // whole street (Ximending's big LED walls sit on those "terminal vista" walls, not edge-on along the street)
+  const ends: { x: number; z: number; dx: number; dz: number }[] = [];
+  for (const sg of pedSegs) {
+    if (sg.pts.length < 2 || sg.len < 25) continue;
+    for (const [a, b2] of [[sg.pts[0], sg.pts[1]], [sg.pts[sg.pts.length - 1], sg.pts[sg.pts.length - 2]]]) {
+      const L = Math.hypot(a[0] - b2[0], a[1] - b2[1]) || 1;
+      ends.push({ x: a[0], z: a[1], dx: (a[0] - b2[0]) / L, dz: (a[1] - b2[1]) / L });
+    }
+  }
   for (const b of buildings) {
     if (b.floors < 4 || !b.front.length || b.style === 'temple') continue;
     const c = centroid(b.poly);
-    if (!pedZones.some((z) => distToPoly(c[0], c[1], z.poly) < 45)) continue;
+    if (!pedZones.some((z) => distToPoly(c[0], c[1], z.poly) < 60)) continue;
     for (const e of b.front) {
       const p = b.poly[e], q = b.poly[(e + 1) % b.poly.length];
       const el = Math.hypot(q[0] - p[0], q[1] - p[1]);
       if (el < 6.5) continue;
       const tx = (q[0] - p[0]) / el, tz = (q[1] - p[1]) / el, nx = tz, nz = -tx;
-      const fx = (p[0] + q[0]) / 2 + nx * 3, fz = (p[1] + q[1]) / 2 + nz * 3;
+      const mx0 = (p[0] + q[0]) / 2, mz0 = (p[1] + q[1]) / 2;
+      const fx = mx0 + nx * 3, fz = mz0 + nz * 3;
+      const vista = ends.some((en) => {
+        const vx = mx0 - en.x, vz = mz0 - en.z, along = vx * en.dx + vz * en.dz, lat = Math.abs(vx * en.dz - vz * en.dx);
+        return along > 4 && along < 34 && lat < 7 && nx * en.dx + nz * en.dz < -0.75;
+      });
       // must face a pedestrian street: 3 m in front of the facade is on a 徒步區 street (or inside a pedestrian zone)
       const onPedStreet = pedSegs.some((sg) => distPointPolyline(fx, fz, sg.pts).d < sg.width / 2 + 2.5);
-      if (!onPedStreet && !pedZones.some((z) => pointInPolygon(fx, fz, z.poly))) continue;
-      cands.push({ b, e, score: el + b.floors * 0.5 + (new Rng(b.seed ^ 0x1b1b).next()) * 6 });
+      if (!vista && !onPedStreet && !pedZones.some((z) => pointInPolygon(fx, fz, z.poly))) continue;
+      cands.push({ b, e, vista, score: el + b.floors * 0.5 + (vista ? 40 : 0) + (new Rng(b.seed ^ 0x1b1b).next()) * 6 });
     }
   }
   cands.sort((x, y) => y.score - x.score);
   const usedB = new Set<number>();
-  for (const { b, e } of cands) {
+  for (const { b, e, vista } of cands) {
     if (usedB.has(b.id)) continue;
     const p = b.poly[e], q = b.poly[(e + 1) % b.poly.length];
     const el = Math.hypot(q[0] - p[0], q[1] - p[1]);
@@ -394,13 +409,14 @@ export function buildSigns(buildings: Building[], pois: Poi[], zones: Zone[], se
     const mx = (p[0] + q[0]) / 2, mz = (p[1] + q[1]) / 2;
     if (boards.some((o) => Math.hypot(o[0] - mx, o[1] - mz) < 28)) continue;
     const rng = new Rng(b.seed ^ 0x77aa);
-    const w = Math.min(el - 1.2, rng.range(6.5, 10)), h = Math.min(w * 0.62, rng.range(4.2, 6.2));
-    const y = Math.min(b.h - h / 2 - 0.8, GROUND_H + 3.2 + h / 2 + rng.range(0, 2.5));
+    // street-end walls get the big screens, hung higher so they read over the crowd from the far end of the street
+    const w = Math.min(el - 1.2, vista ? rng.range(9, 13) : rng.range(6.5, 10)), h = Math.min(w * 0.62, vista ? rng.range(5.5, 7.5) : rng.range(4.2, 6.2));
+    const y = Math.min(b.h - h / 2 - 0.8, GROUND_H + (vista ? 5.5 : 3.2) + h / 2 + rng.range(0, 2.5));
     if (y - h / 2 < GROUND_H + 2) continue;
     usedB.add(b.id); boards.push([mx, mz]);
-    const led = boards.length % 3 === 1;
+    const led = vista ? boards.length % 2 === 1 : boards.length % 3 === 1;
     signs.push({ kind: 'billboard', x: r2(mx + nx * 0.32), y: r2(y), z: r2(mz + nz * 0.32), rot: r2(Math.atan2(nx, nz)), w: r2(w), h: r2(h), d: 0.35, text: '', sub: led ? 'led' : undefined, palette: design++ % 8, lit: 1, building: b.id });
-    if (boards.length >= 14) break;
+    if (boards.length >= 20) break;
   }
   // dedupe overlapping signs (duplicate frontages produce z-fighting)
   const out: SignSpec[] = [];
@@ -625,8 +641,12 @@ export function buildPlaces(net: RoadNetwork, buildings: Building[], zones: Zone
     for (const b of buildings) if (b.style === 'temple') { const cc = centroid(b.poly); if (Math.hypot(cc[0] - c[0], cc[1] - c[1]) < 70) for (const p of b.poly) bb = Math.max(bb, p[1]); }
     add('longfu', c[0], bb + 30, Math.PI, '艋舺龍福寺', 'Longfu Temple');
   }
-  // street performer circle: the widest pedestrian-street crossing (most 徒步區 segments meeting)
-  {
+  // street performer circle: Ximending's buskers gather where 峨眉街 meets 漢中街 (the open crossing by the 徒步區
+  // sign); otherwise the widest pedestrian-street crossing (most 徒步區 segments meeting)
+  const emeiIds = new Set(net.segments.filter((sg) => /^峨眉街$/.test(sg.name)).flatMap((sg) => [sg.a, sg.b]));
+  const plaza = net.nodes.find((n) => emeiIds.has(n.id) && net.segments.some((sg) => /^漢中街/.test(sg.name) && (sg.a === n.id || sg.b === n.id)));
+  if (plaza) add('performer', plaza.x, plaza.z, 0, '西門町街頭藝人', 'Street performer');
+  else {
     let best: { x: number; z: number; n: number } | null = null;
     for (const n of net.nodes) {
       const k = net.segments.filter((sg) => sg.pedOnly && (sg.a === n.id || sg.b === n.id)).length;

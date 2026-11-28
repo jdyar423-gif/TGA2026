@@ -268,6 +268,8 @@ export class UIRoot {
         return { n, avgMs };
       },
       view: () => this.view,
+      /** What the maps drew last frame (street names, rotation, markers) — canvases can't be read from the DOM. */
+      maps: () => ({ minimap: this.hud.minimap.debug(), phone: this.phone.map.debug() }),
       perf: () => {
         const a = this.frameMs;
         const avg = a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0;

@@ -20,7 +20,7 @@ export type SimEvent =
   | { type: 'forumPost'; id: number } | { type: 'message'; thread: string; id: number }
   | { type: 'missionStart'; id: string } | { type: 'missionStep'; id: string; step: number } | { type: 'missionComplete'; id: string; reward: number } | { type: 'missionFail'; id: string; reason: string }
   | { type: 'activity'; kind: string; state: string; value?: number }
-  | { type: 'garbageTruck'; state: 'arrive' | 'leave'; x: number; z: number; tune: 'elise' | 'prayer' }
+  | { type: 'garbageTruck'; state: 'arrive' | 'leave'; x: number; z: number; tune: 'elise' | 'prayer'; stop?: number; truckId?: number; final?: boolean }
   | { type: 'money'; delta: number; reason: string }
   | { type: 'toast'; key: string; vars?: Record<string, string | number> };
 

@@ -160,6 +160,7 @@ export function buildUIView(game: Game): UIView {
   // interaction prompt: a rideable vehicle within the sim's mount radius (Sim.step: 3.2 m), anchored above it
   let prompt: UIView['prompt'] = null;
   if (p.mode === 'foot' && sim.claw.canPlay()) prompt = { key: 'prompt.claw', keyLabel: keyLabel(game.input.bindings.interact[0]) };
+  else if (p.mode === 'foot' && sim.storeNear()) prompt = { key: 'prompt.store', keyLabel: keyLabel(game.input.bindings.interact[0]) };
   else if (p.mode === 'foot') {
     const near = sim.nearestVehicle(pos.x, pos.z, 3.2);
     if (!near) {

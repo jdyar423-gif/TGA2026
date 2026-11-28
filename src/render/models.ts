@@ -1,6 +1,7 @@
 // Procedural low-poly models built from boxes/cylinders with vertex colours.
 // Attributes: color (vertex colour, multiplied by instance colour for body tint), emis (0..1 lamp mask),
-// limb (people: 0 body, 1 left leg, 2 right leg, 3 left arm, 4 right arm) for GPU walk animation.
+// limb (people: 0 body, 1 left leg, 2 right leg, 3 left arm, 4 right arm, 5 backpack, 6 shoulder bag, 7 phone,
+// 8 garbage bag, 9 hair) for GPU walk animation and per-instance accessories / tints.
 import * as THREE from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -145,6 +146,12 @@ function sphere(r: number, x: number, y: number, z: number, o: PartOpts, sy = 1,
   g.scale(1, sy, 1); g.translate(x, y, z);
   return finish(g, o);
 }
+/** Partial sphere shell: horizontal sweep phi (around y; phi in (π, 2π) is the back, -z) × vertical theta from the top. */
+function shell(r: number, x: number, y: number, z: number, o: PartOpts, sy: number, phiStart: number, phiLen: number, thetaStart: number, thetaLen: number): THREE.BufferGeometry {
+  const g = new THREE.SphereGeometry(r, 9, 4, phiStart, phiLen, thetaStart, thetaLen);
+  g.scale(1, sy, 1); g.translate(x, y, z);
+  return finish(g, o);
+}
 function taperedTorso(): THREE.BufferGeometry {
   // shoulders wider than waist; flat bottom meets the hips flush (no intersecting hem)
   const g = new THREE.CylinderGeometry(0.2, 0.155, 0.56, 8, 2);
@@ -152,7 +159,8 @@ function taperedTorso(): THREE.BufferGeometry {
   return finish(g, { color: 0xffffff, limb: 0 });
 }
 /** Person, +z forward, feet at y=0. Vertex colours: 0xffffff = shirt, 0x0f0f0f = pants (tinted per instance).
- *  limb: 0 body, 1/2 legs, 3/4 arms (4 = right arm), 5 backpack, 6 shoulder bag, 7 phone (hand, filming/scrolling). */
+ *  limb: 0 body, 1/2 legs, 3/4 arms (4 = right arm), 5 backpack, 6 shoulder bag, 7 phone (hand, filming/scrolling),
+ *  8 garbage bag, 9 hair, 10 阿凱's helmet + delivery box, 11 小芸's headscarf + apron (player only). */
 export function personGeometry(): THREE.BufferGeometry {
   const SKIN = 0xd9ae8c, HAIR = 0x1b1512, SHOE = 0xe8e6e0;
   const hips = new THREE.CylinderGeometry(0.155, 0.15, 0.16, 8, 1); hips.scale(1, 1, 0.62); hips.translate(0, 0.82, 0);
@@ -161,7 +169,8 @@ export function personGeometry(): THREE.BufferGeometry {
     finish(hips, { color: 0x0f0f0f, limb: 0 }),                                       // hips (pants colour)
     cyl(0.05, 0.1, 0, 1.49, 0, 'y', { color: SKIN, limb: 0 }, 6),                    // neck
     sphere(0.108, 0, 1.62, 0.01, { color: SKIN, limb: 0 }, 1.12),                   // head
-    sphere(0.116, 0, 1.636, -0.008, { color: HAIR, limb: 0 }, 1.05, Math.PI * 0.55), // hair cap
+    sphere(0.116, 0, 1.636, -0.008, { color: HAIR, limb: 9 }, 1.05, Math.PI * 0.55), // hair cap (tinted per instance: grey for elders)
+    shell(0.117, 0, 1.636, -0.012, { color: HAIR, limb: 9 }, 1.05, Math.PI * 1.08, Math.PI * 0.84, Math.PI * 0.5, Math.PI * 0.3), // back of the head down to the nape
     capsule(0.062, 0.66, -0.092, 0.45, 0, { color: 0x0f0f0f, limb: 1 }),             // legs (pants colour)
     capsule(0.062, 0.66, 0.092, 0.45, 0, { color: 0x0f0f0f, limb: 2 }),
     box(0.1, 0.075, 0.24, -0.092, 0.038, 0.035, { color: SHOE, limb: 1 }), box(0.1, 0.075, 0.24, 0.092, 0.038, 0.035, { color: SHOE, limb: 2 }),
@@ -173,6 +182,19 @@ export function personGeometry(): THREE.BufferGeometry {
     rbox(0.08, 0.26, 0.3, 0.27, 0.92, 0.02, { color: 0x6a4a32, limb: 6 }, 0.03),        // shoulder bag + strap
     box(0.03, 0.62, 0.03, 0.05, 1.2, 0.08, { color: 0x3a2a1e, limb: 6, rotZ: -0.75 }),
     box(0.075, 0.14, 0.012, 0.245, 0.86, 0.05, { color: 0x111418, limb: 7 }),          // phone in the right hand
+    rbox(0.25, 0.32, 0.23, -0.292, 0.6, 0.03, { color: 0xf2c4d2, limb: 8 }, 0.09),       // garbage bag (專用垃圾袋) in the left hand
+    box(0.07, 0.07, 0.05, -0.265, 0.79, 0.02, { color: 0xe8a8bc, limb: 8, rotZ: 0.6 }),   // its knotted handles
+    // 阿凱's kit (limb 10): yellow half-helmet and the big square 飽嗝 BURP delivery box — the rider silhouette of Taipei
+    shell(0.134, 0, 1.652, -0.004, { color: 0xf2c230, limb: 10 }, 0.92, 0, Math.PI * 2, 0, Math.PI * 0.5),
+    box(0.2, 0.025, 0.07, 0, 1.655, 0.125, { color: 0xd9a821, limb: 10 }),               // visor
+    rbox(0.46, 0.46, 0.34, 0, 1.2, -0.29, { color: 0x1fb5a8, limb: 10 }, 0.03),          // delivery box
+    box(0.47, 0.07, 0.35, 0, 1.36, -0.29, { color: 0xeae6dc, limb: 10 }),                // its lid band
+    box(0.05, 0.42, 0.05, -0.15, 1.16, -0.11, { color: 0x2b2b30, limb: 10 }), box(0.05, 0.42, 0.05, 0.15, 1.16, -0.11, { color: 0x2b2b30, limb: 10 }), // straps
+    // 小芸's kit (limb 11): red headscarf and a navy stall apron
+    shell(0.122, 0, 1.64, -0.006, { color: 0xc8323c, limb: 11 }, 1.05, 0, Math.PI * 2, 0, Math.PI * 0.44),
+    box(0.08, 0.08, 0.06, 0, 1.6, -0.13, { color: 0xa82832, limb: 11, rotX: 0.5 }),        // knot
+    box(0.3, 0.58, 0.02, 0, 1.03, 0.115, { color: 0x1f2f4f, limb: 11 }),                  // apron
+    box(0.04, 0.24, 0.02, -0.11, 1.42, 0.1, { color: 0x1f2f4f, limb: 11 }), box(0.04, 0.24, 0.02, 0.11, 1.42, 0.1, { color: 0x1f2f4f, limb: 11 }),
   ]);
 }
 

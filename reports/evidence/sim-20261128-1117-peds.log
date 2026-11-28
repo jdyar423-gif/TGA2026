@@ -1,0 +1,241 @@
+
+ RUN  v5.1.1 /home/user/.worktrees/city
+
+stdout | tests/sim/traffic.test.ts > lane_graph > largest strongly connected component covers ≥ 90% of lanes inside the playable slice
+[lane_graph] largest SCC (playable lanes) 1684 / 1830 all lanes 2029
+
+stdout | tests/sim/wanted.test.ts > crimes > M1-WNT-001: every crime kind produces a crime event with a severity
+[wnt001] kinds=hitPed:2,hitVehicle:2,steal:2,shove:1,arcadeRide:1,redLight:1,wrongWay:1,reckless:1
+
+stdout | tests/sim/wanted.test.ts > crimes > M1-WNT-001: gameplay offences are detected (shove on foot, arcade riding, hijack)
+[wnt001b] crimes=shove,arcadeRide,steal arcadeSpeed=3.9
+
+stdout | tests/sim/wanted.test.ts > traffic offences > M1-WNT-001: riding through a red light and riding against a one-way street are offences
+[wnt001c] crimes=redLight,wrongWay seg=西園路一段
+
+stdout | tests/sim/wanted.test.ts > witnesses > M1-WNT-002: only pedestrians within 35 m with line of sight become witnesses
+[wnt002] witnesses=1 open=true blocked=false far=false
+
+stdout | tests/sim/traffic.test.ts > traffic_flow > 10 game minutes off-peak: agents follow lanes without overlapping, average > 15 km/h
+[traffic_flow] {"agents":123,"overlaps":0,"avgKmh":"27.8"}
+
+stdout | tests/sim/wanted.test.ts > witnesses > M1-WNT-003: witnesses report after 4–10 s; heat only rises on report
+[wnt003] reportAt=8.23s heat=24.0
+
+stdout | tests/sim/wanted.test.ts > witnesses > M1-WNT-003: a witness who leaves (>60 m) or is scared off before calling does not report
+[wnt003b] heat=0 scared=true
+
+stdout | tests/sim/wanted.test.ts > witnesses > M1-WNT-004: CCTV reports crimes in view after 2 s
+[wnt004] cams=90 report by=cctv at=2.02s heat=12.0
+
+stdout | tests/sim/traffic.test.ts > traffic_red > AI never enters on red over 30 game minutes at rush hour
+[traffic_red] {"redRuns":0,"agents":216}
+
+stdout | tests/sim/wanted.test.ts > witnesses > M1-WNT-005: a crime nobody sees adds no heat
+[wnt005] heat=0 unwitnessed=1
+
+stdout | tests/sim/wanted.test.ts > witnesses > M1-WNT-013: a police officer who sees a crime raises heat immediately
+[wnt013] report=police heat=32
+
+stdout | tests/sim/wanted.test.ts > witnesses > M1-PED-011 / M1-WNT-003: in a crowded Ximending evening, a crime gets filmed and reported within 10 s
+[ped011] witnesses=54 filming=24 durations=5.3,6.4,7.4,7.4,8.0,8.4,8.7,9.3,10.4,11.0,11.1,11.2,11.3,12.0,12.2,13.0,13.3,13.6,13.8,13.9,14.4,14.6 reportAt=4.0 level=1
+
+stdout | tests/sim/wanted.test.ts > levels and police > M1-WNT-006: heat thresholds map to levels 1–3 with wantedLevel events
+[wnt006] levels=1>2>3 heat=100
+
+stdout | tests/sim/traffic.test.ts > scooter_swarm > scooters filter to the 停等區 on red and launch first on green
+[scooter_swarm] {"sumScoot":5141,"sumCar":1834,"inBox":1889,"waitingScoot":4581,"scooterLaunch":"0.39","carLaunch":"1.26","within3":"1.00","nS":16,"nC":8}
+
+stdout | tests/sim/wanted.test.ts > levels and police > M1-WNT-007: heat decays after 15 s out of sight and reaches 0; it does not decay in police view
+[wnt007] h0=45 h14=45.0 end=0.0 evaded=true
+
+stdout | tests/sim/wanted.test.ts > levels and police > M1-WNT-007: heat decays after 15 s out of sight and reaches 0; it does not decay in police view
+[wnt007b] inView heat 45 -> 45.0
+
+stdout | tests/sim/traffic.test.ts > two_stage_left > scooters turning left at 兩段式左轉 approaches wait in the 待轉區 and cross on the cross green
+[two_stage_left] {"completed":7,"directLeft":0,"waitedOnRedOnly":true}
+
+stdout | tests/sim/peds.test.ts > ped graph navigation > M1-PED-002: 500 random origin/destination pairs on the ped graph are routed and walked to the end (≥ 98%)
+[ped002] pairs=500 routed=500 walked=500 success=100.0% medianPath=1122m maxPath=2921m simTime=2934s components=1
+
+stdout | tests/sim/traffic.test.ts > traffic_density > peaks at 08:00 and 18:00 and drops ≥ 70% at 03:00
+[traffic_density] {"3":30,"8":172,"18":167}
+
+stdout | tests/sim/traffic.test.ts > traffic_perf > steps ~300 agents in < 2 ms per tick
+[traffic_perf] {"agents":256,"msPerTick":"1.133"}
+
+ ✓ tests/sim/traffic.test.ts (10 tests) 77516ms
+   ✓ traffic_flow (1)
+     ✓ 10 game minutes off-peak: agents follow lanes without overlapping, average > 15 km/h 10113ms
+   ✓ traffic_red (1)
+     ✓ AI never enters on red over 30 game minutes at rush hour 13153ms
+   ✓ scooter_swarm (1)
+     ✓ scooters filter to the 停等區 on red and launch first on green 17233ms
+   ✓ two_stage_left (1)
+     ✓ scooters turning left at 兩段式左轉 approaches wait in the 待轉區 and cross on the cross green 25210ms
+   ✓ traffic_density (1)
+     ✓ peaks at 08:00 and 18:00 and drops ≥ 70% at 03:00 7751ms
+   ✓ traffic_perf (1)
+     ✓ steps ~300 agents in < 2 ms per tick 3435ms
+stdout | tests/sim/wanted.test.ts > levels and police > M1-WNT-008: dispatch scales 1 / 3 / 5 units with level; level 3 comes from several sides
+[wnt008] units=1/3/5 spreadDeg=169
+
+stdout | tests/sim/wanted.test.ts > levels and police > M1-WNT-009: police close in on a stationary player within 60 s; scooters can use alleys
+[wnt009] d0=106 dMin=0.7 kind=police
+[wnt009b] alley 83 m: scooter 83 m, car 206 m
+
+stdout | tests/sim/wanted.test.ts > levels and police > M1-WNT-010: stopping next to police for 3 s at level ≥1 is an arrest: fine and respawn at the station
+[wnt010] arrestAt=3.02s money 820->320 distToStation=0.0
+
+stdout | tests/sim/wanted.test.ts > levels and police > M1-WNT-011: police remember vehicle/character; switching decays heat 2× faster; repeat offenders get faster response
+[wnt011] decay8s same=25.6 switched=51.2 response first=6.02s repeat=2.42s
+
+stdout | tests/sim/wanted.test.ts > levels and police > M1-WNT-012: in heavy rain police drive slower and no police scooters are sent
+[wnt012] dry vmax=20.9 kinds=police,policeScooter | storm rain=1.00 vmax=17.8 kinds=police
+
+stdout | tests/sim/wanted.test.ts > pedestrian reactions and temples > M1-PED-010: a fast scooter knocks a pedestrian down (no injury); they get up after 2–5 s and complain
+[ped010] hitAt=3.78 fallDur=4.18 complained=true bystander=flee
+
+stdout | tests/sim/wanted.test.ts > pedestrian reactions and temples > M1-WNT-017: no knock-downs inside temple zones — shoves are blocked with a hint
+[wnt017] pedState=idle hint=true inTemple=true
+
+stdout | tests/sim/wanted.test.ts > pedestrian reactions and temples > M1-WNT-018: a knock-out sends the player to the clinic with a bill (no death screen)
+[wnt018] hospital=true money 820->329 dist=0.0 health=1
+
+ ✓ tests/sim/wanted.test.ts (20 tests) 134702ms
+   ✓ crimes (2)
+     ✓ M1-WNT-001: every crime kind produces a crime event with a severity 4731ms
+     ✓ M1-WNT-001: gameplay offences are detected (shove on foot, arcade riding, hijack) 1851ms
+   ✓ traffic offences (1)
+     ✓ M1-WNT-001: riding through a red light and riding against a one-way street are offences 2456ms
+   ✓ witnesses (7)
+     ✓ M1-WNT-002: only pedestrians within 35 m with line of sight become witnesses 521ms
+     ✓ M1-WNT-003: witnesses report after 4–10 s; heat only rises on report 3450ms
+     ✓ M1-WNT-003: a witness who leaves (>60 m) or is scared off before calling does not report 5446ms
+     ✓ M1-WNT-004: CCTV reports crimes in view after 2 s 1961ms
+     ✓ M1-WNT-005: a crime nobody sees adds no heat 4367ms
+     ✓ M1-WNT-013: a police officer who sees a crime raises heat immediately 1064ms
+     ✓ M1-PED-011 / M1-WNT-003: in a crowded Ximending evening, a crime gets filmed and reported within 10 s 7895ms
+   ✓ levels and police (7)
+     ✓ M1-WNT-006: heat thresholds map to levels 1–3 with wantedLevel events 1165ms
+     ✓ M1-WNT-007: heat decays after 15 s out of sight and reaches 0; it does not decay in police view 15161ms
+     ✓ M1-WNT-008: dispatch scales 1 / 3 / 5 units with level; level 3 comes from several sides 28824ms
+     ✓ M1-WNT-009: police close in on a stationary player within 60 s; scooters can use alleys 13651ms
+     ✓ M1-WNT-010: stopping next to police for 3 s at level ≥1 is an arrest: fine and respawn at the station 1685ms
+     ✓ M1-WNT-011: police remember vehicle/character; switching decays heat 2× faster; repeat offenders get faster response 14657ms
+     ✓ M1-WNT-012: in heavy rain police drive slower and no police scooters are sent 19580ms
+   ✓ pedestrian reactions and temples (3)
+     ✓ M1-PED-010: a fast scooter knocks a pedestrian down (no injury); they get up after 2–5 s and complain 3804ms
+     ✓ M1-WNT-017: no knock-downs inside temple zones — shoves are blocked with a hint 1075ms
+     ✓ M1-WNT-018: a knock-out sends the player to the clinic with a bill (no death screen) 1050ms
+stdout | tests/sim/garbage.test.ts > garbage truck ritual > M1-PED-009: ~19:30 the truck plays its tune through Wanhua, ≥ 3 stops, residents with bags gather before and go home after
+[ped009] route=柳州街→柳州街→柳州街 stops=3 tune=elise arrivals=19:38,20:25,20:58 gatheredWithBags=7,6,9 bagsTossed=7,6,9 leftBehind25sAfter=0,0,0 maxSpeed=7.1m/s overlaps=0 audioFrames(source=11383, mismatch=0)
+
+stdout | tests/sim/garbage.test.ts > garbage truck ritual > M1-PED-009: the AudioBridge mapping drives the real garbage-truck player (positional, the event tune)
+[ped009] audio: truck source=777 tune=prayer distance=50.0m oneShots=6
+
+ ✓ tests/sim/garbage.test.ts (2 tests) 60496ms
+   ✓ garbage truck ritual (2)
+     ✓ M1-PED-009: ~19:30 the truck plays its tune through Wanhua, ≥ 3 stops, residents with bags gather before and go home after 60048ms
+ ✓ tests/unit/audio.engine.test.ts (16 tests) 1313ms
+   ✓ audio engine on a strict fake WebAudio context (13)
+     ✓ runs a long busy city session with every system and event without errors or range warnings 467ms
+ ✓ tests/unit/audio.sequencer.test.ts (21 tests) 695ms
+stdout | tests/sim/vehicles.test.ts > vehicle_envelope > scooter: 0–50 km/h in 2.8–4.5 s, 50→0 in 8–15 m, R(10 km/h) ≤ 3.5 m, top 85–105 km/h
+[vehicle_envelope] scooter {"t50":"3.30","brake":"12.2","R":"2.50","top":"87.4"}
+
+stdout | tests/sim/vehicles.test.ts > vehicle_envelope > car: 0–50 km/h in 3.5–6 s, 50→0 in 10–18 m, R(10 km/h) ≤ 6.5 m
+[vehicle_envelope] car {"t50":"3.80","brake":"14.4","R":"3.89"}
+
+stdout | tests/sim/vehicles.test.ts > vehicle_envelope > taxi drives like a car
+[vehicle_envelope] taxi {"t50":"4.15","brake":"14.9"}
+
+stdout | tests/sim/vehicles.test.ts > vehicle_lean > scooter reaches 90% of target lean within 0.25 s at 40 km/h and recentres within 0.3 s
+[vehicle_lean] {"t90":"0.167","recentre":"0.167"}
+
+stdout | tests/sim/vehicles.test.ts > vehicle_tunneling > a car at 150 km/h hits a building and stays outside it
+[vehicle_tunneling] {"maxZ":"197.80","finalKmh":"-0.0"}
+
+stdout | tests/sim/vehicles.test.ts > vehicle_wet > wet braking distance is at least 1.2× dry
+[vehicle_wet] {"scooterDry":"12.2","scooterWet":"17.5","carDry":"14.4","carWet":"20.7"}
+
+ ✓ tests/sim/vehicles.test.ts (8 tests) 1050ms
+   ✓ vehicle_envelope (3)
+     ✓ scooter: 0–50 km/h in 2.8–4.5 s, 50→0 in 8–15 m, R(10 km/h) ≤ 3.5 m, top 85–105 km/h 500ms
+stderr | tests/unit/i18n.test.ts > i18n runtime > interpolates vars, groups digits and resolves @key vars; switches language with listeners
+[i18n] missing key no.such.key
+
+ ✓ tests/unit/i18n.test.ts (7 tests) 519ms
+   ✓ UI source uses the string tables (2)
+     ✓ has no hard-coded CJK text in UI/boot code 352ms
+ ✓ tests/unit/audio.dsp.test.ts (25 tests) 234ms
+ ✓ tests/unit/audio.tunes.test.ts (12 tests) 53ms
+ ✓ tests/unit/audio.vehicle.test.ts (15 tests) 58ms
+ ✓ tests/unit/ui.test.ts (9 tests) 11ms
+ ✓ tests/unit/core.test.ts (6 tests) 9ms
+ ✓ tests/unit/audio.mixer.test.ts (7 tests) 8ms
+ ✓ tests/unit/bindings.test.ts (3 tests) 7ms
+ ✓ tests/unit/credits.test.ts (3 tests) 7ms
+ ✓ tests/sim/world.test.ts (13 tests) 19187ms
+   ✓ world_projection (2)
+     ✓ keeps landmarks where the raw OSM source puts them (< 2 m) and aligns TWD97 with OSM (median < 3 m) 3304ms
+   ✓ world_chunks (2)
+     ✓ is deterministic: two offline builds produce identical files 14729ms
+   ✓ world_buildings (2)
+     ✓ infill never covers a carriageway centreline 652ms
+stdout | tests/sim/peds.test.ts > ped graph navigation > M1-PED-003: roads are crossed only on crossing edges, and nobody steps off the curb on red
+[ped003] crossingEdges=2018 signalised=1111 nonCrossingEdgesAcrossCarriageways=0 startsOnSignalisedCrossings=512 startedOnRed=0 pedsWaitedAtRed=251
+
+stdout | tests/sim/peds.test.ts > the city runs on the clock > M1-PED-004: 06:00–09:00 — breakfast shops get busy and elders are out (晨運 in the park, slow strolls)
+[ped004] place=kunming breakfastShops=18 near@07:30=46.1 near@15:00=7.8 share@07:30=0.439 share@15:00=0.190 | 06:30 longfu peds=51 elders=32 (63%) exercising=10 strollSpeed=0.98 vs others 1.23 m/s
+
+stdout | tests/sim/peds.test.ts > the city runs on the clock > M1-PED-005: rush hour — at 08:00 MRT exits are ≥ 4× as busy as at 03:00
+[ped005] mrt_ximen 03:00=4.8 08:00=69.9 ratio=14.6 | mrt_longshan 03:00=1.5 08:00=32.2 ratio=21.9
+
+stdout | tests/sim/peds.test.ts > the city runs on the clock > M1-PED-006: the night market at 20:00 has ≥ 3× the people of 14:00
+[ped006] nightmarket 14:00=14.4 20:00=263.2 ratio=18.3
+
+stdout | tests/sim/peds.test.ts > the city runs on the clock > M1-PED-007: at 19:00 the 艋舺龍福寺 forecourt holds ≥ 15 people and worshippers face the hall
+[ped007] forecourt@19:00 people=45.1 worshipping=14.4 facingHall=13/13 | @14:00 people=5.2 worshipping=1.1
+
+stdout | tests/sim/peds.test.ts > the city runs on the clock > M1-PED-008: at 01:00 the streets are quiet but convenience stores still have people at the door
+[ped008] 01:00 peds=12.0 storesWithPeopleAtDoor=3.0/3 (POIs without a visible storefront skipped: 1) | 19:00 peds=243.0
+
+stdout | tests/sim/peds.test.ts > weather and street life > M1-PED-012: rain — ≥ 40% fewer people on the street, more of them under the 騎樓, umbrellas up
+[ped012] dry peds=109.0 inArcades=31% umbrellas=0% | storm peds=53.0 (−51%) inArcades=40% umbrellasInTheOpen=79%
+
+stdout | tests/sim/peds.test.ts > weather and street life > M1-PED-013: evening queues line up in front of 雞排 / 珍奶 counters and night-market stalls
+[ped013] lines(≥2)=11 [stall:10 bubbletea:1] queuers=30 longest=5 lineGeometryOk=29/30 | 10:00 stall/雞排 queuers=0
+
+stdout | tests/sim/peds.test.ts > weather and street life > M1-PED-015: ≥ 8 distinct looks (type × clothing × accessories) in the real crowd
+[ped015] distinctLooks=477 types=tourist,adult,student,office,resident,elder shirtColours=40 accessories=0,1,2 greyHairedElders=49/49 garbageBagAccessory=3
+
+stdout | tests/sim/peds.test.ts > weather and street life > M1-PED-016: 400+ pedestrians step in < 2 ms per tick (Node)
+[ped016] peds=645 (min 645) pedStep=0.455ms/tick wholeSim=3.14ms/tick agents=145
+
+stdout | tests/sim/peds.test.ts > weather and street life > M1-PED-018: no pedestrian ever appears inside a building (every spawn ≥ 0.3 m clear of walls)
+[ped018] spawns=1751 + wall-hugging requests=59: inside or < 0.3 m from a wall=0, closest=0.33 m
+
+ ✓ tests/sim/peds.test.ts (12 tests) 381558ms
+   ✓ ped graph navigation (2)
+     ✓ M1-PED-002: 500 random origin/destination pairs on the ped graph are routed and walked to the end (≥ 98%) 72872ms
+     ✓ M1-PED-003: roads are crossed only on crossing edges, and nobody steps off the curb on red 84521ms
+   ✓ the city runs on the clock (5)
+     ✓ M1-PED-004: 06:00–09:00 — breakfast shops get busy and elders are out (晨運 in the park, slow strolls) 21331ms
+     ✓ M1-PED-005: rush hour — at 08:00 MRT exits are ≥ 4× as busy as at 03:00 36108ms
+     ✓ M1-PED-006: the night market at 20:00 has ≥ 3× the people of 14:00 18920ms
+     ✓ M1-PED-007: at 19:00 the 艋舺龍福寺 forecourt holds ≥ 15 people and worshippers face the hall 15078ms
+     ✓ M1-PED-008: at 01:00 the streets are quiet but convenience stores still have people at the door 21120ms
+   ✓ weather and street life (5)
+     ✓ M1-PED-012: rain — ≥ 40% fewer people on the street, more of them under the 騎樓, umbrellas up 30864ms
+     ✓ M1-PED-013: evening queues line up in front of 雞排 / 珍奶 counters and night-market stalls 20541ms
+     ✓ M1-PED-015: ≥ 8 distinct looks (type × clothing × accessories) in the real crowd 4226ms
+     ✓ M1-PED-016: 400+ pedestrians step in < 2 ms per tick (Node) 4608ms
+     ✓ M1-PED-018: no pedestrian ever appears inside a building (every spawn ≥ 0.3 m clear of walls) 50799ms
+
+ Test Files  17 passed (17)
+      Tests  189 passed (189)
+   Start at  11:04:23
+   Duration  381.95s (tests 100%)
+
+EXIT 0

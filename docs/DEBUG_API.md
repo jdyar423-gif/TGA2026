@@ -84,6 +84,14 @@ __game.hasSave(): boolean      // 存檔槽有可讀的存檔（標題畫面「�
 __game.saveHash(): string      // 目前持久狀態的 stateHash（決定性比對用）
 ```
 
+## 音訊
+
+```ts
+__game.audio(): { started: boolean; state: 'suspended'|'running'|'closed'; oneShots: number; aiVoices: number[];
+                  layers: Record<string, number>; playerEngine; sirens; garbageTruck } | null   // null = ?norender
+```
+第一次按鍵／點擊後 `started` 為 true、`state` 轉為 `running`；`layers` 是平滑後的環境音層音量（0..1）。
+
 ## UI（`window.__ui`）
 
 實作：`src/ui/UIRoot.ts`。`__game.ready` 為真時 UI 已掛載（同一個 task 內）。

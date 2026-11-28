@@ -28,6 +28,7 @@ export class GameRenderer {
   rig: CameraRig;
   backend: 'webgpu' | 'webgl' = 'webgl';
   private bloomNode!: ReturnType<typeof bloom>;
+  private graded: any = null; private aa: any = null;
   private lastFocus = new THREE.Vector3();
   info = { drawCalls: 0, triangles: 0, frameMs: 0 };
 
@@ -71,8 +72,9 @@ export class GameRenderer {
     const em = scenePass.getTextureNode('emissive');
     this.bloomNode = bloom(em, 0.85, 0.45, 0.0);
     const graded = renderOutput(out.add(this.bloomNode));
+    this.graded = graded; this.aa = fxaa(graded);
     this.pipeline.outputColorTransform = false;
-    this.pipeline.outputNode = this.quality === 'low' ? graded : fxaa(graded);
+    this.pipeline.outputNode = this.quality === 'low' ? graded : this.aa;
     window.addEventListener('resize', () => this.resize());
   }
 
@@ -90,6 +92,9 @@ export class GameRenderer {
     this.renderer.shadowMap.enabled = q !== 'low';
     this.env.sun.castShadow = q !== 'low';
     (this.world as unknown as { quality: Quality }).quality = q;
+    // post-processing follows the preset too: low drops the FXAA pass
+    this.pipeline.outputNode = q === 'low' ? this.graded : this.aa;
+    this.pipeline.needsUpdate = true;
     this.resize();
   }
 

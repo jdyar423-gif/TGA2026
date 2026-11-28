@@ -207,6 +207,10 @@ export class Game {
       const v = this.sim.spawnVehicle('scooter', pl.x, pl.z, pl.heading);
       this.sim.player.mount(v);
       if (this.gfx) { this.gfx.rig.mode = 'follow'; this.gfx.rig.snapBehind(pl.heading); }
+      // populate the street around the new spot for this hour (same as the fixed-camera bookmarks)
+      this.sim.peds.peds.length = 0;
+      this.sim.peds.prewarm();
+      this.sim.traffic.prewarm();
       return true;
     }
     const r = b.arcade ? resolveArcade(b, this.world.manifest.places, (x, z, rr) => this.sim.query.buildingsNear(x, z, rr)) : resolveBookmark(b, this.world.manifest.places);

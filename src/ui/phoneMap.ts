@@ -22,6 +22,9 @@ export function markerFilter(kind: UIView['markers'][number]['kind']): Exclude<M
 export class PhoneMap {
   readonly el: HTMLElement;
   private readonly cv = h('canvas', { class: 'pm-cv' });
+  private lastLabels: string[] = []; private lastMarkers = 0;
+  /** Debug/e2e read-out: street names and the number of markers drawn last frame. */
+  debug(): { labels: string[]; markers: number } { return { labels: [...this.lastLabels], markers: this.lastMarkers }; }
   private readonly ctx: CanvasRenderingContext2D;
   private readonly sprites = new LabelSprites();
   private readonly scaleTxt = h('span');
@@ -175,6 +178,7 @@ export class PhoneMap {
       measure: (s, sign) => this.sprites.measure(s, sign ? 'lightSign' : 'light'), minRank: this.zoom < 0.4 ? 5 : this.zoom < 0.7 ? 4 : 2,
       signNames: this.mc.routeStreets(), avoid: [...avoid, ...places.map((p) => p.box)], avoidPlain: polylineBoxes(ahead, 6 * K, 10 * K),
     });
+    this.lastLabels = streets.map((l) => l.text); this.lastMarkers = items.length;
     drawLabels(ctx, this.sprites, streets, 'light', 'lightSign', 'plain');
     if (ahead.length || done.length) drawRoute(ctx, ahead, done, [], K * 0.9, 'light');
     drawLabels(ctx, this.sprites, streets, 'light', 'lightSign', 'sign');

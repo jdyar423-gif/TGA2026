@@ -7,6 +7,7 @@ import { LanePaths, PathGeom } from './LanePaths';
 import { GREEN, YELLOW } from './Signals';
 import { RAPIER, IG_TRAFFIC, groups, G_TRAFFIC, G_STATIC, G_VEHICLE, G_CHAR } from '../physics/Physics';
 import { DT, clamp, quatFromHeading } from '../../core/math';
+import type { Ped } from '../peds/PedSystem';
 
 export type AgentKind = 'car' | 'taxi' | 'scooter' | 'bus' | 'police' | 'policeScooter' | 'garbageTruck';
 
@@ -62,6 +63,7 @@ export class TrafficSystem implements SimSystem {
   private junction = new Map<number, Agent[]>();    // node -> agents on connections there
   private twoBoxes = new Map<string, WaitBox>();    // `${seg}:${node}`
   private grid = new Map<number, Agent[]>();        // 6 m spatial hash for proximity sensing
+  private pedGrid = new Map<number, Ped[]>();       // 8 m buckets of pedestrians (rebuilt every step)
   private boxCount = new Map<number, number>();     // lane -> scooters assigned to its box
   /** agents at time-of-day density 1.0 (the rush-hour peaks reach ~1.15×) */
   base = 230;
@@ -235,7 +237,9 @@ export class TrafficSystem implements SimSystem {
     for (const l of this.laneOcc) l.length = 0;
     this.junction.clear();
     for (const a of this.agents) {
-      if (a.two || a.state === 'hit' || a.scripted) continue; // scripted agents (police) are seen via the proximity grid only
+      // scripted agents (police) are seen via the proximity grid only; the garbage truck follows lanes, so followers
+      // also see it as their IDM leader (it keeps elem/s/onConn current)
+      if (a.two || a.state === 'hit' || (a.scripted && a.kind !== 'garbageTruck')) continue;
       if (a.onConn) {
         const c = this.conn(a.elem);
         this.laneOcc[c.to].push(a);
@@ -252,6 +256,9 @@ export class TrafficSystem implements SimSystem {
     }
     this.grid.clear();
     for (const a of this.agents) { if (a.dead) continue; const k = gkey(a.x, a.z); const l = this.grid.get(k); if (l) l.push(a); else this.grid.set(k, [a]); }
+    // pedestrians in 8 m buckets (each agent only looks at the few around it)
+    this.pedGrid.clear();
+    for (const p of sim.peds.peds) { const k = pkey(Math.floor(p.x / 8), Math.floor(p.z / 8)); const l = this.pedGrid.get(k); if (l) l.push(p); else this.pedGrid.set(k, [p]); }
     const pv = sim.player.mode === 'vehicle' ? sim.player.vehicle : null;
     for (const a of this.agents) {
       a.px = a.x; a.pz = a.z; a.ph = a.h;
@@ -396,23 +403,25 @@ export class TrafficSystem implements SimSystem {
       if (ahead > 0 && ahead < 30 && side < sp.halfW + v.def.half[0] + 0.2) consider(ahead - sp.len / 2 - v.def.half[2] - 0.6, Math.max(0, v.speed));
     }
     // pedestrians stepping into the lane
-    for (const p of sim.peds.peds) {
-      const dx = p.x - a.x, dz = p.z - a.z;
-      if (Math.abs(dx) > 14 || Math.abs(dz) > 14) continue;
-      const ahead = dx * fx + dz * fz, side = Math.abs(dx * fz - dz * fx);
-      if (ahead > 0 && ahead < 10 && side < sp.halfW + 0.4) {
-        // someone walking in the lane (old streets without sidewalks): swing around them when the lane leaves room,
-        // like a Taipei rider would, instead of crawling behind at walking pace. Until we are clear of them they stay
-        // our leader (we slow while moving over).
-        if (!a.onConn && ahead > sp.len / 2 + 1.2) {
-          const lw = this.lane(a.elem).width, edge = lw / 2 - sp.halfW - 0.15;
-          const pedLat = a.lat - (dx * fz - dz * fx); // pedestrian offset from the lane centre (right of travel = +)
-          const need = sp.halfW + 0.75;
-          const cand = [pedLat - need, pedLat + need].filter((l) => Math.abs(l) <= edge).sort((p, q) => Math.abs(p - a.lat) - Math.abs(q - a.lat));
-          if (cand.length) { a.passLat = cand[0]; a.passT = 1.2; }
-        }
-        consider(ahead - sp.len / 2 - 0.8, 0);
-      } else if (ahead > 0 && ahead < 8 && side < sp.halfW + 1.1 && a.v > 5) consider(ahead + 4, 3); // ease off passing close
+    for (let gx = Math.floor((a.x - 10) / 8); gx <= Math.floor((a.x + 10) / 8); gx++) for (let gz = Math.floor((a.z - 10) / 8); gz <= Math.floor((a.z + 10) / 8); gz++) {
+      const l = this.pedGrid.get(pkey(gx, gz)); if (!l) continue;
+      for (const p of l) {
+        const dx = p.x - a.x, dz = p.z - a.z;
+        const ahead = dx * fx + dz * fz, side = Math.abs(dx * fz - dz * fx);
+        if (ahead > 0 && ahead < 10 && side < sp.halfW + 0.4) {
+          // someone walking in the lane (old streets without sidewalks): swing around them when the lane leaves room,
+          // like a Taipei rider would, instead of crawling behind at walking pace. Until we are clear of them they stay
+          // our leader (we slow while moving over).
+          if (!a.onConn && ahead > sp.len / 2 + 1.2) {
+            const lw = this.lane(a.elem).width, edge = lw / 2 - sp.halfW - 0.15;
+            const pedLat = a.lat - (dx * fz - dz * fx); // pedestrian offset from the lane centre (right of travel = +)
+            const need = sp.halfW + 0.75;
+            const cand = [pedLat - need, pedLat + need].filter((q) => Math.abs(q) <= edge).sort((q, r) => Math.abs(q - a.lat) - Math.abs(r - a.lat));
+            if (cand.length) { a.passLat = cand[0]; a.passT = 1.2; }
+          }
+          consider(ahead - sp.len / 2 - 0.8, 0);
+        } else if (ahead > 0 && ahead < 8 && side < sp.halfW + 1.1 && a.v > 5) consider(ahead + 4, 3); // ease off passing close
+      }
     }
     // IDM
     const v = a.v, v0 = a.v0 * (sim.clock.weather.rain > 0.5 ? 0.85 : 1);
@@ -586,6 +595,7 @@ export class TrafficSystem implements SimSystem {
 
   onImpact(a: Agent, fx: number, fz: number, force: number): void {
     if (a.state === 'hit' || !a.body) return;
+    if (a.scripted && a.kind === 'garbageTruck') return; // 9 t of truck on its round: it does not get shoved around
     a.state = 'hit'; a.hitT = 6; a.v = 0;
     const b = a.body;
     b.setBodyType(RAPIER.RigidBodyType.Dynamic, true);
@@ -613,3 +623,4 @@ export class TrafficSystem implements SimSystem {
 
 const tmp2 = { x: 0, z: 0, h: 0 };
 function gkey(x: number, z: number): number { return (Math.floor(x / 6) + 2000) * 5000 + (Math.floor(z / 6) + 2000); }
+function pkey(gx: number, gz: number): number { return (gx + 4096) * 8192 + (gz + 4096); }

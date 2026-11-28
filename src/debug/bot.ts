@@ -13,6 +13,8 @@ export class MissionBot {
   private bestD = Infinity;
   private stallT = 0;
   private parkT = 0;
+  /** where evade() decided to hide (null = not evading) */
+  private evadeGoal: [number, number] | null = null;
   readonly log: string[] = [];
 
   constructor(private sim: Sim) { this.ap = new Autopilot(sim); }
@@ -41,6 +43,9 @@ export class MissionBot {
     if (onFoot && this.parkT > 0 && o.target) {
       const pos = p.pos;
       if (Math.hypot(o.target[0] - pos.x, o.target[1] - pos.z) > 3) return this.ap.walk(o.target[0], o.target[1]);
+      // walked up and the step still isn't done (it wants us on the bike, e.g. a passenger): go back for the vehicle
+      this.parkT += 1 / 60;
+      if (this.parkT > 4) { this.parkT = 0; this.stallT = -20; }
       return neutralInput();
     }
     if (onFoot) {
@@ -50,12 +55,14 @@ export class MissionBot {
       return neutralInput();
     }
     if (sim.wanted.level > 0) return this.evade();
+    if (this.evadeGoal) { this.evadeGoal = null; this.evadeT = 0; this.lastTarget = ''; } // chase over: back to the objective
     if (!o.target) return { ...neutralInput(), brake: 1 };
     const key = `${o.key}:${o.target[0].toFixed(0)},${o.target[1].toFixed(0)}`;
     if (key !== this.lastTarget) { this.ap.goTo(o.target[0], o.target[1], { arriveR: 4 }); this.lastTarget = key; this.log.push(o.key); this.bestD = Infinity; this.stallT = 0; this.parkT = 0; }
     // close to the marker but not getting closer (one-way loop, kerb, wall): park and walk the last bit, like a rider would
     const d = this.ap.distToGoal();
-    if (d < this.bestD - 1) { this.bestD = d; this.stallT = 0; } else this.stallT += 1 / 60;
+    // waiting at a red light is not being stuck
+    if (d < this.bestD - 1) { this.bestD = d; this.stallT = Math.min(this.stallT, 0); } else if (this.ap.limit !== 'signal') this.stallT += 1 / 60;
     if (this.parkT > 0 || (d < 45 && this.stallT > 6)) {
       this.parkT += 1 / 60;
       if (p.mode === 'vehicle') return { ...neutralInput(), brake: 1, interact: true };
@@ -72,9 +79,9 @@ export class MissionBot {
       const cops = sim.wanted.police.filter((a) => !a.dead);
       const nearest = cops.length ? Math.min(...cops.map((c) => Math.hypot(c.x - pos.x, c.z - pos.z))) : Infinity;
       this.evadeT -= 1 / 60;
-      const hiding = this.ap.distToGoal() < 14;
+      const hiding = !!this.evadeGoal && Math.hypot(this.evadeGoal[0] - pos.x, this.evadeGoal[1] - pos.z) < 14;
       if (hiding && nearest > 110 && sim.wanted.sinceSeen > 2) return { ...neutralInput(), brake: 1 };
-      if (this.evadeT <= 0 || (hiding && nearest <= 110)) {
+      if (this.evadeT <= 0 || !this.evadeGoal || (hiding && nearest <= 110)) {
         let ax = 0, az = 0; for (const c of cops) { ax += c.x - pos.x; az += c.z - pos.z; }
         const away = cops.length ? Math.atan2(-ax, -az) : p.vehicle!.heading();
         let best: [number, number] | null = null, score = -Infinity;
@@ -92,7 +99,7 @@ export class MissionBot {
         if (!best) { const b = sim.world.manifest.bounds; best = [Math.min(b.maxX - 60, Math.max(b.minX + 60, pos.x + Math.sin(away) * 300)), Math.min(b.maxZ - 60, Math.max(b.minZ + 60, pos.z + Math.cos(away) * 300))]; }
         // ignore lights only while a unit is close behind; otherwise ride lawfully (no new crimes, no crashes)
         this.ap.goTo(best[0], best[1], { obeySignals: nearest > 90, maxSpeed: 15, arriveR: 10 });
-        this.evadeT = 20; this.lastTarget = '';
+        this.evadeGoal = best; this.evadeT = 20; this.lastTarget = '';
       }
       this.ap.opts.obeySignals = nearest > 90;
       return this.ap.drive();

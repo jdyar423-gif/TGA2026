@@ -84,6 +84,8 @@ export function installDebugApi(game: Game, version: string): Record<string, unk
       };
     },
     errors: () => game.errors.slice(),
+    /** Audio state after the first user gesture: context state, live voices and ambience layer levels. */
+    audio: () => { const a = game.audio; if (!a) return null; return { started: a.gestureStarted, ...(a.engine.debugInfo?.() ?? {}) }; },
     bot: {
       /** Let the playtest bot play a main mission (walks to the marker, rides with the GPS autopilot). */
       mission: (id: string) => {

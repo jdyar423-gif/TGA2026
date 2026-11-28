@@ -12,6 +12,7 @@ import type { SimEvent } from './events';
 import { Rng } from '../core/rng';
 import { SignalSystem } from './traffic/Signals';
 import { PedSystem } from './peds/PedSystem';
+import { GarbageSystem } from './peds/Garbage';
 import { TrafficSystem } from './traffic/Traffic';
 import { WantedSystem } from './wanted/Wanted';
 import { OffenseSystem } from './player/Offenses';
@@ -42,6 +43,7 @@ export class Sim {
   readonly systems: SimSystem[] = [];
   signals!: SignalSystem;
   peds!: PedSystem;
+  garbage!: GarbageSystem;
   traffic!: TrafficSystem;
   wanted!: WantedSystem;
   offenses!: OffenseSystem;
@@ -79,13 +81,14 @@ export class Sim {
     this.traffic = new TrafficSystem(this);
     this.wanted = new WantedSystem(this);
     this.offenses = new OffenseSystem();
+    this.garbage = new GarbageSystem(this);
     this.missions = new MissionSystem(this);
     this.race = new RaceSystem(this);
     this.claw = new ClawSystem(this);
     this.social = new SocialSystem(this);
     this.delivery = new DeliverySystem(this);
     // order: missions may post messages; social reads this tick's crime/report/mission events after them
-    this.systems.push(this.signals, this.traffic, this.peds, this.offenses, this.wanted, this.missions, this.race, this.claw, this.social, this.delivery);
+    this.systems.push(this.signals, this.traffic, this.peds, this.garbage, this.offenses, this.wanted, this.missions, this.race, this.claw, this.social, this.delivery);
   }
 
   newId(): number { return this.nextId++; }
@@ -257,18 +260,25 @@ export class Sim {
   }
 
   /** 全日便利 / 好厝邊: buy a drink at the door — costs NT$25, restores stamina, door chime (M1-PLY-007). */
-  tryBuyDrink(): boolean {
-    const p = this.player, pos = p.pos, ch = p.chars[p.active];
-    if (ch.money < 25) return false;
+  /** The convenience store whose door the player (on foot) is standing at, if any (4.5 m). */
+  storeNear(): { x: number; z: number; nameZh: string; nameEn: string } | null {
+    const p = this.player; if (p.mode !== 'foot') return null;
+    const pos = p.pos;
     for (const c of this.world.chunks.values()) for (const poi of c.pois) {
-      if (poi.kind !== 'convenience' || Math.hypot(poi.x - pos.x, poi.z - pos.z) > 4.5) continue;
-      ch.money -= 25; p.stamina = 1;
-      this.emit({ type: 'money', delta: -25, reason: 'store' });
-      this.emit({ type: 'sfx', name: 'store_chime', x: poi.x, y: 1.5, z: poi.z, intensity: 1 });
-      this.emit({ type: 'toast', key: 'toast.drink', vars: { name: poi.nameZh } });
-      return true;
+      if (poi.kind === 'convenience' && Math.hypot(poi.x - pos.x, poi.z - pos.z) <= 4.5) return poi;
     }
-    return false;
+    return null;
+  }
+
+  tryBuyDrink(): boolean {
+    const p = this.player, ch = p.chars[p.active];
+    if (ch.money < 25) return false;
+    const poi = this.storeNear(); if (!poi) return false;
+    ch.money -= 25; p.stamina = 1;
+    this.emit({ type: 'money', delta: -25, reason: 'store' });
+    this.emit({ type: 'sfx', name: 'store_chime', x: poi.x, y: 1.5, z: poi.z, intensity: 1 });
+    this.emit({ type: 'toast', key: 'toast.drink', vars: { name: poi.nameZh } });
+    return true;
   }
 
   /** Crash damage to the active character (helmet-and-airbag comedy, no gore). */

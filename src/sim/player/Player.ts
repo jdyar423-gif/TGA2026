@@ -103,6 +103,13 @@ export class Player {
         if (rise > 0.03 && rise <= 0.36) { ny = top + 0.86; mv.x = desired.x; mv.z = desired.z; }
       }
     }
+    // straddling a kerb edge: the rounded capsule bottom can rest on the edge with the centre over the kerb top, feet
+    // clipping into it — settle onto the top instead (≤ 0.36 m, same as a step)
+    if (this.grounded && this.vy <= 0) {
+      const feet = ny - 0.85, under = this.phys.groundY(p.x + mv.x, p.z + mv.z, feet + 0.42);
+      const rise = under - feet;
+      if (rise > 0.04 && rise <= 0.36) { ny = under + 0.86; this.vy = 0; }
+    }
     if (ny < 0.85) { ny = 0.85; this.vy = 0; } // capsule centre never below ground (half height 0.55 + r 0.3)
     this.body.setNextKinematicTranslation({ x: p.x + mv.x, y: ny, z: p.z + mv.z });
     this.grounded = this.kcc.computedGrounded() || ny <= 0.86;

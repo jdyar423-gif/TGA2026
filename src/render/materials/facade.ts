@@ -6,7 +6,7 @@
 import * as THREE from 'three/webgpu';
 import T from '../tsl';
 import { pixelWorld } from './aa';
-const { Fn, uv, attribute, uniform, vec2, vec3, float, mix, step, smoothstep, fract, floor, sin, max, abs, mx_noise_float, clamp, select, texture, positionWorld, If, struct } = T;
+const { Fn, uv, attribute, uniform, vec2, vec3, float, mix, step, smoothstep, fract, floor, mod, dot, sin, max, abs, mx_noise_float, clamp, select, texture, positionWorld, If, struct } = T;
 
 const FacadeOut = struct({ col: 'vec3', rough: 'float', metal: 'float', emis: 'vec3' });
 
@@ -200,7 +200,13 @@ export function createFacadeMaterial(lightmap: THREE.Texture): { material: THREE
       const cab = step(0.12, fract(U.div(0.9))).mul(step(fract(U.div(0.9)), 0.92)).mul(step(0.2, V)).mul(step(V, 2.3));
       const cabCol = mix(vec3(1.0, 0.45, 0.75), vec3(0.4, 0.85, 1.0), step(0.5, fract(floor(U.div(0.9)).mul(0.37))));
       const cardClaw = mix(vec3(0.3, 0.25, 0.35), cabCol, cab);
-      const interior0 = cardShelves.mul(isB(0)).add(cardShoes.mul(isB(1))).add(cardClothes.mul(isB(2))).add(cardDrinks.mul(isB(3)))
+      // generic shops (no trade from the sign) get one of six trades per bay; consecutive bays always differ
+      // (step 5 mod 6), so a row of small shops never shows the same card twice in a row
+      const gv = floor(mod(shopBay.mul(5.0).add(floor(fract(seedI.mul(0.618)).mul(6.0))).add(0.5), 6.0));
+      const isG = (k: number) => isB(0).mul(step(abs(gv.sub(k)), 0.5));
+      const interior0 = cardShelves.mul(isG(0)).add(cardClothes.mul(isG(1))).add(cardShoes.mul(isG(2))).add(cardDrinks.mul(isG(3)))
+        .add(cardEat.mul(isG(4))).add(cardFabric.mul(isG(5)))
+        .add(cardShoes.mul(isB(1))).add(cardClothes.mul(isB(2))).add(cardDrinks.mul(isB(3)))
         .add(cardFried.mul(isB(4))).add(cardConv.mul(isB(5))).add(cardFabric.mul(isB(6))).add(cardEat.mul(isB(7)))
         .add(cardHard.mul(isB(8))).add(cardClinic.mul(isB(9))).add(cardLobby.mul(isB(10))).add(cardClaw.mul(isB(11)));
       const brightBiz = float(1).add(isB(5).mul(0.6)).add(isB(9).mul(0.3)).add(isB(11).mul(0.4)).sub(isB(8).mul(0.45)).sub(isB(10).mul(0.3));
@@ -236,8 +242,10 @@ export function createFacadeMaterial(lightmap: THREE.Texture): { material: THREE
       const frameCol = fcol.mul(0.55).mul(float(1).sub(grime.mul(0.4)));
       const inside = mix(shutter, interior.mul(0.22), open);
       col.assign(mix(frameCol, inside, openArea));
-      const bright = mix(float(0.12), float(0.34), uNight).mul(sh.mul(0.4).add(0.8)).mul(brightBiz);
-      emis.assign(interior.mul(open).mul(openArea).mul(bright));
+      const bright = mix(float(0.12), float(0.3), uNight).mul(sh.mul(0.4).add(0.8)).mul(brightBiz);
+      // pale interiors (white shelves, clinics) glow less so a row of open shops doesn't blow out at night
+      const lum = dot(interior, vec3(0.3, 0.55, 0.15));
+      emis.assign(interior.mul(open).mul(openArea).mul(bright).mul(float(1).sub(smoothstep(0.55, 0.95, lum).mul(0.4))));
       rough.assign(mix(float(0.6), float(0.35), open));
       metal.assign(float(0.3).mul(float(1).sub(open)).mul(openArea));
     });
