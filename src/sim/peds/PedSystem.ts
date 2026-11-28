@@ -410,8 +410,10 @@ export class PedSystem implements SimSystem {
     let total = 0;
     const w: number[] = [];
     for (const o of opts) {
-      let v = (o.to === from ? 0.05 : 1) * (0.3 + (this.nodeWeight[o.to] || 0.5));
-      if (raining) { const k = edges[o.edge].kind; v *= this.w.roof[o.edge] ? 4.5 : k === 'arcade' ? 3 : k === 'crossing' ? 1 : 0.55; }
+      const k = edges[o.edge].kind, roofed = this.w.roof[o.edge] === 1;
+      // in rain people head for cover — even turning back to the arcade they just left
+      let v = (o.to === from && !(raining && roofed) ? 0.05 : 1) * (0.3 + (this.nodeWeight[o.to] || 0.5));
+      if (raining) v *= roofed ? 8 : k === 'arcade' ? 5 : k === 'crossing' ? 1 : 0.35;
       w.push(v); total += v;
     }
     let r = sim.rng.next() * total;
@@ -873,6 +875,13 @@ export class PedSystem implements SimSystem {
 
   /** Rain starts: someone near the player says so (subtitles). */
   private rainStarts(sim: Sim): void {
+    // people on errands re-plan with the rain costs (along the 騎樓 where there is one)
+    const rain = sim.clock.weather.rain;
+    for (const p of this.peds) {
+      if (!p.task || p.task.phase !== 'route' || !p.route) continue;
+      const r = this.router.route(p.b, p.task.anchor, { rain, maxExpand: 2500 });
+      if (r) { p.route = r; p.routeI = 0; }
+    }
     const pp = sim.player.pos;
     if (this.peds.some((p) => Math.hypot(p.x - pp.x, p.z - pp.z) < 18)) sim.emit({ type: 'subtitle', speaker: 'npc.passerby', key: `bark.rain.${sim.rng.int(0, 3)}`, duration: 2.5 });
   }

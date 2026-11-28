@@ -105,7 +105,9 @@ export function createFacadeMaterial(lightmap: THREE.Texture): { material: THREE
     const sideWin = step(0.72, cellHash).mul(isKind(1)); // sparse windows on side walls
     const wm = winMask.mul(isKind(0).add(sideWin));
     If(isWall.greaterThan(0.5), () => {
-      const wallCol = weathered.mul(slab.mul(0.12).add(1));
+      // floor lines: a pale concrete ledge (雨遮 / slab edge) with a dark drip shadow under it — reads at distance
+      const dripShadow = step(0.06, fv).mul(step(fv, 0.1)).mul(step(groundH, V));
+      const wallCol = mix(weathered, vec3(0.6, 0.6, 0.57).mul(weathered.add(0.35)), slab.mul(0.75)).mul(float(1).sub(dripShadow.mul(0.38)));
       // window anatomy: aluminium frame, sliding mullion, curtain halves, furniture silhouette (lower third)
       const wu = fu.sub(0.13).div(0.74), wv = fv.sub(0.3).div(0.56);
       const frameW = mix(float(0.05), float(0.5), smoothstep(0.04, 0.12, pix.div(bayW)));

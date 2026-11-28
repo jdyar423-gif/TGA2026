@@ -115,8 +115,9 @@ export class Autopilot {
       if (a.dead) continue;
       const dx = a.x - pos.x, dz = a.z - pos.z;
       if (Math.abs(dx) > 30 || Math.abs(dz) > 30) continue;
-      // overtaking a stalled vehicle: ignore it while we swing past on the left
-      if (this.overtakeT > 0 && a.v < 1) continue;
+      // overtaking a stalled vehicle: ignore it while we swing past on the left — but never a police unit (it is there
+      // to stop us) and never one we are about to touch
+      if (this.overtakeT > 0 && a.v < 1 && !a.scripted && Math.hypot(dx, dz) > a.spec.len / 2 + 2.5) continue;
       for (const [ux, uz] of dirs) {
         const ahead = dx * ux + dz * uz, lat = Math.abs(dx * uz - dz * ux);
         const gap = ahead - a.spec.len / 2 - v.def.half[2];

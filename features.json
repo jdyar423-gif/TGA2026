@@ -148,8 +148,8 @@
    "立面可見冷氣室外機（實例化）"
   ],
   "verify": "eval:art.taipei",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/art/M0-20261128-1031.md 渲染功能清單「REN-003 屋頂與冷氣 | 看得到 | 水塔、藍色鐵皮加蓋、冷氣室外機都在」"
  },
  {
   "id": "M0-REN-004",
@@ -162,8 +162,8 @@
    "字形正確無缺字"
   ],
   "verify": "eval:art.craft",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/art/M0-20261128-1031.md 渲染功能清單「REN-004 招牌 | 看得到 | 直立、橫式、夜間發光都有，沒看到缺字」"
  },
  {
   "id": "M0-REN-005",
@@ -176,8 +176,8 @@
    "騎樓地面高低不平（不同材質段）"
   ],
   "verify": "eval:art.taipei",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/art/M0-20261128-1031.md 渲染功能清單「REN-005 騎樓 | 看得到 | 柱列、日光燈天花、騎樓內機車與塑膠椅、地坪高低差都在」"
  },
  {
   "id": "M0-REN-006",
@@ -203,8 +203,8 @@
    "遠景有大氣霧化"
   ],
   "verify": "eval:art.consistency",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/art/M0-20261128-1031.md 渲染功能清單「REN-007 夜空與遠景霧 | 看得到 | M1 夜空在規格內、遠景漸入霧」；三張 M1 夜景天空 #4a3d44–#6b5550"
  },
  {
   "id": "M0-REN-008",
@@ -216,8 +216,8 @@
    "畫面不過曝（亮部不全白）"
   ],
   "verify": "eval:art.craft",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/art/M0-20261128-1031.md 渲染功能清單「REN-008 泛光 | 看得到 | 光暈柔和，過曝像素 ≤1.9%」"
  },
  {
   "id": "M0-REN-009",
@@ -229,8 +229,8 @@
    "騎樓下有停放機車"
   ],
   "verify": "eval:art.taipei",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/art/M0-20261128-1031.md 渲染功能清單「REN-009 停滿機車 | 看得到 | 騎樓內和路邊都停滿機車」"
  },
  {
   "id": "M0-REN-010",
@@ -282,8 +282,8 @@
    "無毛玻璃、紫藍漸層、emoji、Inter/Roboto"
   ],
   "verify": "eval:art.readability",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/art/M0-20261128-1031.md 渲染功能清單「UI-001 HUD mockup | 看得到 | 六個元件齊全，沒有毛玻璃、紫藍漸層或 emoji」（ui-mockup/hud.html）"
  },
  {
   "id": "M0-UI-002",
@@ -294,8 +294,8 @@
    "ui-mockup/phone.html 含地圖、訊息、鄉民論壇、外送 app 四畫面"
   ],
   "verify": "eval:art.readability",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/art/M0-20261128-1031.md 渲染功能清單「UI-002 手機 mockup | 看得到 | 四個畫面齊全，遊戲內也接上了」（ui-mockup/phone.html）"
  },
  {
   "id": "M0-DBG-001",
@@ -355,8 +355,8 @@
    "reports/art/M0-*.md 第 2 項 ≥ 4"
   ],
   "verify": "eval:art.consistency",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/art/M0-20261128-1031.md 第 3 輪 SCORES: 3,4,3,3,3 — 第 2 項（一致性）= 4"
  },
  {
   "id": "M0-GATE-003",
@@ -465,8 +465,8 @@
    "外觀為黃色並有車頂燈"
   ],
   "verify": "sim:vehicle_envelope",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/sim-20261128-1230-full.log: ✓ \"M1-VEH-008:\" — [veh008] taxi geometry roof-sign vertices=372 (top y=1.76), player can drive it: mode=vehicle kind=taxi"
  },
  {
   "id": "M1-VEH-009",
@@ -504,8 +504,8 @@
    "載具損壞值累積，過高時冒煙"
   ],
   "verify": "sim:vehicle_damage",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/sim-20261128-1230-full.log: ✓ \"M1-VEH-011:\" — [veh011] crash events=2 max intensity=0.77 damage=0.66 smoke puffs=6"
  },
  {
   "id": "M1-VEH-012",
@@ -517,8 +517,8 @@
    "行人抱怨並產生輕微違規（被目擊才計熱度）"
   ],
   "verify": "sim:arcade_riding",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/sim-20261128-1230-full.log: ✓ \"M1-VEH-012:\" — [veh012] ticks on the arcade=480 max speed=18.3 km/h bumps=15 complaints=2 arcadeRide crimes=1 (heat 12.0, rises only if reported)"
  },
  {
   "id": "M1-VEH-013",
@@ -530,8 +530,8 @@
    "在兩排停等汽車間（間距 1.2 m）可通過"
   ],
   "verify": "sim:filtering",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/sim-20261128-1230-full.log: ✓ \"M1-VEH-013:\" — [veh013] scooter width=0.68 m; travelled 43.1 m past 3 car pairs (end at 32 m); crashes=0"
  },
  {
   "id": "M1-VEH-014",
@@ -543,8 +543,8 @@
    "搶走有人駕駛的交通車輛產生 steal 犯罪事件"
   ],
   "verify": "sim:enter_exit",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/sim-20261128-1230-full.log: ✓ \"M1-VEH-014:\" — [veh014] on=true tapStaysOn=true holdGetsOff=true hijack=true steal=true"
  },
  {
   "id": "M1-VEH-015",
@@ -569,8 +569,8 @@
    "手煞車使汽車偏航角速度上升並可回正"
   ],
   "verify": "sim:vehicle_drift",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/sim-20261128-1230-full.log: ✓ \"M1-VEH-016:\" — [veh016] yaw rate steer=0.55 handbrake peak=0.71 rad/s, after release=0.00"
  },
  {
   "id": "M1-VEH-017",
@@ -619,8 +619,8 @@
    "按喇叭產生 horn 事件；前方行人讓路"
   ],
   "verify": "sim:horn_reaction",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/sim-20261128-1230-full.log: ✓ \"M1-VEH-020:\" — [veh020] horn event=true; pedestrian lateral offset 0.00 → 1.40 m, state=shout"
  },
  {
   "id": "M1-VEH-021",
@@ -644,8 +644,8 @@
    "撞牆停下不穿牆"
   ],
   "verify": "sim:player_walk",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/sim-20261128-1230-full.log: ✓ \"M1-PLY-001:\" — [ply001] kerb 0.2 m: dy=0.21 m; wall: ticks inside building=0"
  },
  {
   "id": "M1-PLY-002",
@@ -656,8 +656,8 @@
    "隨機步行與騎乘 10 分鐘遊戲時間 y 永遠 ≥ 地面 −0.1 m"
   ],
   "verify": "sim:player_ground",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/sim-20261128-1230-full.log: ✓ \"M1-PLY-002:\" — [ply002] 150 s on foot + 150 s riding = 300 game minutes: worst height above ground = -0.000 m"
  },
  {
   "id": "M1-PLY-003",
@@ -669,8 +669,8 @@
    "切換有轉場與字幕"
   ],
   "verify": "sim:character_switch",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/sim-20261128-1230-full.log: ✓ \"M1-PLY-003:\" — [ply003] kai 385.5,-428.7 → walked → yun at 388.7,-425.7 → back to kai at 385.7,-425.4; money kai 820 yun 3200; events=characterSwitch,subtitle,characterSwitch,subtitle"
  },
  {
   "id": "M1-PLY-004",
@@ -681,8 +681,8 @@
    "衝刺速度 ≥ 步行 1.6 倍，體力耗盡後恢復"
   ],
   "verify": "sim:player_walk",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/sim-20261128-1230-full.log: ✓ \"M1-PLY-004 / PLY-006\" — [ply004] walk=1.10 sprint=5.60 (×5.07) stamina drained=0.05 recovered=0.69 | [ply006] feet on box at y=0.52"
  },
  {
   "id": "M1-PLY-005",
@@ -705,8 +705,8 @@
    "按跳躍可跳上 0.5 m 高的物體"
   ],
   "verify": "sim:player_walk",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/sim-20261128-1230-full.log: ✓ \"M1-PLY-004 / PLY-006\" — [ply004] walk=1.10 sprint=5.60 (×5.07) stamina drained=0.05 recovered=0.69 | [ply006] feet on box at y=0.52"
  },
  {
   "id": "M1-PLY-007",
@@ -717,8 +717,8 @@
    "在全日便利門口按互動扣錢並回復體力，播放門鈴"
   ],
   "verify": "sim:store_interact",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/sim-20261128-1230-full.log: ✓ \"M1-PLY-007:\" — [ply007] 全日便利: money 820→795 stamina→1.00 chime=true"
  },
  {
   "id": "M1-PLY-008",
@@ -870,8 +870,8 @@
    "車頭 LED 顯示路線號碼"
   ],
   "verify": "sim:bus_routes",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/sim-20261128-1230-full.log: ✓ \"M1-TRF-011:\" — [trf011] route 235: 4 stops, 57 lanes, served 0>1>2>1 off-route=0 | route 262: 4 stops, 42 lanes, served 0>1>2>3 off-route=0 | stops=西門國小(臺大醫院北護分院)/桂林昆明街口/桂林路/萬華車站 ; 小南門/龍山國中/小南門 (和平院區)/捷運西門站 ; 小南門/寶慶路/西門市場 (成都)/西門國小(臺大醫院北護分院)"
  },
  {
   "id": "M1-TRF-012",
@@ -882,8 +882,8 @@
    "汽車中 10–20% 為黃色計程車"
   ],
   "verify": "sim:traffic_mix",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/sim-20261128-1230-full.log: ✓ \"M1-TRF-012:\" — [trf012] samples car=136 taxi=25 taxi share=15.5%"
  },
  {
   "id": "M1-TRF-013",
@@ -894,8 +894,8 @@
    "玩家擋路時 AI 煞停並按喇叭（horn 事件）"
   ],
   "verify": "sim:traffic_reactions",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/sim-20261128-1230-full.log: ✓ \"M1-TRF-013:\" — [trf013] AI car behind the parked blocker: stopped=true state=drive gap=10.8 m horns=1"
  },
  {
   "id": "M1-TRF-014",
@@ -907,8 +907,8 @@
    "數秒後回到車流或淡出回收"
   ],
   "verify": "sim:traffic_impact",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/sim-20261128-1230-full.log: ✓ \"M1-TRF-014:\" — [trf014] rammed AI car: pushed 2.6 m, yaw 0.01 rad in 1.5 s; recycled after 10 s=true"
  },
  {
   "id": "M1-TRF-015",
@@ -920,8 +920,8 @@
    "生成點不在玩家視線正前方 30 m 內"
   ],
   "verify": "sim:traffic_spawn",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/sim-20261128-1230-full.log: ✓ \"M1-TRF-015:\" — [trf015] 90 s ride: spawns=378 popIns(<30 m ahead in view)=0 maxAgents=259 cap=260 beyondRadius=0 hospital/arrest=0"
  },
  {
   "id": "M1-TRF-016",
@@ -968,8 +968,8 @@
    "行人圖由 world:build 產生，含 arcade 與 crossing 邊"
   ],
   "verify": "sim:ped_graph",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/sim-20261128-1230-full.log: ✓ \"M1-PED-001:\" — [ped001] nodes=10704 edges=12068 sidewalk:3634 arcade:2448 crossing:2018 footway:3850 plaza:118"
  },
  {
   "id": "M1-PED-002",
@@ -980,8 +980,8 @@
    "500 組隨機起訖點，98% 以上找到路徑且到達"
   ],
   "verify": "sim:ped_paths",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/sim-20261128-1230-full.log: ✓ \"M1-PED-002:\" — [ped002] pairs=500 routed=500 walked=500 success=100.0% medianPath=1122m maxPath=2921m simTime=2934s components=1"
  },
  {
   "id": "M1-PED-003",
@@ -992,8 +992,8 @@
    "過馬路只走 crossing 邊，紅燈時等待"
   ],
   "verify": "sim:ped_crossing",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/sim-20261128-1230-full.log: ✓ \"M1-PED-003:\" — [ped003] crossingEdges=2018 signalised=1111 nonCrossingEdgesAcrossCarriageways=0 startsOnSignalisedCrossings=534 startedOnRed=0 pedsWaitedAtRed=277"
  },
  {
   "id": "M1-PED-004",
@@ -1004,8 +1004,8 @@
    "06:00–09:00 早餐店 POI 附近行人密度提高，有長者類型"
   ],
   "verify": "sim:ped_schedules",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/sim-20261128-1230-full.log: ✓ \"M1-PED-004:\" — [ped004] place=kunming breakfastShops=17 near@07:30=43.4 near@15:00=4.6 share@07:30=0.426 share@15:00=0.112 | 06:30 longfu peds=46 elders=19 (41%) exercising=8 strollSpeed=1.01 vs others 1.25 m/s"
  },
  {
   "id": "M1-PED-005",
@@ -1016,8 +1016,8 @@
    "08:00 捷運站出口附近行人密度為 03:00 的 4 倍以上"
   ],
   "verify": "sim:ped_schedules",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/sim-20261128-1230-full.log: ✓ \"M1-PED-005:\" — [ped005] mrt_ximen 03:00=3.8 08:00=94.8 ratio=24.7 | mrt_longshan 03:00=2.0 08:00=32.2 ratio=16.1"
  },
  {
   "id": "M1-PED-006",
@@ -1028,8 +1028,8 @@
    "夜市 zone 在 20:00 行人數 ≥ 14:00 的 3 倍"
   ],
   "verify": "sim:ped_schedules",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/sim-20261128-1230-full.log: ✓ \"M1-PED-006:\" — [ped006] nightmarket 14:00=11.9 20:00=272.2 ratio=22.9"
  },
  {
   "id": "M1-PED-007",
@@ -1040,8 +1040,8 @@
    "19:00 廟埕行人 ≥ 15 且有參拜動作"
   ],
   "verify": "sim:ped_schedules",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/sim-20261128-1230-full.log: ✓ \"M1-PED-007:\" — [ped007] forecourt@19:00 people=49.6 worshipping=18.6 facingHall=15/15 | @14:00 people=4.3 worshipping=1.0"
  },
  {
   "id": "M1-PED-008",
@@ -1052,8 +1052,8 @@
    "01:00 街上人少，但便利商店門口仍有人"
   ],
   "verify": "sim:ped_schedules",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/sim-20261128-1230-full.log: ✓ \"M1-PED-008:\" — [ped008] 01:00 peds=12.0 storesWithPeopleAtDoor=3.9/4 (POIs without a visible storefront skipped: 0) | 19:00 peds=243.0"
  },
  {
   "id": "M1-PED-009",
@@ -1065,8 +1065,8 @@
    "每個停靠點 ≥ 5 名居民提垃圾袋聚集，車走後散去"
   ],
   "verify": "sim:garbage_truck",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/sim-20261128-1230-full.log: ✓ \"M1-PED-009: ~19:30\" — [ped009] route=西寧南路→永福街→柳州街 stops=3 tune=elise arrivals=19:34,20:11,20:44 gatheredWithBags=7,6,9 bagsTossed=7,6,9 leftBehind25sAfter=0,0,0 maxSpeed=7.1m/s overlaps=0 audioFrames(source=10938, mismatch=0)"
  },
  {
   "id": "M1-PED-010",
@@ -1115,8 +1115,8 @@
    "雞排、珍奶等攤位前有排隊行人"
   ],
   "verify": "sim:ped_queues",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/sim-20261128-1230-full.log: ✓ \"M1-PED-013:\" — [ped013] lines(≥2)=10 [friedchicken:1 stall:8 bubbletea:1] queuers=24 longest=4 lineGeometryOk=24/24 | 10:00 stall/雞排 queuers=0"
  },
  {
   "id": "M1-PED-014",
@@ -1127,8 +1127,8 @@
    "傍晚徒步區有街頭藝人並有圍觀人群"
   ],
   "verify": "sim:ped_performers",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/sim-20261128-1230-full.log: ✓ \"M1-PED-014:\" — [ped014] performer at 325,-437: performers=1 watching=10 filming=2"
  },
  {
   "id": "M1-PED-015",
@@ -1139,8 +1139,8 @@
    "行人外觀至少 8 種組合（學生、上班族、長者、遊客…）"
   ],
   "verify": "eval:art.taipei",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/sim-20261128-1230-full.log: ✓ \"M1-PED-015:\" — [ped015] distinctLooks=474 types=student,tourist,elder,adult,office,resident shirtColours=41 accessories=0,1,2 greyHairedElders=46/46 garbageBagAccessory=3"
  },
  {
   "id": "M1-PED-016",
@@ -1151,8 +1151,8 @@
    "Node 中 400 名行人每 tick 平均 < 2 ms"
   ],
   "verify": "sim:ped_perf",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/sim-20261128-1230-full.log: ✓ \"M1-PED-016:\" — [ped016] peds=650 (min 650) pedStep=0.536ms/tick wholeSim=1.50ms/tick agents=145"
  },
  {
   "id": "M1-PED-017",
@@ -1175,8 +1175,8 @@
    "所有生成點距建物多邊形外 ≥ 0.3 m"
   ],
   "verify": "sim:ped_spawn",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/sim-20261128-1230-full.log: ✓ \"M1-PED-018:\" — [ped018] spawns=1788 + wall-hugging requests=59: inside or < 0.3 m from a wall=0, closest=0.31 m"
  },
  {
   "id": "M1-CLK-001",
@@ -1322,8 +1322,8 @@
    "監視器位置在小地圖可見"
   ],
   "verify": "sim:cctv",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/sim-20261128-1230-full.log: ✓ \"M1-WNT-004: CCTV\" — [wnt004] cams=90 report by=cctv at=2.02s heat=12.0"
  },
  {
   "id": "M1-WNT-005",
@@ -1481,8 +1481,8 @@
    "在廟埕 zone 內推人與撞人被阻擋（不產生跌倒），顯示提示"
   ],
   "verify": "sim:temple_respect",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/sim-20261128-1230-full.log: ✓ \"M1-WNT-017: in a temple square\" — [wnt017b] scooter through a temple square: pedestrian fell=false state=walk hint=true crimes=0"
  },
  {
   "id": "M1-WNT-018",
@@ -1493,8 +1493,8 @@
    "玩家受重撞（健康歸零）→ 淡出、在診所醒來、扣醫藥費"
   ],
   "verify": "sim:hospital",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/sim-20261128-1230-full.log: ✓ \"M1-WNT-018:\" — [wnt018] hospital=true money 820->329 dist=0.0 health=1"
  },
  {
   "id": "M1-MIS-001",
@@ -1519,8 +1519,8 @@
    "包含取餐、限時送達、彪哥來電字幕"
   ],
   "verify": "sim:mission_main1",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/sim-20261128-1230-full.log: ✓ \"M1-MIS-002:\" — [mis002] complete=true t=281s steps=mis.lastorder.obj.pickup>mis.lastorder.obj.wait>mis.lastorder.obj.deliver>mis.lastorder.obj.deliver>mis.lastorder.obj.handover fails=mis.fail.arrested money 820->2020 subs=9"
  },
  {
   "id": "M1-MIS-003",
@@ -1531,8 +1531,8 @@
    "載客離開夜市、甩掉 2 級通緝、抵達安全點"
   ],
   "verify": "sim:mission_main2",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/sim-20261128-1230-full.log: ✓ \"M1-MIS-003:\" — [mis003] complete=true t=407s levels=1>0>2>1>0 fails=none steps=mis.nightrun.obj.pickup>mis.nightrun.obj.pickup>mis.nightrun.obj.drop>mis.nightrun.obj.end"
  },
  {
   "id": "M1-MIS-004",
@@ -1544,8 +1544,8 @@
    "結局在廟前，尊重呈現"
   ],
   "verify": "sim:mission_main3",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/sim-20261128-1230-full.log: ✓ \"M1-MIS-004:\" — [mis004] complete=true t=251s switches=yun debt 1280000->1080000 distToTemple=49"
  },
  {
   "id": "M1-MIS-005",
@@ -1739,8 +1739,8 @@
    "導航路線沿可行駛車道（尊重單行道）"
   ],
   "verify": "sim:gps_route",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/sim-20261128-1230-full.log: ✓ \"M1-PHN-003:\" — [phn003] zhonghua→longfu 1426 m, 18 lanes (10 on one-way streets, all with the flow) | wuchang→nightmarket 1904 m, 34 lanes (16 on one-way streets, all with the flow) | kunming→redbrick 1049 m, 18 lanes (5 on one-way streets, all "
  },
  {
   "id": "M1-PHN-004",
@@ -2041,8 +2041,8 @@
    "字串表與世界資料通過簡體字黑名單檢查"
   ],
   "verify": "sim:i18n_traditional",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/sim-20261128-1230-full.log: ✓ \"world_signs > has ≥1 sign per 10 m of street frontage, Traditional Chinese only\" + reports/evidence/unit-20261128-1110.log: i18n.test \"zh-TW contains no Simplified-only characters\""
  },
  {
   "id": "M1-I18N-003",
@@ -2078,8 +2078,8 @@
    "讀檔後再跑 600 tick 與原本狀態雜湊一致"
   ],
   "verify": "sim:save_roundtrip",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/sim-20261128-1230-full.log: ✓ \"M1-SAV-001: serialize\" — [sav001] roundtrip byte-identical: 15949 B (fresh sim, stored text, running sim); vehicles=scooter,car,taxi systems=signals,wanted,missions,race,claw,social,delivery active=yun/vehicle wanted=2 hash=95a04d655e098fa6"
  },
  {
   "id": "M1-SAV-002",
@@ -2234,8 +2234,8 @@
    "四個地標在真實相對位置（誤差 < 15 m）並有專屬造型"
   ],
   "verify": "sim:landmarks",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/sim-20261128-1230-full.log: ✓ \"M1-WLD-002:\" — [wld002] octagon 0.0 m style=octagon | longfu 0.0 m style=temple | redbrick 0.0 m | night market anchor 0.0 m from OSM 華西街觀光夜市, 2119 stalls"
  },
  {
   "id": "M1-WLD-003",
@@ -2246,8 +2246,8 @@
    "西門站、龍山寺站出入口有板南線藍與松山新店線綠標誌"
   ],
   "verify": "sim:landmarks",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/sim-20261128-1230-full.log: ✓ \"M1-WLD-003:\" — [wld003] 西門站 entrances=9 (BLG) 龍山寺站 entrances=3 (BL)"
  },
  {
   "id": "M1-WLD-004",
@@ -2258,8 +2258,8 @@
    "每個 200 m 區塊至少 3 個互動或景點（POI、攤位、店、活動入口）"
   ],
   "verify": "sim:block_content",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/sim-20261128-1230-full.log: ✓ \"M1-WLD-004:\" — [wld004] blocks inside the slice=59 with < 3 things: none"
  },
  {
   "id": "M1-WLD-005",
@@ -2271,8 +2271,8 @@
    "接近邊界有溫和阻擋"
   ],
   "verify": "sim:world_bounds",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/sim-20261128-1230-full.log: ✓ \"M1-WLD-005:\" — [wld005] -1.6: max 0.0 m past the edge | 1.6: max 0.0 m past the edge | 3.1: max 0.0 m past the edge | 0.0: max 0.0 m past the edge"
  },
  {
   "id": "M1-WLD-006",
@@ -2343,8 +2343,8 @@
    "寬 < 3 m 的巷弄只允許機車與步行"
   ],
   "verify": "sim:alleys",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/sim-20261128-1230-full.log: ✓ \"M1-WLD-011:\" — [wld011] posts=24 alley width=2.6 m: car reached -2.3 m past the posts, scooter 26.9 m"
  },
  {
   "id": "M1-REN-001",
@@ -2571,8 +2571,8 @@
    "Node 中 19:00 西門町滿載情境平均 tick ≤ 4 ms"
   ],
   "verify": "sim:sim_perf",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "reports/evidence/sim-20261128-1230-full.log: ✓ \"M1-PRF-005:\" — [prf005] peds=685 agents=223 avg tick=1.66 ms"
  },
  {
   "id": "M1-PRF-006",

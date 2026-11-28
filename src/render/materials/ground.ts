@@ -30,7 +30,7 @@ export function createGroundMaterial(lightmap: THREE.Texture): { material: THREE
     const asphalt = vec3(0.078, 0.08, 0.088).mul(n1.mul(0.35).add(0.8)).add(speck)
       .mul(mix(float(1), float(1.55), patch)).mul(mix(float(1), float(0.8), patch2)).mul(float(1).sub(crack.mul(0.3)));
     // puddles where noise is low; wetness darkens and smooths
-    const pud = smoothstep(0.58, 0.66, mx_noise_float(W.mul(0.09).add(vec2(3.3, 9.1))).mul(0.5).add(0.5)).mul(smoothstep(0.3, 0.8, uWet));
+    const pud = smoothstep(0.52, 0.62, mx_noise_float(W.mul(0.09).add(vec2(3.3, 9.1))).mul(0.5).add(0.5)).mul(smoothstep(0.3, 0.8, uWet));
     const wetDark = mix(float(1), float(0.42), uWet);
     col.assign(asphalt.mul(wetDark).mul(mix(float(1), float(0.45), pud)));
     // manholes / utility covers: one per 22 m cell at a hashed spot, cast-iron disc with rim
@@ -44,7 +44,8 @@ export function createGroundMaterial(lightmap: THREE.Texture): { material: THREE
     const grid = step(0.5, fract(W.x.mul(9.0))).mul(0.12).add(0.88);
     col.assign(mix(col, vec3(0.06, 0.06, 0.06).mul(grid).add(rim.mul(0.08)), man));
     rough.assign(mix(rough, float(0.35), man));
-    rough.assign(mix(mix(float(0.88), float(0.32), uWet), float(0.03), pud).add(n2.mul(0.08)));
+    // wet asphalt goes glossy (Taipei after rain: every street a mirror), puddles near-perfect mirrors
+    rough.assign(mix(mix(float(0.88), float(0.16), uWet), float(0.02), pud).add(n2.mul(0.06)));
 
     // alleys: concrete, older
     If(is(GroundMat.alley).greaterThan(0.5), () => {

@@ -15,6 +15,7 @@ export class MissionBot {
   private parkT = 0;
   /** where evade() decided to hide (null = not evading) */
   private evadeGoal: [number, number] | null = null;
+  private blockT = 0;
   readonly log: string[] = [];
 
   constructor(private sim: Sim) { this.ap = new Autopilot(sim); }
@@ -105,6 +106,8 @@ export class MissionBot {
         this.evadeGoal = best; this.evadeT = 20; this.lastTarget = '';
       }
       this.ap.opts.obeySignals = nearest > 90;
+      // a unit parked across our path: turn away from it now (pick a new hiding spot on the far side)
+      if (this.ap.limit.startsWith('traffic:police')) { this.blockT += 1 / 60; if (this.blockT > 0.8) { this.blockT = 0; this.evadeT = 0; this.evadeGoal = null; } } else this.blockT = 0;
       return this.ap.drive();
     }
   }
