@@ -2,16 +2,16 @@
  {
   "name": "ximending_rain_2100",
   "file": "reports/shots/ximending_rain_2100.png",
-  "ms": 15271,
+  "ms": 13928,
   "errors": [],
   "telemetry": {
    "tick": 49,
-   "fps": 0.6,
-   "frameMs": 10.1,
-   "simMs": 2.2,
+   "fps": 0.7,
+   "frameMs": 7,
+   "simMs": 1.2,
    "drawCalls": 116,
-   "triangles": 936485,
-   "heapMB": 157,
+   "triangles": 935933,
+   "heapMB": 177,
    "errors": 0,
    "chunksLoaded": 8,
    "renderer": "webgl",
@@ -35,7 +35,89 @@
    },
    "counts": {
     "vehicles": 0,
-    "peds": 463,
+    "peds": 459,
+    "police": 0
+   }
+  }
+ },
+ {
+  "name": "arcade_xining_2100",
+  "file": "reports/shots/arcade_xining_2100.png",
+  "ms": 13370,
+  "errors": [],
+  "telemetry": {
+   "tick": 54,
+   "fps": 0.8,
+   "frameMs": 7.2,
+   "simMs": 1.3,
+   "drawCalls": 131,
+   "triangles": 1254337,
+   "heapMB": 157,
+   "errors": 0,
+   "chunksLoaded": 7,
+   "renderer": "webgl",
+   "time": 21.02,
+   "weather": "afterRain",
+   "player": {
+    "x": 232.96,
+    "y": 0.85,
+    "z": 84.65,
+    "heading": -3.04,
+    "speedKmh": 0,
+    "mode": "foot",
+    "vehicle": null,
+    "grounded": true,
+    "lean": 0,
+    "character": "kai"
+   },
+   "wanted": {
+    "heat": 0,
+    "level": 0
+   },
+   "counts": {
+    "vehicles": 0,
+    "peds": 81,
+    "police": 0
+   }
+  }
+ },
+ {
+  "name": "zhonghua_overview_2100",
+  "file": "reports/shots/zhonghua_overview_2100.png",
+  "ms": 13831,
+  "errors": [],
+  "telemetry": {
+   "tick": 54,
+   "fps": 0.7,
+   "frameMs": 10.1,
+   "simMs": 2.4,
+   "drawCalls": 131,
+   "triangles": 1174852,
+   "heapMB": 148,
+   "errors": 0,
+   "chunksLoaded": 8,
+   "renderer": "webgl",
+   "time": 21.22,
+   "weather": "afterRain",
+   "player": {
+    "x": 457.83,
+    "y": 0.85,
+    "z": -415.63,
+    "heading": -0.25,
+    "speedKmh": 0,
+    "mode": "foot",
+    "vehicle": null,
+    "grounded": true,
+    "lean": 0,
+    "character": "kai"
+   },
+   "wanted": {
+    "heat": 0,
+    "level": 0
+   },
+   "counts": {
+    "vehicles": 0,
+    "peds": 280,
     "police": 0
    }
   }

@@ -25,7 +25,9 @@
     "features:summary": "tsx tools/features/summary.ts",
     "shots": "tsx tools/shots/shots.ts",
     "bench:ci": "tsx tools/bench/bench-ci.ts",
-    "e2e": "tsx tools/e2e/run-e2e.ts"
+    "e2e": "tsx tools/e2e/run-e2e.ts",
+    "predev": "tsx tools/world/ensure.ts",
+    "prebuild": "tsx tools/world/ensure.ts"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "0.21.0",

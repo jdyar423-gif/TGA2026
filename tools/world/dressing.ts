@@ -303,8 +303,34 @@ export function buildSigns(buildings: Building[], pois: Poi[], zones: Zone[], se
       }
     }
   }
+  // big billboards / LED banners high on Ximending facades
+  for (const b of buildings) {
+    if (b.floors < 5 || !b.front.length) continue;
+    const c = centroid(b.poly);
+    if (!ximen.some((z) => distToPoly(c[0], c[1], z.poly) < 40)) continue;
+    const rng = new Rng(b.seed ^ 0x77aa);
+    if (!rng.chance(0.55)) continue;
+    const e = b.front[0];
+    const p = b.poly[e], q = b.poly[(e + 1) % b.poly.length];
+    const el = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    if (el < 7) continue;
+    const tx = (q[0] - p[0]) / el, tz = (q[1] - p[1]) / el, nx = tz, nz = -tx;
+    const w = Math.min(el - 1.5, rng.range(6, 11)), h = rng.range(3.5, 6.5);
+    const y = Math.min(b.h - h / 2 - 1, GROUND_H + 4 + h / 2 + rng.range(0, 4));
+    const nm = shopName('any', rng, 'ximen');
+    signs.push({ kind: 'banner', x: r2((p[0] + q[0]) / 2 + nx * 0.25), y: r2(y), z: r2((p[1] + q[1]) / 2 + nz * 0.25), rot: r2(Math.atan2(nx, nz)), w: r2(w), h: r2(h), d: 0.3, text: nm.zh, palette: rng.pick([2, 3, 5, 8, 11, 13, 14, 15]), lit: 1, building: b.id });
+  }
+  // dedupe overlapping signs (duplicate frontages produce z-fighting)
+  const out: SignSpec[] = [];
+  const seen = new Map<string, SignSpec[]>();
+  for (const sg of signs) {
+    const k = `${Math.round(sg.x / 2)},${Math.round(sg.z / 2)}`;
+    const near = seen.get(k) ?? [];
+    if (near.some((o) => Math.hypot(o.x - sg.x, o.z - sg.z) < Math.max(0.6, Math.min(o.w, sg.w) * 0.5) && Math.abs(o.y - sg.y) < Math.max(o.h, sg.h) * 0.6)) continue;
+    near.push(sg); seen.set(k, near); out.push(sg);
+  }
   void segIndex; void SIGN_PALETTES;
-  return signs;
+  return out;
 }
 
 // ------------------------------------------------------------------ ground

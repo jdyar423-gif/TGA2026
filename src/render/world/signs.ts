@@ -88,7 +88,7 @@ const SOut = struct({ col: 'vec3', emis: 'vec3', rough: 'float' });
 
 export interface SignMaterialUniforms { night: { value: number } }
 
-export function createSignMaterial(atlas: THREE.Texture, cell: readonly [number, number], cols: number, uNight: any, kindIsVertical: boolean): THREE.MeshStandardNodeMaterial {
+export function createSignMaterial(atlas: THREE.Texture, cell: readonly [number, number], cols: number, uNight: any, kindIsVertical: boolean, banner = false): THREE.MeshStandardNodeMaterial {
   const mat = new THREE.MeshStandardNodeMaterial();
   // attributes set per InstancedMesh via setAttribute on geometry: sCell, sBg, sFg, sLit
   const make = (sCell: THREE.InstancedBufferAttribute, sBg: THREE.InstancedBufferAttribute, sFg: THREE.InstancedBufferAttribute, sLit: THREE.InstancedBufferAttribute) => {
@@ -99,16 +99,20 @@ export function createSignMaterial(atlas: THREE.Texture, cell: readonly [number,
     const g = Fn(() => {
       const face = step(0.5, abs(normalLocal.z));
       const cx = cellN.mod(cols), cy = cellN.div(cols).floor();
-      const cu = vec2(cx.add(uv().x).mul(cell[0] / ATLAS), cy.add(float(1).sub(uv().y)).mul(cell[1] / ATLAS));
+      // banners: text in a horizontal band, procedural ad art above/below
+      const bandV = banner ? uv().y.sub(0.08).div(0.34).clamp(0, 1) : uv().y;
+      const inBand = banner ? step(0.08, uv().y).mul(step(uv().y, 0.42)) : float(1);
+      const cu = vec2(cx.add(uv().x).mul(cell[0] / ATLAS), cy.add(float(1).sub(bandV)).mul(cell[1] / ATLAS));
       const m = texture(atlas, vec2(cu.x, float(1).sub(cu.y))).rgb;
-      const textM = m.r.mul(face), frame = m.g.mul(face), subM = m.b.mul(face);
+      const textM = m.r.mul(face).mul(inBand), frame = m.g.mul(face).mul(inBand), subM = m.b.mul(face).mul(inBand);
+      const art = banner ? mix(bg, fg, step(0.5, sin(uv().x.mul(9.0).add(uv().y.mul(5.0)).add(cellN)).mul(0.5).add(0.5)).mul(0.35)).mul(smoothstep(0.42, 0.5, uv().y)).mul(face) : vec3(0);
       const neon = lit.y;
-      const faceCol = mix(mix(bg, fg, max(textM, subM)), vec3(0.75, 0.75, 0.72), frame.mul(0.6));
+      const faceCol = mix(mix(bg, fg, max(textM, subM)), vec3(0.75, 0.75, 0.72), frame.mul(0.6)).add(art.mul(0.6));
       const col = mix(vec3(0.55, 0.55, 0.53), faceCol, face);
       // lightbox: whole face glows (bg dimmer than text); neon: tubes glow, bg dark
       const box = mix(bg.mul(0.55), fg.mul(1.4), max(textM, subM)).mul(lit.x);
       const tube = fg.mul(max(textM, frame.mul(0.8))).mul(3.2);
-      const emis = mix(box, tube, neon).mul(uNight).mul(face);
+      const emis = mix(box, tube, neon).add(art.mul(lit.x).mul(0.9)).mul(uNight.mul(0.85).add(banner ? 0.15 : 0)).mul(face);
       const flick = float(0);
       return SOut(col, emis.mul(float(1).sub(flick)), mix(float(0.35), float(0.2), face));
     });
@@ -124,9 +128,10 @@ export function createSignMaterial(atlas: THREE.Texture, cell: readonly [number,
 
 /** Build instanced meshes for a chunk's signs. One mesh for vertical/neon, one for horizontal/storefront. */
 export function buildSignMeshes(signs: SignSpec[], atlas: SignAtlas, uNight: any, box: THREE.BoxGeometry): THREE.InstancedMesh[] {
-  const groups: { vertical: boolean; list: SignSpec[] }[] = [
-    { vertical: true, list: signs.filter((s) => s.kind === 'vertical' || s.kind === 'neon') },
-    { vertical: false, list: signs.filter((s) => s.kind === 'horizontal' || s.kind === 'storefront' || s.kind === 'banner') },
+  const groups: { vertical: boolean; banner: boolean; list: SignSpec[] }[] = [
+    { vertical: true, banner: false, list: signs.filter((s) => s.kind === 'vertical' || s.kind === 'neon') },
+    { vertical: false, banner: false, list: signs.filter((s) => s.kind === 'horizontal' || s.kind === 'storefront') },
+    { vertical: false, banner: true, list: signs.filter((s) => s.kind === 'banner') },
   ];
   const out: THREE.InstancedMesh[] = [];
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3(), yAxis = new THREE.Vector3(0, 1, 0);
@@ -137,7 +142,7 @@ export function buildSignMeshes(signs: SignSpec[], atlas: SignAtlas, uNight: any
     const cell = new Float32Array(n), bg = new Float32Array(n * 3), fg = new Float32Array(n * 3), lit = new Float32Array(n * 2);
     const geo = box.clone();
     const attrs = { cell: new THREE.InstancedBufferAttribute(cell, 1), bg: new THREE.InstancedBufferAttribute(bg, 3), fg: new THREE.InstancedBufferAttribute(fg, 3), lit: new THREE.InstancedBufferAttribute(lit, 2) };
-    const mat = createSignMaterial(g.vertical ? atlas.vTex : atlas.hTex, g.vertical ? V_CELL : H_CELL, g.vertical ? 42 : 8, uNight, g.vertical);
+    const mat = createSignMaterial(g.vertical ? atlas.vTex : atlas.hTex, g.vertical ? V_CELL : H_CELL, g.vertical ? 42 : 8, uNight, g.vertical, g.banner);
     (mat as unknown as { __make: (a: THREE.InstancedBufferAttribute, b: THREE.InstancedBufferAttribute, c: THREE.InstancedBufferAttribute, d: THREE.InstancedBufferAttribute) => void }).__make(attrs.cell, attrs.bg, attrs.fg, attrs.lit);
     const mesh = new THREE.InstancedMesh(geo, mat, n);
     g.list.forEach((s, i) => {

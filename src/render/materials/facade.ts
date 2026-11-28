@@ -32,6 +32,7 @@ export function createFacadeMaterial(lightmap: THREE.Texture): { material: THREE
   const uWet = uniform(0.8);
   const uLit = uniform(0.5);
   const uLm = uniform(new THREE.Vector4(-900, -900, 1800, 1800)); // minX, minZ, sizeX, sizeZ
+  const uShopOpen = uniform(0.78);
   const uDbg = uniform(Number(new URLSearchParams(location.search).get('fdbg') ?? 0));
 
   const fdata = attribute('fdata', 'vec4');
@@ -114,38 +115,44 @@ export function createFacadeMaterial(lightmap: THREE.Texture): { material: THREE
       emis.assign(litCol.mul(lit).mul(wm).mul(uNight).mul(float(1.0).sub(curtain.mul(0.5))).mul(float(1).sub(grilleAmt.mul(0.7))).mul(float(1).sub(acMask)).mul(0.42));
     });
 
-    // ---------- shopfront (non-arcade ground floor): rolling shutters or lit glass
-    If(isKind(2).greaterThan(0.5), () => {
-      const shopBay = floor(U.div(4.2));
-      const sh = h21(vec2(shopBay, seedI.mul(0.77)));
-      const open = step(sh, mix(float(0.25), float(0.7), uNight));
+    // ---------- shopfronts (ground floor, kinds 2 = street-facing wall, 3 = inside the 騎樓 arcade)
+    const isShop = isKind(2).add(isKind(3));
+    If(isShop.greaterThan(0.5), () => {
+      const shopW = mix(float(3.4), float(4.6), fract(seed.mul(5.31)));
+      const sx = U.div(shopW);
+      const shopBay = floor(sx), su = fract(sx);
+      const sh = h21(vec2(shopBay.add(isKind(3).mul(17.0)), seedI.mul(0.77)));
+      const sh2 = h21(vec2(shopBay.mul(1.7).add(5.0), seedI.mul(0.29)));
+      const open = step(sh, mix(float(0.35), uShopOpen, uNight));
+      // interior: back wall tint + product shelves (random coloured cells, AA-averaged at distance)
+      const wallTints = [vec3(0.95, 0.95, 0.92), vec3(0.8, 0.9, 1.0), vec3(1.0, 0.85, 0.7), vec3(0.95, 0.8, 0.85), vec3(0.8, 1.0, 0.9), vec3(1.0, 0.95, 0.65)];
+      let tint = wallTints[0];
+      for (let i = 1; i < wallTints.length; i++) tint = select(sh2.greaterThan(i / wallTints.length), wallTints[i], tint);
+      const cell = vec2(U.div(0.16), V.div(0.27));
+      const ch = h21(floor(cell).add(vec2(shopBay.mul(31.0), seedI)));
+      const prod = vec3(fract(ch.mul(3.1)), fract(ch.mul(7.3)), fract(ch.mul(13.7))).mul(0.85).add(0.1).mul(step(0.2, fract(ch.mul(29.0))).mul(0.8).add(0.2));
+      const prodAA = smoothstep(0.25, 0.7, pix.div(0.16));
+      const shelfBand = step(0.35, V).mul(step(V, 2.4)).mul(step(0.18, su)).mul(step(su, 0.82).add(step(0.5, sh2)).min(1));
+      const shelfGap = mix(step(0.78, fract(cell.y)).max(step(0.9, fract(cell.x))), float(0.25), prodAA);
+      const goods = mix(mix(prod, prod.mul(0.4).add(tint.mul(0.6)), prodAA), tint.mul(0.5), shelfGap);
+      const interior = mix(tint, goods, shelfBand.mul(step(0.3, sh2)));
+      // structure: pilasters between shops, lintel/sign band above the opening
+      const pil = step(su, 0.05).add(step(0.95, su)).min(1);
+      const lintel = step(3.0, V);
+      const openArea = float(1).sub(pil).mul(float(1).sub(lintel)).mul(step(0.12, V));
+      // closed shops: painted roll-up shutters
+      const shutTints = [vec3(0.45, 0.47, 0.46), vec3(0.32, 0.42, 0.38), vec3(0.3, 0.38, 0.5), vec3(0.55, 0.5, 0.42), vec3(0.42, 0.42, 0.44)];
+      let shutC = shutTints[0];
+      for (let i = 1; i < shutTints.length; i++) shutC = select(sh2.greaterThan(i / shutTints.length), shutTints[i], shutC);
       const ribs = mix(step(0.5, fract(V.div(0.085))), float(0.5), smoothstep(0.2, 0.6, pix.div(0.085)));
-      const shutter = mix(vec3(0.42, 0.44, 0.43), vec3(0.3, 0.38, 0.36), sh).mul(ribs.mul(0.15).add(0.85)).mul(float(1).sub(grime.mul(0.5)));
-      const interior = mix(vec3(1.0, 0.95, 0.85), vec3(0.85, 1.0, 1.0), fract(sh.mul(7.0)));
-      const goods = step(0.5, fract(U.mul(1.3).add(sh))).mul(0.3).add(0.7);
-      const inDoor = step(0.2, V).mul(step(V, 3.1));
-      col.assign(mix(shutter, vec3(0.08, 0.08, 0.08), open.mul(inDoor)));
-      emis.assign(interior.mul(goods).mul(open).mul(inDoor).mul(mix(float(0.2), float(0.62), uNight)));
-      rough.assign(mix(float(0.55), float(0.15), open));
-      metal.assign(float(0.35).mul(float(1).sub(open)));
-      If(V.greaterThan(3.1), () => { col.assign(weathered.mul(0.8)); emis.assign(vec3(0)); });
-    });
-
-    // ---------- arcade shop (inside 騎樓)
-    If(isKind(3).greaterThan(0.5), () => {
-      const shopBay = floor(U.div(3.6));
-      const sh = h21(vec2(shopBay.add(17.0), seedI.mul(0.31)));
-      const open = step(sh, mix(float(0.55), float(0.82), uNight));
-      const interior = mix(vec3(1.0, 0.97, 0.9), vec3(1.0, 0.82, 0.55), step(0.6, fract(sh.mul(5.3))));
-      const shelves = step(0.6, fract(V.mul(1.6))).mul(0.25).add(step(0.5, fract(U.mul(2.1).add(sh))).mul(0.2)).add(0.55);
-      const ribs = mix(step(0.5, fract(V.div(0.085))), float(0.5), smoothstep(0.2, 0.6, pix.div(0.085)));
-      const shutter = vec3(0.4, 0.42, 0.41).mul(ribs.mul(0.15).add(0.85));
-      const goodsCol = mix(interior, vec3(fract(sh.mul(3.1)), fract(sh.mul(5.7)), fract(sh.mul(9.3))).mul(0.6).add(0.4), 0.35);
-      const inDoor = step(V, 3.2);
-      col.assign(mix(shutter, goodsCol.mul(0.25), open.mul(inDoor)));
-      emis.assign(goodsCol.mul(shelves).mul(open).mul(inDoor).mul(mix(float(0.25), float(0.62), uNight)));
-      rough.assign(0.4);
-      If(V.greaterThan(3.2), () => { col.assign(fcol.mul(0.7)); emis.assign(vec3(0)); });
+      const shutter = shutC.mul(ribs.mul(0.14).add(0.86)).mul(float(1).sub(grime.mul(0.6)));
+      const frameCol = fcol.mul(0.55).mul(float(1).sub(grime.mul(0.4)));
+      const inside = mix(shutter, interior.mul(0.22), open);
+      col.assign(mix(frameCol, inside, openArea));
+      const bright = mix(float(0.18), float(0.5), uNight).mul(sh.mul(0.5).add(0.75));
+      emis.assign(interior.mul(open).mul(openArea).mul(bright));
+      rough.assign(mix(float(0.6), float(0.35), open));
+      metal.assign(float(0.3).mul(float(1).sub(open)).mul(openArea));
     });
 
     // ---------- arcade ceiling with fluorescent tubes

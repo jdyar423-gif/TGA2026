@@ -2,11 +2,13 @@
 // per-instance phase/pose attribute. Falls are a comedic tumble (rotated body), never injury.
 import * as THREE from 'three/webgpu';
 import T from './tsl';
-const { attribute, vertexColor, uniform, float, vec3, sin, cos, select, positionLocal, Fn, step, abs, mix, instancedBufferAttribute } = T;
+const { attribute, vertexColor, uniform, float, vec3, vec2, diffuseColor, sin, cos, select, positionLocal, positionWorld, texture, Fn, step, abs, mix, instancedBufferAttribute } = T;
 import type { Sim } from '../sim/Sim';
 import { personGeometry, umbrellaGeometry } from './models';
 
 const CAP = 520;
+function instanceShirt(c: CrowdRenderer): any { c.shirt = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 3).fill(1), 3); return instancedBufferAttribute(c.shirt, 'vec3'); }
+const PANTS = [0x2b2d33, 0x1f2a44, 0x3a3a3a, 0x5a4a3a, 0x24304a, 0x6a6a70, 0x1a1a1c, 0x2f3f5f];
 const SHIRTS = [0xf2f2ee, 0x2b2d33, 0x3a5f8f, 0xc23b3b, 0x6a8f5a, 0xe2b84a, 0x8a6aa8, 0xd87a4a, 0x4a4a4a, 0xa8c8e0, 0xf0a0b0, 0x2f6f6a, 0x9a8a72, 0x1f3f6f, 0xe8d8c0, 0x5a2a3a];
 const UMB = [0x1f3f8f, 0xc23b3b, 0x2b2b2b, 0xe2b84a, 0x3a8f6a, 0xf2f2ee, 0x8a4aa8, 0xf08a1c];
 
@@ -15,16 +17,25 @@ export class CrowdRenderer {
   private mesh: THREE.InstancedMesh;
   private umb: THREE.InstancedMesh;
   private anim: THREE.InstancedBufferAttribute; // (phase, swing, pose, scale)
+  private pants: THREE.InstancedBufferAttribute;
+  shirt!: THREE.InstancedBufferAttribute;
   private m4 = new THREE.Matrix4(); private q = new THREE.Quaternion(); private p = new THREE.Vector3(); private s = new THREE.Vector3(); private y = new THREE.Vector3(0, 1, 0);
   private c = new THREE.Color();
   count = 0;
 
-  constructor(uNight: any) {
+  constructor(uNight: any, lightmap?: THREE.Texture, lmRect?: THREE.Vector4) {
     const geo = personGeometry();
     this.anim = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 4), 4);
-    const mat = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.75 });
+    const mat = new THREE.MeshStandardNodeMaterial({ vertexColors: false, roughness: 0.75 });
+    this.pants = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 3).fill(0.2), 3);
     const a = instancedBufferAttribute(this.anim, 'vec4');
     const limb = attribute('limb', 'float');
+    const vc = vertexColor();
+    const pantsC = instancedBufferAttribute(this.pants, 'vec3');
+    const isWhite = step(0.9, vc.r).mul(step(0.9, vc.g)).mul(step(0.9, vc.b));
+    const legs = step(0.5, limb).mul(step(limb, 2.5));
+    // torso (white vertex colour) takes the instance shirt colour; legs/hips take pants colour
+    mat.colorNode = mix(mix(vc, pantsC, legs.max(step(abs(vc.r.sub(0.0578)), 0.01))), vc.mul(instanceShirt(this)), isWhite);
     {
       const pos = positionLocal;
       const phase = a.x, swing = a.y, pose = a.z;
@@ -47,7 +58,11 @@ export class CrowdRenderer {
       const fz = mix(nz, ny.mul(-1).add(0.9), fall);
       mat.positionNode = vec3(pos.x, fy.mul(a.w), fz);
     }
-    mat.emissiveNode = vertexColor().mul(0.04).mul(uNight);
+    if (lightmap && lmRect) {
+      const lmUV = vec2(positionWorld.x.sub(lmRect.x).div(lmRect.z), positionWorld.z.sub(lmRect.y).div(lmRect.w));
+      // people pick up shop spill / neon from the baked pools (front-lit look at night)
+      mat.emissiveNode = diffuseColor.rgb.mul(texture(lightmap, lmUV).rgb.mul(1.5).add(0.06)).mul(uNight);
+    } else mat.emissiveNode = vertexColor().mul(0.04).mul(uNight);
     this.mesh = new THREE.InstancedMesh(geo, mat, CAP);
     this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 3).fill(1), 3);
     this.mesh.count = 0; this.mesh.frustumCulled = false; this.mesh.castShadow = true;
@@ -79,7 +94,10 @@ export class CrowdRenderer {
       this.anim.setXYZW(n, ped.phase, swing, pose, scale);
       this.c.setHex(SHIRTS[(ped.look >> 3) % SHIRTS.length]).convertSRGBToLinear();
       if (ped.type === 'office') this.c.setHex((ped.look & 1) ? 0xf2f2ee : 0x2b2d33).convertSRGBToLinear();
-      this.mesh.setColorAt(n, this.c);
+      this.shirt.setXYZ(n, this.c.r, this.c.g, this.c.b);
+      this.c.setHex(PANTS[(ped.look >> 7) % PANTS.length]).convertSRGBToLinear();
+      if (ped.type === 'office' && (ped.look & 2)) this.c.setHex(0x1a1a1c).convertSRGBToLinear();
+      this.pants.setXYZ(n, this.c.r, this.c.g, this.c.b);
       if (ped.umbrella && pose !== 3) {
         this.m4.compose(this.p, this.q, this.s);
         this.umb.setMatrixAt(u, this.m4);
@@ -90,7 +108,7 @@ export class CrowdRenderer {
       n++;
     }
     this.mesh.count = n; this.umb.count = u; this.count = n;
-    this.mesh.instanceMatrix.needsUpdate = true; this.anim.needsUpdate = true;
+    this.mesh.instanceMatrix.needsUpdate = true; this.anim.needsUpdate = true; this.shirt.needsUpdate = true; this.pants.needsUpdate = true;
     if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
     this.umb.instanceMatrix.needsUpdate = true; if (this.umb.instanceColor) this.umb.instanceColor.needsUpdate = true;
   }

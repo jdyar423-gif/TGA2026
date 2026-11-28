@@ -50,7 +50,7 @@ export class GameRenderer {
     this.scene.add(this.world.root);
     this.vehicles = new VehicleRenderer(this.world.modelMat);
     this.scene.add(this.vehicles.root);
-    this.crowd = new CrowdRenderer(this.world.uNight);
+    this.crowd = new CrowdRenderer(this.world.uNight, lm.texture, lm.rect);
     this.scene.add(this.crowd.root);
     const sun = this.env.sun;
     sun.castShadow = this.quality !== 'low';

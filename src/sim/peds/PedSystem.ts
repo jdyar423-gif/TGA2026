@@ -154,9 +154,9 @@ export class PedSystem implements SimSystem {
       const p = this.peds[i];
       if (Math.hypot(p.x - px, p.z - pz) > R + 40) this.peds.splice(i, 1);
     }
-    // desired count from the density of nodes in the radius (grid lookup)
+    // desired count from the density of nodes in the radius (grid lookup); spawn by weighted sampling
     let want = 0;
-    const cands: number[] = [];
+    const cands: number[] = [], cw: number[] = [];
     for (let gx = Math.floor((px - R) / 40); gx <= Math.floor((px + R) / 40); gx++) for (let gz = Math.floor((pz - R) / 40); gz <= Math.floor((pz + R) / 40); gz++) {
       const l = this.grid.get((gx + 1000) * 4000 + (gz + 1000));
       if (!l) continue;
@@ -166,20 +166,21 @@ export class PedSystem implements SimSystem {
         if (d > R) continue;
         const dens = PedSystem.zoneDensity(this.nodeZone[id], h, rain);
         this.nodeWeight[id] = dens;
-        want += dens;
-        if ((this.near ? d > 2 : d > 25) && this.adj[id].length) cands.push(id);
+        // nearer neighbourhoods matter more for what the player sees
+        const wd = dens * (d < 70 ? 1.6 : 1);
+        want += wd;
+        if ((this.near ? d > 2 : d > 28) && this.adj[id].length) { cands.push(id); cw.push(wd + (cw.length ? cw[cw.length - 1] : 0)); }
       }
     }
-    want *= 0.12; // nodes are ~12 m apart; density is people per node-neighbourhood
-    const target = Math.min(this.maxPeds, Math.round(want * 1.6 * this.densityScale + 10));
+    const target = Math.min(this.maxPeds, Math.round(want * 0.16 * this.densityScale + 8));
     let toAdd = Math.min(burst, target - this.peds.length);
-    let guardTries = 400;
-    // spawn preferentially where density is high (weighted pick)
-    while (toAdd-- > 0 && cands.length) {
-      const node = cands[this.sim.rng.int(0, cands.length - 1)];
-      const zone = this.nodeZone[node];
-      if (this.sim.rng.next() * 3 > PedSystem.zoneDensity(zone, h, rain) + 0.15) { toAdd++; if (--guardTries <= 0) break; continue; }
-      this.spawnAt(node, h, rain, zone);
+    const total = cw.length ? cw[cw.length - 1] : 0;
+    while (toAdd-- > 0 && total > 0) {
+      const r = this.sim.rng.next() * total;
+      let lo = 0, hi = cw.length - 1;
+      while (lo < hi) { const mid = (lo + hi) >> 1; if (cw[mid] < r) lo = mid + 1; else hi = mid; }
+      const node = cands[lo];
+      this.spawnAt(node, h, rain, this.nodeZone[node]);
     }
   }
 

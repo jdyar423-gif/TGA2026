@@ -5,16 +5,16 @@ const { Fn, uniform, vec3, float, mix, smoothstep, max, pow, positionLocal, norm
 
 interface SkyKey { h: number; zen: number; hor: number; sun: number; sunI: number; hemiI: number; amb: number }
 const KEYS: SkyKey[] = [
-  { h: 0, zen: 0x2b2329, hor: 0x5e4a48, sun: 0x8090b0, sunI: 0.12, hemiI: 0.42, amb: 0x6a5a5c },
-  { h: 4.6, zen: 0x2b2329, hor: 0x5e4a48, sun: 0x8090b0, sunI: 0.12, hemiI: 0.42, amb: 0x6a5a5c },
+  { h: 0, zen: 0x3b3036, hor: 0x76605a, sun: 0x8090b0, sunI: 0.14, hemiI: 0.62, amb: 0x7a6a6a },
+  { h: 4.6, zen: 0x3b3036, hor: 0x76605a, sun: 0x8090b0, sunI: 0.14, hemiI: 0.62, amb: 0x7a6a6a },
   { h: 5.8, zen: 0x5f6c86, hor: 0xd99c7e, sun: 0xffb27a, sunI: 0.9, hemiI: 0.7, amb: 0x9a8a88 },
   { h: 7.5, zen: 0x86a4c0, hor: 0xd8d6cc, sun: 0xfff0dc, sunI: 2.2, hemiI: 1.0, amb: 0xb8c0c4 },
   { h: 12, zen: 0x8db0cc, hor: 0xdde0da, sun: 0xfffaf0, sunI: 2.8, hemiI: 1.15, amb: 0xc4ccd0 },
   { h: 16.5, zen: 0x88a2bc, hor: 0xe0d6c4, sun: 0xffe4c0, sunI: 2.2, hemiI: 1.0, amb: 0xbcb8b0 },
   { h: 18.0, zen: 0x5a6888, hor: 0xeea06c, sun: 0xff9a5a, sunI: 1.2, hemiI: 0.75, amb: 0xa08880 },
-  { h: 19.2, zen: 0x383b56, hor: 0x8a6668, sun: 0x9a7aa0, sunI: 0.3, hemiI: 0.5, amb: 0x7a6a72 },
-  { h: 20.5, zen: 0x2b2329, hor: 0x5e4a48, sun: 0x8090b0, sunI: 0.12, hemiI: 0.42, amb: 0x6a5a5c },
-  { h: 24, zen: 0x2b2329, hor: 0x5e4a48, sun: 0x8090b0, sunI: 0.12, hemiI: 0.42, amb: 0x6a5a5c },
+  { h: 19.2, zen: 0x403f5a, hor: 0x8e6c6a, sun: 0x9a7aa0, sunI: 0.3, hemiI: 0.62, amb: 0x7a6a72 },
+  { h: 20.5, zen: 0x3b3036, hor: 0x76605a, sun: 0x8090b0, sunI: 0.14, hemiI: 0.62, amb: 0x7a6a6a },
+  { h: 24, zen: 0x3b3036, hor: 0x76605a, sun: 0x8090b0, sunI: 0.14, hemiI: 0.62, amb: 0x7a6a6a },
 ];
 
 const ca = new THREE.Color(), cb = new THREE.Color();
