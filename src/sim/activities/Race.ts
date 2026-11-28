@@ -53,7 +53,8 @@ export class RaceSystem implements SimSystem {
     for (const target of [...via.map(mid), [f.x, f.z] as Vec2]) {
       const r = this.gps.route(cur[0], cur[1], h, target[0], target[1]);
       if (!r) continue;
-      for (const p of r.pts) if (!pts.length || Math.hypot(p[0] - pts[pts.length - 1][0], p[1] - pts[pts.length - 1][1]) > 0.5) pts.push(p);
+      // drop the off-road first/last points (the place markers themselves): the racing line stays on lanes
+      for (const p of r.pts.slice(1, -1)) if (!pts.length || Math.hypot(p[0] - pts[pts.length - 1][0], p[1] - pts[pts.length - 1][1]) > 0.5) pts.push(p);
       for (const li of r.lanes) if (net.segments[net.lanes[li].seg].cls === 'alley') alleyLen += net.lanes[li].len;
       cur = target; const n = pts.length; h = n > 1 ? Math.atan2(pts[n - 1][0] - pts[n - 2][0], pts[n - 1][1] - pts[n - 2][1]) : null;
     }
@@ -72,13 +73,16 @@ export class RaceSystem implements SimSystem {
     const checkpoints: number[] = []; for (let s = 110; s < length - 40; s += 110) checkpoints.push(s); checkpoints.push(length);
     // grid: three AI scooters beside / behind the start
     const racers: Racer[] = [];
-    for (let i = 0; i < 3; i++) {
-      const s0 = Math.max(0, 6 - i * 3);
-      const nl = sim.query.nearestLane(line[0][0], line[0][1], 40)!;
-      const ag = sim.traffic.spawnOnLane(nl.lane.id, nl.s, 'scooter', true);
-      racers.push({ agent: ag, s: s0, vmax: 14.2 + i * 0.55 + sim.rng.range(-0.3, 0.3), lat: (i - 1) * 1.0, finishT: -1 });
-    }
     this.active = { track: t, line, cum, length, checkpoints, next: 0, t: 0, countdown: 3, racers, playerFinishT: -1, alleyLen, offT: 0 };
+    for (let i = 0; i < 3; i++) {
+      // grid ahead of the player (who starts at the back); spawn each body right at its grid slot so a kinematic
+      // body never sweeps through the player's scooter
+      const s0 = 16 - i * 4, lat = (i - 1) * 0.9;
+      const g = this.at(s0), gx = g.x + Math.cos(g.h) * lat, gz = g.z - Math.sin(g.h) * lat;
+      const nl = sim.query.nearestLane(gx, gz, 40)!;
+      const ag = sim.traffic.spawnOnLane(nl.lane.id, nl.s, 'scooter', true);
+      racers.push({ agent: ag, s: s0, vmax: 14.2 + i * 0.55 + sim.rng.range(-0.3, 0.3), lat, finishT: -1 });
+    }
     for (const r of racers) this.place(r);
     sim.emit({ type: 'activity', kind: 'race', state: 'start' });
     return true;

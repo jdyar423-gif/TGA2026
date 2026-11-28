@@ -17,6 +17,8 @@ export class Autopilot {
   private stuckT = 0;
   private reverseT = 0;
   private redWait = 0;
+  private blockedT = 0;
+  private overtakeT = 0;
   opts: Required<AutopilotOpts> = { obeySignals: true, maxSpeed: 16, arriveR: 5 };
   /** debug: what limited the target speed this tick */
   limit = '';
@@ -61,6 +63,8 @@ export class Autopilot {
     const look = 3.5 + Math.abs(sp) * 0.55;
     let ax = pts[this.idx][0], az = pts[this.idx][1], acc = Math.hypot(ax - pos.x, az - pos.z), j = this.idx;
     while (acc < look && j < pts.length - 1) { acc += Math.hypot(pts[j + 1][0] - pts[j][0], pts[j + 1][1] - pts[j][1]); j++; ax = pts[j][0]; az = pts[j][1]; }
+    // stuck behind a stalled car/scooter for a while: swing out ~2 m to the left and pass
+    if (this.overtakeT > 0) { this.overtakeT -= 1 / 60; const lx = -Math.cos(h), lz = Math.sin(h); ax += lx * 2.2; az += lz * 2.2; }
     const want = Math.atan2(ax - pos.x, az - pos.z);
     const dh = wrapAngle(want - h);
     // + steer = right turn = decreasing heading
@@ -90,6 +94,8 @@ export class Autopilot {
       if (Math.abs(dx) > 30 || Math.abs(dz) > 30) continue;
       const ahead = dx * fx + dz * fz, lat = Math.abs(dx * fz - dz * fx);
       const gap = ahead - a.spec.len / 2 - v.def.half[2];
+      // overtaking a stalled vehicle: ignore it while we swing past on the left
+      if (this.overtakeT > 0 && a.v < 1) continue;
       if (ahead > 0 && gap < 20 && lat < halfW + a.spec.halfW) lim(Math.max(0, a.v * 0.9 + (gap - 3) * 0.6), 'traffic:' + a.kind + (a.scripted ? '*' : ''));
     }
     for (const p of sim.peds.peds) {
@@ -124,6 +130,8 @@ export class Autopilot {
         }
       }
     }
+    if (Math.abs(sp) < 0.5 && this.limit.startsWith('traffic')) this.blockedT += 1 / 60; else this.blockedT = Math.max(0, this.blockedT - 1 / 30);
+    if (this.blockedT > 3 && this.overtakeT <= 0) { this.overtakeT = 3.5; this.blockedT = 0; }
     // stuck (wedged on a kerb, a wall corner or a parked car): back up a little and replan
     const wall = sim.phys.rayStatic(pos.x, pos.y + 0.1, pos.z, fx, 0, fz, 3);
     if (Math.abs(sp) < 0.4 && (vt > 2 || wall < 1.6)) this.stuckT += 1 / 60; else this.stuckT = Math.max(0, this.stuckT - 1 / 30);

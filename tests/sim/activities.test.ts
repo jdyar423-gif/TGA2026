@@ -30,7 +30,7 @@ describe('street races', () => {
       expect(len).toBeGreaterThan(400);
       expect(c.alleyLen).toBeGreaterThan(30);
     }
-    // race the first course with the autopilot (an aggressive but legal-ish bot: no signals in a street race)
+    // race the first course with the autopilot (a law-abiding racer: stops at red lights, so it rarely wins)
     const t = RACE_TRACKS[0];
     const [sx, sz] = sim.race.startPos(t);
     const nl = sim.query.nearestLane(sx, sz, 40)!; const o = { x: 0, z: 0, h: 0 }; sim.traffic.paths.lane[nl.lane.id].sample(nl.s, o);
@@ -46,7 +46,7 @@ describe('street races', () => {
         lastCp = r.next;
         const cs = r.checkpoints[r.next]; let acc = 0, tx = r.line[0][0], tz = r.line[0][1];
         for (let k = 1; k < r.line.length; k++) { const L = Math.hypot(r.line[k][0] - r.line[k - 1][0], r.line[k][1] - r.line[k - 1][1]); if (acc + L >= cs) { const f = (cs - acc) / (L || 1); tx = r.line[k - 1][0] + (r.line[k][0] - r.line[k - 1][0]) * f; tz = r.line[k - 1][1] + (r.line[k][1] - r.line[k - 1][1]) * f; break; } acc += L; }
-        ap.goTo(tx, tz, { obeySignals: false, maxSpeed: 17, arriveR: 3 });
+        ap.goTo(tx, tz, { obeySignals: true, maxSpeed: 17, arriveR: 3 });
       }
       sim.step(r.countdown > 0 ? { ...neutralInput(), brake: 1 } : ap.drive());
       if (sim.race.active) rankSeen.add(sim.race.rank());
