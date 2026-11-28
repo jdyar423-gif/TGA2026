@@ -1,7 +1,6 @@
 import { join } from 'node:path';
 import { loadWorld, nodeLoader } from '../../src/sim/world/load';
 import { Sim } from '../../src/sim/Sim';
-import { neutralInput } from '../../src/sim/input';
 import { MissionBot } from '../../src/debug/bot';
 const W = await loadWorld(nodeLoader(join('/home/user', 'public')));
 const sim = await Sim.create({ seed: 31, world: W, startTime: 21, weather: 'clear', spawn: 'ximending' });
