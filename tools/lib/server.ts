@@ -2,6 +2,7 @@
 import { createServer, preview, build } from 'vite';
 import { existsSync, statSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { execSync } from 'node:child_process';
 
 const ROOT = resolve(import.meta.dirname, '../..');
 
@@ -16,6 +17,8 @@ function newestMtime(dir: string): number {
 }
 
 export async function startServer(dev: boolean, port = 0): Promise<{ url: string; close: () => Promise<void> }> {
+  // generated assets (world data, CJK font subset) must be current: the font subset is built from the world's names
+  execSync('npx tsx tools/world/ensure.ts', { cwd: ROOT, stdio: 'inherit' });
   if (dev) {
     const s = await createServer({ root: ROOT, logLevel: 'error', server: { port: port || 5174, host: '127.0.0.1', strictPort: false } });
     await s.listen();

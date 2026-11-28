@@ -131,24 +131,33 @@ function sphere(r: number, x: number, y: number, z: number, o: PartOpts, sy = 1,
   return finish(g, o);
 }
 function taperedTorso(): THREE.BufferGeometry {
-  // shoulders wider than waist; slightly forward-leaning chest
-  const g = new THREE.CylinderGeometry(0.2, 0.15, 0.56, 8, 2);
-  g.scale(1, 1, 0.58); g.translate(0, 1.2, 0);
+  // shoulders wider than waist; flat bottom meets the hips flush (no intersecting hem)
+  const g = new THREE.CylinderGeometry(0.2, 0.155, 0.56, 8, 2);
+  g.scale(1, 1, 0.58); g.translate(0, 1.18, 0);
   return finish(g, { color: 0xffffff, limb: 0 });
 }
+/** Person, +z forward, feet at y=0. Vertex colours: 0xffffff = shirt, 0x0f0f0f = pants (tinted per instance).
+ *  limb: 0 body, 1/2 legs, 3/4 arms (4 = right arm), 5 backpack, 6 shoulder bag, 7 phone (hand, filming/scrolling). */
 export function personGeometry(): THREE.BufferGeometry {
   const SKIN = 0xd9ae8c, HAIR = 0x1b1512, SHOE = 0xe8e6e0;
+  const hips = new THREE.CylinderGeometry(0.155, 0.15, 0.16, 8, 1); hips.scale(1, 1, 0.62); hips.translate(0, 0.82, 0);
   return merge([
     taperedTorso(),                                                                   // torso (instance shirt colour)
-    capsule(0.15, 0.06, 0, 0.92, 0, { color: 0x0f0f0f, limb: 0 }, 1.0, 0.7),      // hips (pants colour via shader)
-    cyl(0.05, 0.1, 0, 1.45, 0, 'y', { color: SKIN, limb: 0 }, 6),                    // neck
-    sphere(0.112, 0, 1.585, 0.01, { color: SKIN, limb: 0 }, 1.12),                  // head
-    sphere(0.12, 0, 1.6, -0.005, { color: HAIR, limb: 0 }, 1.05, Math.PI * 0.55),  // hair cap
-    capsule(0.058, 0.68, -0.1, 0.47, 0, { color: 0x0f0f0f, limb: 1 }),              // legs (pants colour)
-    capsule(0.058, 0.68, 0.1, 0.47, 0, { color: 0x0f0f0f, limb: 2 }),
-    box(0.1, 0.07, 0.22, -0.088, 0.035, 0.04, { color: SHOE, limb: 1 }), box(0.1, 0.07, 0.22, 0.088, 0.035, 0.04, { color: SHOE, limb: 2 }),
-    capsule(0.042, 0.48, -0.235, 1.12, 0, { color: SKIN, limb: 3 }),                // arms
-    capsule(0.042, 0.48, 0.235, 1.12, 0, { color: SKIN, limb: 4 }),
+    finish(hips, { color: 0x0f0f0f, limb: 0 }),                                       // hips (pants colour)
+    cyl(0.05, 0.1, 0, 1.49, 0, 'y', { color: SKIN, limb: 0 }, 6),                    // neck
+    sphere(0.108, 0, 1.62, 0.01, { color: SKIN, limb: 0 }, 1.12),                   // head
+    sphere(0.116, 0, 1.636, -0.008, { color: HAIR, limb: 0 }, 1.05, Math.PI * 0.55), // hair cap
+    capsule(0.062, 0.66, -0.092, 0.45, 0, { color: 0x0f0f0f, limb: 1 }),             // legs (pants colour)
+    capsule(0.062, 0.66, 0.092, 0.45, 0, { color: 0x0f0f0f, limb: 2 }),
+    box(0.1, 0.075, 0.24, -0.092, 0.038, 0.035, { color: SHOE, limb: 1 }), box(0.1, 0.075, 0.24, 0.092, 0.038, 0.035, { color: SHOE, limb: 2 }),
+    capsule(0.045, 0.46, -0.245, 1.13, 0, { color: 0xffffff, limb: 3 }, 1, 1),        // sleeves/arms (shirt colour)
+    capsule(0.045, 0.46, 0.245, 1.13, 0, { color: 0xffffff, limb: 4 }, 1, 1),
+    sphere(0.045, -0.245, 0.84, 0, { color: SKIN, limb: 3 }), sphere(0.045, 0.245, 0.84, 0, { color: SKIN, limb: 4 }), // hands
+    rbox(0.3, 0.38, 0.16, 0, 1.17, -0.2, { color: 0x2b3f5f, limb: 5 }, 0.05),          // backpack
+    box(0.06, 0.05, 0.36, 0.12, 1.32, -0.05, { color: 0x2b3f5f, limb: 5, rotX: 0.25 }),
+    rbox(0.08, 0.26, 0.3, 0.27, 0.92, 0.02, { color: 0x6a4a32, limb: 6 }, 0.03),        // shoulder bag + strap
+    box(0.03, 0.62, 0.03, 0.05, 1.2, 0.08, { color: 0x3a2a1e, limb: 6, rotZ: -0.75 }),
+    box(0.075, 0.14, 0.012, 0.245, 0.86, 0.05, { color: 0x111418, limb: 7 }),          // phone in the right hand
   ]);
 }
 

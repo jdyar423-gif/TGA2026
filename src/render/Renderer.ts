@@ -107,13 +107,14 @@ export class GameRenderer {
     const w = clock.weather;
     const focus = this.rig.mode === 'follow' ? new THREE.Vector3(x, 0, z) : new THREE.Vector3(this.rig.camera.position.x, 0, this.rig.camera.position.z);
     this.lastFocus.copy(focus);
-    this.env.update(clock.state.hours, night, w.cloud, w.rain, w.lightning, focus);
+    const exposure = 1.0 - night * 0.12;
+    this.renderer.toneMappingExposure = exposure;
+    this.env.update(clock.state.hours, night, w.cloud, w.rain, w.lightning, focus, exposure);
     this.world.update(this.rig.camera, focus, night, Math.max(w.wetness, w.rain), clock.state.hours);
     this.vehicles.update(sim, alpha, night);
     this.crowd.update(sim, alpha, this.rig.camera);
     this.traffic.update(sim, alpha, this.rig.camera);
     this.bloomNode.strength.value = 0.2 + night * 0.28;
-    this.renderer.toneMappingExposure = 1.0 - night * 0.12;
     if (render) {
       this.renderer.info.reset();
       this.pipeline.render();

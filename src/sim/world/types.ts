@@ -106,7 +106,7 @@ export interface Prop { kind: PropKind; x: number; z: number; y?: number; rot: n
 export type ZoneKind = 'pedestrian' | 'nightmarket' | 'temple' | 'arcadeStreet' | 'residential' | 'riverside' | 'park' | 'market' | 'redbrick';
 export interface Zone { id: number; kind: ZoneKind; name: string; poly: Vec2[]; hours?: [number, number] }
 
-export type SignKind = 'vertical' | 'horizontal' | 'neon' | 'street' | 'banner' | 'mrt' | 'storefront';
+export type SignKind = 'vertical' | 'horizontal' | 'neon' | 'street' | 'banner' | 'mrt' | 'storefront' | 'billboard';
 export interface SignSpec {
   kind: SignKind;
   x: number; y: number; z: number; rot: number;  // centre, rotation about +y (heading of the sign's facing normal)

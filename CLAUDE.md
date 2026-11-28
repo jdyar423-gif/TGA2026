@@ -77,3 +77,5 @@ ADRs: `docs/DECISIONS.md`. Done-contract: `features.json`. Session log: `PROGRES
 - TSL positionNode: build a fresh vec3 expression; assigning to swizzles of positionLocal.toVar() broke rendering.
 - MSAA + MRT (bloom emissive) on the WebGL2 backend speckles emissive surfaces: antialias off + FXAA (ADR-014).
 - OSM temples: only the main hall has amenity=place_of_worship; halls are building=temple. Treat both as temple.
+- three r18x: on an InstancedMesh, material.positionNode runs AFTER the instance transform (positionLocal is already
+  instanced). Animate from positionGeometry and add a heading-rotated delta (crowd.ts). Per-instance data: DataTexture+instanceIndex.

@@ -67,7 +67,7 @@ async function main(): Promise<void> {
   const zones = buildZones(osm, net, buildings);
   const pois = buildPois(osm, buildings, zones, bounds);
   const props = buildProps(net, buildings, zones, osm, bounds);
-  const signs = buildSigns(buildings, pois, zones, segIndex);
+  const signs = buildSigns(buildings, pois, zones, segIndex, net.segments.filter((s) => s.pedOnly || (s.cls === 'pedestrian')));
   log(`zones ${zones.length} pois ${pois.length} props ${props.length} signs ${signs.length}`);
 
   const gx0 = Math.floor(dataBounds.minX / CHUNK), gx1 = Math.floor(dataBounds.maxX / CHUNK);

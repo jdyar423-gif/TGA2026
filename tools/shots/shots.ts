@@ -1,7 +1,7 @@
 // npm run shots [-- --dev] [-- --only name1,name2] [-- --size 1920x1080]
 // Screenshots every camera bookmark through the WebGL2 backend (ADR-009) into reports/shots/.
 import { chromium } from 'playwright';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { startServer } from '../lib/server';
 import { BOOKMARKS } from '../../src/render/bookmarks';
@@ -47,7 +47,17 @@ async function main(): Promise<void> {
     await browser.close();
     await server.close();
   }
-  writeFileSync(join(OUT, 'shots.json'), JSON.stringify(results, null, 1));
+  // --only updates just its own entries; everything else in shots.json is kept
+  const index = join(OUT, 'shots.json');
+  let merged: Record<string, unknown>[] = results;
+  if (onlyArg && existsSync(index)) {
+    try {
+      const prev = JSON.parse(readFileSync(index, 'utf8')) as Record<string, unknown>[];
+      const fresh = new Set(results.map((r) => r.name));
+      merged = [...prev.filter((r) => !fresh.has(r.name as string)), ...results];
+    } catch { /* corrupt index: rewrite */ }
+  }
+  writeFileSync(index, JSON.stringify(merged, null, 1));
 }
 
 main().catch((e) => { console.error('ERROR shots failed', e); process.exit(1); });

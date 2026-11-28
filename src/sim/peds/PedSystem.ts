@@ -22,6 +22,7 @@ export interface Ped {
   fearX: number; fearZ: number;
   carrying: number;                                 // 1 = garbage bag
   ox: number; oz: number;                           // off-path displacement (dodges, tumbles), eases back to 0 while walking
+  gy: number;                                       // ground height under the ped (sidewalk/arcade floors), refreshed ~3 Hz
 }
 
 interface Adj { to: number; edge: number }
@@ -39,6 +40,7 @@ export class PedSystem implements SimSystem {
   private spawnAcc = 0;
 
   private grid = new Map<number, number[]>();
+  private sepCells = new Map<number, Ped[]>();
   private gkey(x: number, z: number): number { return (Math.floor(x / 40) + 1000) * 4000 + (Math.floor(z / 40) + 1000); }
 
   constructor(private sim: Sim) {
@@ -83,8 +85,11 @@ export class PedSystem implements SimSystem {
       this.respawn(pp.x, pp.z, h, rain);
     }
     const net = sim.world.roads;
+    const tick = sim.tick;
     for (const p of this.peds) {
       p.px = p.x; p.pz = p.z; p.ph = p.heading;
+      // feet on the ground: curbs, arcade floors and steps are raised; staggered ray casts (~3 Hz per ped)
+      if (p.gy < 0 || ((tick + p.id) % 20) === 0) p.gy = sim.phys.groundY(p.x, p.z, 2);
       if (p.state === 'fall') { p.timer -= DT; if (p.timer <= 0) { p.state = 'shout'; p.timer = 1.6; } continue; }
       if (p.state === 'shout' || p.state === 'film' || p.state === 'idle' || p.state === 'worship' || p.state === 'queue') {
         p.timer -= DT; if (p.timer <= 0) p.state = 'walk';
@@ -115,8 +120,8 @@ export class PedSystem implements SimSystem {
       const k = Math.min(1, p.t / len);
       // lateral offset per ped so crowds don't walk single-file
       const dx = (B.x - A.x) / len, dz = (B.z - A.z) / len;
-      const wide = net.pedEdges[p.edge].kind === 'footway' || net.pedEdges[p.edge].kind === 'plaza';
-      const lat = ((p.look % 7) - 3) * (wide ? 0.85 : 0.3);
+      const ek = net.pedEdges[p.edge].kind;
+      const lat = ((p.look % 7) - 3) * (ek === 'plaza' ? 0.85 : ek === 'footway' ? 0.42 : 0.3);
       if (p.ox !== 0 || p.oz !== 0) {
         const f = Math.exp(-0.9 * DT); p.ox *= f; p.oz *= f;
         if (Math.abs(p.ox) + Math.abs(p.oz) < 0.01) { p.ox = 0; p.oz = 0; }
@@ -124,6 +129,35 @@ export class PedSystem implements SimSystem {
       p.x = A.x + (B.x - A.x) * k - dz * lat + p.ox;
       p.z = A.z + (B.z - A.z) * k + dx * lat + p.oz;
       p.heading = Math.atan2(dx, dz);
+    }
+    if ((tick & 1) === 0) this.separate();
+  }
+
+  /** Personal space: push overlapping pedestrians apart (through their off-path offsets, which ease back). */
+  private separate(): void {
+    const R = 0.55, R2 = R * R;
+    const cells = this.sepCells; cells.clear();
+    for (const p of this.peds) {
+      if (p.state === 'fall') continue;
+      const k = (Math.floor(p.x / R) + 4096) * 8192 + (Math.floor(p.z / R) + 4096);
+      const l = cells.get(k); if (l) l.push(p); else cells.set(k, [p]);
+    }
+    for (const p of this.peds) {
+      if (p.state === 'fall') continue;
+      const cx = Math.floor(p.x / R), cz = Math.floor(p.z / R);
+      for (let ix = cx - 1; ix <= cx + 1; ix++) for (let iz = cz - 1; iz <= cz + 1; iz++) {
+        const l = cells.get((ix + 4096) * 8192 + (iz + 4096)); if (!l) continue;
+        for (const q of l) {
+          if (q.id <= p.id) continue;
+          const dx = q.x - p.x, dz = q.z - p.z, d2 = dx * dx + dz * dz;
+          if (d2 >= R2) continue;
+          const d = Math.sqrt(d2) || 0.01, push = (R - d) * 0.5;
+          const ux = d2 > 1e-6 ? dx / d : 1, uz = d2 > 1e-6 ? dz / d : 0;
+          // cap accumulated offsets so nobody gets shoved through a wall
+          if (Math.abs(p.ox) < 1.2 && Math.abs(p.oz) < 1.2) this.displace(p, -ux * push, -uz * push);
+          if (Math.abs(q.ox) < 1.2 && Math.abs(q.oz) < 1.2) this.displace(q, ux * push, uz * push);
+        }
+      }
     }
   }
 
@@ -201,7 +235,7 @@ export class PedSystem implements SimSystem {
     const p: Ped = {
       id: this.nextId++, a: node, b: o.to, edge: o.edge, t: rng.range(0, net.pedEdges[o.edge].len), x: n.x, z: n.z, heading: 0, px: n.x, pz: n.z, ph: 0,
       speed: base, baseSpeed: base, state: 'walk', timer: 0, type, look: rng.int(0, 1 << 20), umbrella: rain > 0.15 && rng.chance(0.85), phase: rng.range(0, 6.28),
-      witness: -1, fearX: 0, fearZ: 0, carrying: 0, ox: 0, oz: 0,
+      witness: -1, fearX: 0, fearZ: 0, carrying: 0, ox: 0, oz: 0, gy: -1,
     };
     if (zone === 'temple' && rng.chance(0.3)) { p.state = 'worship'; p.timer = rng.range(6, 20); }
     const B = net.pedNodes[o.to]; const L = Math.max(0.01, net.pedEdges[o.edge].len); const k = Math.min(1, p.t / L);

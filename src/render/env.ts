@@ -18,7 +18,29 @@ const KEYS: SkyKey[] = [
 ];
 
 const ca = new THREE.Color(), cb = new THREE.Color();
+/** Lerp two sRGB hex colours; result is in the linear working space (setHex converts). */
 function lerpHex(a: number, b: number, t: number, out: THREE.Color): THREE.Color { ca.setHex(a); cb.setHex(b); return out.copy(ca).lerp(cb, t); }
+
+// Inverse of three's ACESFilmicToneMapping, so the sky shows exactly the VISION palette on screen whatever the
+// exposure (the sky is a display-referred backdrop; the lit world keeps going through the tone curve).
+const ACES_IN = new THREE.Matrix3().set(0.59719, 0.35458, 0.04823, 0.07600, 0.90834, 0.01566, 0.02840, 0.13383, 0.83777);
+const ACES_OUT = new THREE.Matrix3().set(1.60475, -0.53108, -0.07367, -0.10208, 1.10813, -0.00605, -0.00327, -0.07276, 1.07602);
+const ACES_IN_INV = ACES_IN.clone().invert(), ACES_OUT_INV = ACES_OUT.clone().invert();
+function invRRT(y: number): number {
+  // y = (v² + 0.0245786v − 0.000090537) / (0.983729v² + 0.432951v + 0.238081), solved for v ≥ 0
+  y = Math.min(0.985, Math.max(0, y));
+  const a = 0.983729 * y - 1, b = 0.432951 * y - 0.0245786, c = 0.238081 * y + 0.000090537;
+  const disc = Math.max(0, b * b - 4 * a * c);
+  return Math.max(0, (-b - Math.sqrt(disc)) / (2 * a));
+}
+const _v = new THREE.Vector3();
+/** Linear scene colour that displays as `display` (linear working-space colour of the wanted sRGB) after ACES + exposure. */
+export function inverseACES(display: THREE.Color, exposure: number, out = new THREE.Color()): THREE.Color {
+  _v.set(display.r, display.g, display.b).applyMatrix3(ACES_OUT_INV);
+  _v.set(invRRT(_v.x), invRRT(_v.y), invRRT(_v.z)).applyMatrix3(ACES_IN_INV);
+  const k = 0.6 / Math.max(0.05, exposure);
+  return out.setRGB(Math.max(0, _v.x * k), Math.max(0, _v.y * k), Math.max(0, _v.z * k));
+}
 
 export class Environment {
   readonly sky: THREE.Mesh;
@@ -42,12 +64,11 @@ export class Environment {
       const d = normalize(positionLocal);
       const up = max(d.y, 0);
       const base = mix(this.uHor, this.uZen, pow(smoothstep(0.0, 0.9, up), float(0.55)));
-      // city light-pollution glow near the horizon at night
-      const glow = vec3(0.55, 0.32, 0.22).mul(smoothstep(0.35, 0.0, up)).mul(this.uGlow).mul(0.08);
-      const n = mx_noise_float(vec2(d.x.div(d.y.add(0.25)).mul(1.6), d.z.div(d.y.add(0.25)).mul(1.6))).mul(0.5).add(0.5);
-      const clouds = smoothstep(0.45, 0.8, n).mul(this.uCloud).mul(smoothstep(0.02, 0.25, up));
-      const cloudCol = mix(base.mul(1.15), base.mul(0.92), this.uGlow);
-      return mix(base.add(glow), cloudCol, clouds.mul(0.55)).add(vec3(0.6, 0.62, 0.75).mul(this.uFlash));
+      // soft cloud banks: small brightness variation only (the night palette stays inside #4a3d44–#6b5550)
+      const n = mx_noise_float(vec2(d.x.div(up.add(0.3)).mul(1.6), d.z.div(up.add(0.3)).mul(1.6))).mul(0.5).add(0.5);
+      const clouds = smoothstep(0.45, 0.8, n).mul(this.uCloud).mul(smoothstep(0.05, 0.3, up));
+      const cloudCol = mix(base.mul(1.12), base.mul(0.93), this.uGlow);
+      return mix(base, cloudCol, clouds.mul(0.6)).add(vec3(0.6, 0.62, 0.75).mul(this.uFlash));
     });
     mat.colorNode = sky();
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(1500, 32, 16), mat);
@@ -111,7 +132,7 @@ export class Environment {
     this.scene.environmentIntensity = 0.35 + 0.45 * (1 - night);
   }
 
-  update(hours: number, night: number, cloud: number, rain: number, lightning: number, focus: THREE.Vector3): void {
+  update(hours: number, night: number, cloud: number, rain: number, lightning: number, focus: THREE.Vector3, exposure = 1): void {
     let i = 0;
     while (i < KEYS.length - 2 && KEYS[i + 1].h <= hours) i++;
     const a = KEYS[i], b = KEYS[i + 1];
@@ -124,13 +145,15 @@ export class Environment {
     const lum = (c: THREE.Color) => c.r * 0.3 + c.g * 0.59 + c.b * 0.11;
     zen.lerp(new THREE.Color(lum(zen), lum(zen), lum(zen)).multiplyScalar(0.85), grey);
     hor.lerp(new THREE.Color(lum(hor), lum(hor) * 0.97, lum(hor) * 0.95), grey * 0.7);
-    (this.uZen.value as THREE.Color).copy(zen).convertSRGBToLinear();
-    (this.uHor.value as THREE.Color).copy(hor).convertSRGBToLinear();
+    // zen/hor are linear already (setHex converts from sRGB); pre-compensate the tone curve so they display as authored
+    inverseACES(zen, exposure, this.uZen.value as THREE.Color);
+    inverseACES(hor, exposure, this.uHor.value as THREE.Color);
     this.uGlow.value = night;
     this.uCloud.value = Math.min(1, 0.25 + cloud * 0.8);
     this.uFlash.value = lightning;
     this.current.zen.copy(zen); this.current.hor.copy(hor); this.current.night = night;
-    this.fog.color.copy(hor).convertSRGBToLinear().multiplyScalar(night > 0.5 ? 0.9 : 1);
+    // fully fogged geometry melts into the horizon colour
+    this.fog.color.copy(this.uHor.value as THREE.Color);
     this.fog.density = 0.0024 + night * 0.0008 + rain * 0.004 + cloud * 0.0004;
     const sunCol = lerpHex(a.sun, b.sun, t, new THREE.Color());
     this.sun.color.copy(sunCol);

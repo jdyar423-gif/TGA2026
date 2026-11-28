@@ -407,7 +407,8 @@ function buildPedGraph(
     const ra = nodes[s.a].r, rb = nodes[s.b].r;
     if (s.pedOnly) {
       // whole street walkable: centre line + both sides
-      for (const off of [0, -s.width / 2 + 1, s.width / 2 - 1]) {
+      // walking lines at the centre and quarter widths keep the crowd in the street, off the shutters
+      for (const off of [0, -s.width / 4, s.width / 4]) {
         const line = offsetPolyline(s.pts, off);
         const pts = resampleLine(line, 12);
         let prev = -1;

@@ -6,6 +6,7 @@ const { uniform, attribute, vertexColor, float, Fn, vec3, uv, texture, step, mix
 import type { ChunkData, WorldData, Prop, PropKind } from '../../sim/world/types';
 import { buildChunkBuildings } from './buildingMesh';
 import { SignAtlas, buildSignMeshes, SIGN_PALETTES, FONT_STACK } from './signs';
+import { BillboardAtlas, buildBillboardMeshes, uBoardTime } from './billboards';
 import { createFacadeMaterial } from '../materials/facade';
 import { createGroundMaterial } from '../materials/ground';
 import * as M from '../models';
@@ -23,6 +24,7 @@ export class WorldRenderer {
   private facade: ReturnType<typeof createFacadeMaterial>;
   private ground: ReturnType<typeof createGroundMaterial>;
   private atlas: SignAtlas;
+  private boards: BillboardAtlas;
   private signBox = new THREE.BoxGeometry(1, 1, 1);
   private props = new Map<PropKind | string, { mesh: THREE.InstancedMesh; list: Prop[]; cap: number }>();
   private allProps: Prop[] = [];
@@ -41,6 +43,7 @@ export class WorldRenderer {
     const vT: string[] = [], hT: { text: string; sub?: string }[] = [];
     for (const c of world.chunks.values()) for (const sg of c.signs) { if (sg.kind === 'vertical' || sg.kind === 'neon') vT.push(sg.text); else hT.push({ text: sg.text, sub: sg.sub }); }
     this.atlas = new SignAtlas(vT, hT, quality === 'low', 16);
+    this.boards = new BillboardAtlas(quality === 'low' ? 4 : 16);
     this.facade = createFacadeMaterial(lightmap);
     this.ground = createGroundMaterial(lightmap);
     this.facade.uniforms.lightmapRect.value.copy(lmRect);
@@ -157,6 +160,7 @@ export class WorldRenderer {
     const geo = buildChunkBuildings(v.data.buildings, true);
     if (geo) { const m = new THREE.Mesh(geo, this.facade.material); m.castShadow = true; m.receiveShadow = true; g.add(m); }
     for (const m of buildSignMeshes(v.data.signs, this.atlas, this.uNight, this.signBox)) g.add(m);
+    { const bm = buildBillboardMeshes(v.data.signs, this.boards, this.uNight, this.signBox); if (bm) g.add(bm); }
     return g;
   }
 
@@ -278,6 +282,7 @@ export class WorldRenderer {
   // ---------------------------------------------------------------- per frame
   update(cam: THREE.PerspectiveCamera, focus: THREE.Vector3, night: number, wet: number, hours = 21): void {
     this.updateHours(hours);
+    uBoardTime.value = performance.now() / 1000;
     this.uNight.value = night; this.uWet.value = wet; this.uLamp.value = 0.15 + night * 0.85;
     this.facade.uniforms.night.value = night; this.facade.uniforms.wet.value = wet;
     this.facade.uniforms.litFrac.value = 0.08 + night * 0.42;

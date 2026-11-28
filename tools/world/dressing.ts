@@ -7,7 +7,7 @@ import type { Building, Zone, Poi, PoiKind, Prop, SignSpec, RoadNetwork, RoadSeg
 import { GroundMat } from '../../src/sim/world/types';
 import { Rng } from '../../src/core/rng';
 import { hashString } from '../../src/core/math';
-import { shopName, phoneNumber, CONVENIENCE_BRANDS, SIGN_PALETTES, bizOf } from './names';
+import { shopName, upperName, phoneNumber, CONVENIENCE_BRANDS, SIGN_PALETTES, bizOf } from './names';
 import { GROUND_H, type SegIndex } from './buildings';
 import { ARCADE_DEPTH } from '../../src/sim/world/buildingGeom';
 
@@ -187,7 +187,7 @@ export function buildProps(net: RoadNetwork, buildings: Building[], zones: Zone[
         props.push({ kind: 'lamp', x: r2(p.x), z: r2(p.z), rot: r2(Math.atan2(p.tx, p.tz) - side * Math.PI / 2) });
       }
       if (s.sidewalk >= 2.5) for (let d = rng.range(4, 9); d < L; d += rng.range(9, 14)) {
-        if (lampDs.some((ld) => Math.abs(ld - d) < 5.5)) continue;
+        if (lampDs.some((ld) => Math.abs(ld - d) < 7.5)) continue;
         const p = samplePolyline(treeLine, d); if (inB(p.x, p.z)) props.push({ kind: 'tree', x: r2(p.x), z: r2(p.z), rot: rng.range(0, 6.28), v: rng.int(0, 3) });
       }
       if (s.sidewalk >= 1.5) for (let d = rng.range(20, 60); d < L; d += rng.range(60, 120)) {
@@ -290,7 +290,7 @@ export function buildProps(net: RoadNetwork, buildings: Building[], zones: Zone[
 
 // ------------------------------------------------------------------ signs
 
-export function buildSigns(buildings: Building[], pois: Poi[], zones: Zone[], segIndex: SegIndex): SignSpec[] {
+export function buildSigns(buildings: Building[], pois: Poi[], zones: Zone[], segIndex: SegIndex, pedStreets?: RoadSegment[]): SignSpec[] {
   const signs: SignSpec[] = [];
   // spatial de-duplication: the same shop name must not repeat within ~200 m (verticals: 70 m)
   const used = new Map<string, P2[]>();
@@ -298,12 +298,13 @@ export function buildSigns(buildings: Building[], pois: Poi[], zones: Zone[], se
   const markUsed = (name: string, x: number, z: number) => { const l = used.get(name); if (l) l.push([x, z]); else used.set(name, [[x, z]]); };
   const uniqueName = (kind: PoiKind | 'any', rng: Rng, zone: 'ximen' | 'wanhua' | 'market', x: number, z: number, r: number) => {
     let best = shopName(kind, rng, zone);
-    for (let i = 0; i < 40 && usedNear(best.zh, x, z, r); i++) best = shopName(kind, rng, zone);
+    for (let i = 0; i < 60 && usedNear(best.zh, x, z, r); i++) best = shopName(kind, rng, zone);
     return best;
   };
   const ximen = zones.filter((z) => z.kind === 'pedestrian');
   const market = zones.filter((z) => z.kind === 'nightmarket' || z.kind === 'market');
   const poiByBuilding = new Map<number, Poi[]>();
+  const poiUsed = new Set<number>();
   for (const p of pois) if (p.building >= 0) (poiByBuilding.get(p.building) ?? poiByBuilding.set(p.building, []).get(p.building)!).push(p);
   for (const b of buildings) {
     if (!b.front.length || b.style === 'temple' || b.style === 'school' || b.style === 'octagon') continue;
@@ -319,10 +320,14 @@ export function buildSigns(buildings: Building[], pois: Poi[], zones: Zone[], se
       const nx = tz, nz = -tx; // outward
       const facing = Math.atan2(nx, nz);
       const arcade = b.arcade.includes(e);
-      // horizontal shop sign (one per frontage), above arcade / shopfront
-      const poi = bp.length ? bp[rng.int(0, bp.length - 1)] : null;
-      const nm = poi && poi.nameZh ? { zh: poi.nameZh, en: poi.nameEn } : uniqueName('any', rng, zone, c[0], c[1], 200);
-      markUsed(nm.zh, c[0], c[1]);
+      // horizontal shop sign (one per frontage), above arcade / shopfront. A building's POI name goes on ONE frontage
+      // (the one nearest the POI); every other frontage is a different shop (no 12× 「…大飯店」 on one block).
+      const mx = (p[0] + q[0]) / 2, mz = (p[1] + q[1]) / 2;
+      let poi: Poi | null = null;
+      for (const cand of bp) if (!poiUsed.has(cand.id) && Math.hypot(cand.x - mx, cand.z - mz) < Math.max(12, el)) { poi = cand; break; }
+      if (poi) poiUsed.add(poi.id);
+      const nm = poi && poi.nameZh ? { zh: poi.nameZh, en: poi.nameEn } : uniqueName('any', rng, zone, mx, mz, 140);
+      markUsed(nm.zh, mx, mz);
       if (b.biz === undefined) b.biz = bizOf(nm.zh) + (zone === 'ximen' ? 16 : 0);
       const conv = poi?.kind === 'convenience' ? CONVENIENCE_BRANDS.find((x) => x.zh === poi.nameZh) : undefined;
       if (b.floors >= 2 && el >= 3) {
@@ -332,6 +337,7 @@ export function buildSigns(buildings: Building[], pois: Poi[], zones: Zone[], se
         signs.push({ kind: conv ? 'storefront' : 'horizontal', x: r2((p[0] + q[0]) / 2 + nx * out), y: r2(y), z: r2((p[1] + q[1]) / 2 + nz * out), rot: r2(facing), w: r2(hw), h: 0.95, d: 0.25, text: nm.zh, sub: conv ? conv.en : rng.chance(0.35) ? phoneNumber(rng) : undefined, palette: conv ? conv.palette : rng.int(0, 11), lit: zone === 'ximen' ? 1 : rng.range(0.5, 1), building: b.id });
       }
       // vertical signs protruding over the street
+      let pairedV = false;
       if (b.floors >= 3) {
         const n = Math.max(1, Math.floor(el / rng.range(3.5, 6)));
         for (let i = 0; i < n; i++) {
@@ -340,8 +346,12 @@ export function buildSigns(buildings: Building[], pois: Poi[], zones: Zone[], se
           const top = Math.min(b.h - 0.8, GROUND_H + 1.2 + rng.range(4, Math.min(16, Math.max(5, b.h - GROUND_H - 2))));
           const bottom = GROUND_H + 0.6 + rng.range(0, 1.5);
           const h = Math.max(2.2, top - bottom);
-          const vn = rng.chance(0.6) && bp.length === 0 ? uniqueName('any', rng, zone, c[0], c[1], 70) : nm;
-          markUsed(vn.zh, c[0], c[1]);
+          // at most one vertical per frontage repeats the shop below; the rest advertise upstairs businesses
+          const sx = p[0] + tx * el * t, sz = p[1] + tz * el * t;
+          let vn = nm;
+          if (pairedV || rng.chance(0.45)) { vn = upperName(rng); for (let k = 0; k < 40 && usedNear(vn.zh, sx, sz, 120); k++) vn = upperName(rng); }
+          else pairedV = true;
+          markUsed(vn.zh, sx, sz);
           const text = vn.zh.length > 7 ? vn.zh.slice(0, 7) : vn.zh;
           const neon = rng.chance(neonBias);
           const w = rng.range(0.85, 1.25);
@@ -351,32 +361,63 @@ export function buildSigns(buildings: Building[], pois: Poi[], zones: Zone[], se
       }
     }
   }
-  // big billboards / LED banners high on Ximending facades
+  // big billboards / LED screens above the Ximending pedestrian streets (原創廣告: 演唱會, 手搖飲, 芭樂機, 電影…)
+  const pedZones = zones.filter((z) => z.kind === 'pedestrian');
+  const pedSegs = pedStreets ?? [];
+  const boards: P2[] = [];
+  let design = 0;
+  const cands: { b: Building; e: number; score: number }[] = [];
   for (const b of buildings) {
-    if (b.floors < 5 || !b.front.length) continue;
+    if (b.floors < 4 || !b.front.length || b.style === 'temple') continue;
     const c = centroid(b.poly);
-    if (!ximen.some((z) => distToPoly(c[0], c[1], z.poly) < 40)) continue;
-    const rng = new Rng(b.seed ^ 0x77aa);
-    if (!rng.chance(0.55)) continue;
-    const e = b.front[0];
+    if (!pedZones.some((z) => distToPoly(c[0], c[1], z.poly) < 45)) continue;
+    for (const e of b.front) {
+      const p = b.poly[e], q = b.poly[(e + 1) % b.poly.length];
+      const el = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      if (el < 6.5) continue;
+      const tx = (q[0] - p[0]) / el, tz = (q[1] - p[1]) / el, nx = tz, nz = -tx;
+      const fx = (p[0] + q[0]) / 2 + nx * 3, fz = (p[1] + q[1]) / 2 + nz * 3;
+      // must face a pedestrian street: 3 m in front of the facade is on a 徒步區 street (or inside a pedestrian zone)
+      const onPedStreet = pedSegs.some((sg) => distPointPolyline(fx, fz, sg.pts).d < sg.width / 2 + 2.5);
+      if (!onPedStreet && !pedZones.some((z) => pointInPolygon(fx, fz, z.poly))) continue;
+      cands.push({ b, e, score: el + b.floors * 0.5 + (new Rng(b.seed ^ 0x1b1b).next()) * 6 });
+    }
+  }
+  cands.sort((x, y) => y.score - x.score);
+  const usedB = new Set<number>();
+  for (const { b, e } of cands) {
+    if (usedB.has(b.id)) continue;
     const p = b.poly[e], q = b.poly[(e + 1) % b.poly.length];
     const el = Math.hypot(q[0] - p[0], q[1] - p[1]);
-    if (el < 7) continue;
     const tx = (q[0] - p[0]) / el, tz = (q[1] - p[1]) / el, nx = tz, nz = -tx;
-    const w = Math.min(el - 1.5, rng.range(6, 11)), h = rng.range(3.5, 6.5);
-    const y = Math.min(b.h - h / 2 - 1, GROUND_H + 4 + h / 2 + rng.range(0, 4));
-    const nm = uniqueName('any', rng, 'ximen', c[0], c[1], 200);
-    markUsed(nm.zh, c[0], c[1]);
-    signs.push({ kind: 'banner', x: r2((p[0] + q[0]) / 2 + nx * 0.25), y: r2(y), z: r2((p[1] + q[1]) / 2 + nz * 0.25), rot: r2(Math.atan2(nx, nz)), w: r2(w), h: r2(h), d: 0.3, text: nm.zh, palette: rng.pick([2, 3, 5, 8, 11, 13, 14, 15]), lit: 1, building: b.id });
+    const mx = (p[0] + q[0]) / 2, mz = (p[1] + q[1]) / 2;
+    if (boards.some((o) => Math.hypot(o[0] - mx, o[1] - mz) < 28)) continue;
+    const rng = new Rng(b.seed ^ 0x77aa);
+    const w = Math.min(el - 1.2, rng.range(6.5, 10)), h = Math.min(w * 0.62, rng.range(4.2, 6.2));
+    const y = Math.min(b.h - h / 2 - 0.8, GROUND_H + 3.2 + h / 2 + rng.range(0, 2.5));
+    if (y - h / 2 < GROUND_H + 2) continue;
+    usedB.add(b.id); boards.push([mx, mz]);
+    const led = boards.length % 3 === 1;
+    signs.push({ kind: 'billboard', x: r2(mx + nx * 0.32), y: r2(y), z: r2(mz + nz * 0.32), rot: r2(Math.atan2(nx, nz)), w: r2(w), h: r2(h), d: 0.35, text: '', sub: led ? 'led' : undefined, palette: design++ % 8, lit: 1, building: b.id });
+    if (boards.length >= 14) break;
   }
   // dedupe overlapping signs (duplicate frontages produce z-fighting)
   const out: SignSpec[] = [];
   const seen = new Map<string, SignSpec[]>();
-  for (const sg of signs) {
+  // billboards win: other signs that would poke through a billboard are dropped
+  const bbs = signs.filter((sg) => sg.kind === 'billboard');
+  const hitsBoard = (sg: SignSpec) => bbs.some((bb) => {
+    const fx = Math.sin(bb.rot), fz = Math.cos(bb.rot), dx = sg.x - bb.x, dz = sg.z - bb.z;
+    const along = Math.abs(dx * fz - dz * fx), out = dx * fx + dz * fz;
+    return out > -0.5 && out < 2.6 && along < bb.w / 2 + sg.w / 2 + 0.3 && Math.abs(sg.y - bb.y) < bb.h / 2 + sg.h / 2 + 0.2;
+  });
+  for (const sg of [...bbs, ...signs.filter((x) => x.kind !== 'billboard')]) {
+    if (sg.kind !== 'billboard' && hitsBoard(sg)) continue;
     const gx = Math.floor(sg.x / 4), gz = Math.floor(sg.z / 4);
     let clash = false;
     for (let dx = -1; dx <= 1 && !clash; dx++) for (let dz = -1; dz <= 1 && !clash; dz++) {
       for (const o of seen.get(`${gx + dx},${gz + dz}`) ?? []) {
+        if ((o.kind === 'billboard') !== (sg.kind === 'billboard')) continue;
         const close = Math.hypot(o.x - sg.x, o.z - sg.z) < Math.max(0.9, (Math.max(o.w, sg.w)) * 0.6);
         const overlapY = Math.abs(o.y - sg.y) < (o.h + sg.h) * 0.5 + 0.1;
         if (close && overlapY) { clash = true; break; }
@@ -582,6 +623,17 @@ export function buildPlaces(net: RoadNetwork, buildings: Building[], zones: Zone
     let bb = -Infinity;
     for (const b of buildings) if (b.style === 'temple') { const cc = centroid(b.poly); if (Math.hypot(cc[0] - c[0], cc[1] - c[1]) < 70) for (const p of b.poly) bb = Math.max(bb, p[1]); }
     add('longfu', c[0], bb + 30, Math.PI, '艋舺龍福寺', 'Longfu Temple');
+  }
+  // street performer circle: the widest pedestrian-street crossing (most 徒步區 segments meeting)
+  {
+    let best: { x: number; z: number; n: number } | null = null;
+    for (const n of net.nodes) {
+      const k = net.segments.filter((sg) => sg.pedOnly && (sg.a === n.id || sg.b === n.id)).length;
+      if (k >= 2 && (!best || k > best.n)) best = { x: n.x, z: n.z, n: k };
+    }
+    const xm = places.find((p) => p.id === 'ximending');
+    if (best) add('performer', best.x, best.z, 0, '西門町街頭藝人', 'Street performer');
+    else if (xm) add('performer', xm.x, xm.z, 0, '西門町街頭藝人', 'Street performer');
   }
   const nm = zones.find((z) => z.kind === 'nightmarket' && /華西/.test(z.name)) ?? zones.find((z) => z.kind === 'nightmarket');
   if (nm) { const c = centroid(nm.poly); add('nightmarket', c[0], c[1], 0, '廣華夜市', 'Guanghua Night Market'); }

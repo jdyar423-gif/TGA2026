@@ -67,6 +67,27 @@ function getPool(): Record<Zone3, { zh: string; en: string; kind: string }[]> {
   return p;
 }
 
+// Upper-floor businesses for vertical signs (二樓以上: KTV, 旅社, 補習班, 牙醫…): a separate pool so verticals don't repeat
+// the storefront names (the vertical sign atlas has room for ~600 texts, the storefront pool uses ~400).
+const UPPER = ['KTV', '歡唱', '旅社', '商旅', '撞球', '網咖', '美甲', '刺青', '補習班', '舞蹈教室', '牙醫', '眼科', '整復所', '按摩', '漫畫店', '桌遊', '美睫', '攝影棚', '舞蹈社', '英文', '當舖', '寫真館', '算命', '瑜珈'];
+let upperPool: { zh: string; en: string }[] | null = null;
+export function upperName(rng: Rng): { zh: string; en: string } {
+  if (!upperPool) {
+    upperPool = [];
+    const seen = new Set<string>();
+    let st = 0x5eed1;
+    const next = () => { st = (Math.imul(st, 1103515245) + 12345) >>> 0; return st / 4294967296; };
+    const pick = <T>(a: readonly T[]) => a[Math.floor(next() * a.length)];
+    for (let g = 0; g < 4000 && upperPool.length < 190; g++) {
+      const pre = next() < 0.5 ? pick(LUCKY) + pick(LUCKY) : next() < 0.5 ? pick(SURNAME) + pick(['記', '氏', '家']) : pick(['西門', '萬華', '艋舺', '紅樓', '星光', '大世界', '新天地', '六福']);
+      const zh = `${pre}${pick(UPPER)}`;
+      if (seen.has(zh) || zh.length > 7) continue;
+      seen.add(zh); upperPool.push({ zh, en: 'Upstairs' });
+    }
+  }
+  return upperPool[rng.int(0, upperPool.length - 1)];
+}
+
 export function shopName(kind: PoiKind | 'any', rng: Rng, zone: Zone3): { zh: string; en: string } {
   if (kind === 'temple' || kind === 'bank' || kind === 'claw' || kind === 'convenience') return makeName(kind, rng, zone);
   const pl = getPool()[zone];
@@ -80,7 +101,7 @@ function pickKind(kind: PoiKind | 'any', rng: Rng, zone: Zone3): string {
   let k: string = kind;
   if (k === 'any') {
     k = zone === 'ximen'
-      ? rng.weighted(['restaurant', 'drinks', 'clothes', 'shoes', 'toys', 'ktv', 'hotel', 'friedchicken', 'eyeglasses', 'hair', 'cafe', 'claw', 'vintage'], [2.5, 5, 5, 5, 3, 2, 2, 4, 1, 1, 2, 1.5, 3])
+      ? rng.weighted(['restaurant', 'drinks', 'clothes', 'shoes', 'toys', 'ktv', 'hotel', 'friedchicken', 'eyeglasses', 'hair', 'cafe', 'claw', 'vintage'], [2, 6, 5, 5, 3, 2, 1.5, 4.5, 1, 1, 1.5, 2.5, 4])
       : zone === 'market'
         ? rng.weighted(['restaurant', 'drinks', 'shop', 'massage', 'herbal', 'religious_goods', 'lottery'], [6, 3, 2, 1, 1, 1, 1])
         : rng.weighted(['restaurant', 'hardware', 'clinic', 'pharmacy', 'shop', 'religious_goods', 'herbal', 'hotel', 'hair', 'lottery', 'massage', 'drinks', 'eyeglasses', 'clothes'], [5, 2, 2, 2, 4, 1.5, 1, 1, 1.5, 1, 1, 2, 1, 1]);
@@ -96,14 +117,20 @@ function makeName(kind: PoiKind | 'any' | string, rng: Rng, zone: Zone3): { zh: 
     const p = pre === 'nick' ? rng.pick(NICK) : pre === 'surname' ? `${rng.pick(SURNAME)}家` : pre === 'place' ? rng.pick(PLACE) : pre === 'lucky' ? rng.pick(LUCKY) + rng.pick(LUCKY) : '';
     return { zh: `${p}${core}${rng.pick(FOOD_SUFFIX)}`, en: 'Eatery' };
   }
-  if (k === 'friedchicken') return { zh: `${rng.pick(['豪大', '派克', '大雞', '師園', '炸彈', '巨無霸', '酥酥', '阿嬤', '西門', '一番'])}${rng.pick(['雞排', '鹹酥雞', '炸雞', '雞排專賣'])}`, en: 'Fried Chicken' };
+  if (k === 'friedchicken') return { zh: `${rng.pick(['咔滋', '紅磚', '阿龍', '夜貓', '炸彈', '巨無霸', '酥酥', '阿嬤', '西門', '一番', '金脆', '爆汁'])}${rng.pick(['雞排', '鹹酥雞', '炸雞', '雞排專賣'])}`, en: 'Fried Chicken' };
   if (k === 'vintage') return { zh: `${rng.pick(['古著', '二手', '潮牌', '街頭', '復古', '選物'])}${rng.pick(['倉庫', '小舖', '研究所', '屋', '基地', '商行', 'STORE'])}`, en: 'Vintage' };
   if (k === 'drinks') return { zh: `${rng.pick(LUCKY)}${rng.pick(['茶', '飲', '甜', '涼'])}${rng.pick(DRINKS)}`, en: 'Tea Stand' };
   if (k === 'temple') return { zh: rng.pick(TEMPLE_NAMES), en: 'Temple' };
   if (k === 'bank') return BANK_NAME;
   if (k === 'claw') return { zh: rng.pick(CLAW_NAMES), en: 'Claw Machines' };
   if (k === 'convenience') { const b = rng.pick(CONVENIENCE_BRANDS); return { zh: b.zh, en: b.en }; }
-  const core = rng.pick(SHOP_CORE[k] ?? SHOP_CORE.shop);
+  const XIMEN_CORE: Record<string, string[]> = {
+    clothes: ['潮流服飾', '古著', '選物店', '街頭服飾', '韓系服飾', '帽子專賣'],
+    cafe: ['咖啡', '甜點', '鬆餅屋', '霜淇淋'],
+    shoes: ['球鞋', '運動鞋', '球鞋專賣', '帆布鞋'],
+    toys: ['公仔', '模型', '卡牌', '扭蛋', '動漫周邊'],
+  };
+  const core = rng.pick((zone === 'ximen' ? XIMEN_CORE[k] : undefined) ?? SHOP_CORE[k] ?? SHOP_CORE.shop);
   const pre = rng.chance(0.5) ? rng.pick(LUCKY) + rng.pick(LUCKY) : rng.chance(0.5) ? rng.pick(SURNAME) + rng.pick(['記', '氏', '家']) : rng.pick(['大中華', '新光明', '老牌', '萬華', '西門', '正', '真']);
   return { zh: `${pre}${core}`, en: 'Shop' };
 }
