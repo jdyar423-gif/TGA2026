@@ -209,16 +209,18 @@ describe('traffic_density', () => {
 });
 
 describe('traffic_perf', () => {
-  it('steps ~300 agents in < 2 ms per tick', async () => {
+  it('steps 300 agents in < 2 ms per tick', async () => {
     const sim = await makeSim(8.2, 'zhonghua', 13);
-    sim.traffic.cap = 300; sim.traffic.prewarm();
+    // fill to exactly the acceptance load: 300 AI vehicles around the player
+    sim.traffic.cap = 300; sim.traffic.densityScale = 3; sim.traffic.prewarm();
+    for (let k = 0; k < 40 && sim.traffic.agents.length < 300; k++) { for (let t = 0; t < 15; t++) sim.step(inp); sim.traffic.prewarm(); }
     for (let t = 0; t < 120; t++) sim.step(inp);
     let total = 0;
     const N = 300;
     for (let t = 0; t < N; t++) { const t0 = performance.now(); sim.traffic.step(sim, inp); total += performance.now() - t0; sim.phys.step(); }
     const ms = total / N;
     console.log('[traffic_perf]', JSON.stringify({ agents: sim.traffic.agents.length, msPerTick: ms.toFixed(3) }));
-    expect(sim.traffic.agents.length).toBeGreaterThan(200);
+    expect(sim.traffic.agents.length).toBeGreaterThanOrEqual(300);
     expect(ms).toBeLessThan(2);
   }, 120000);
 });

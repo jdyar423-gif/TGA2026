@@ -1,0 +1,26 @@
+
+ RUN  v5.1.1 /home/user
+
+stdout | tests/unit/barks.test.ts > barks > has ≥ 40 bark lines in zh-TW with English counterparts
+[ped017] barks=50 groups=hit,shove,steal,scared,honk,rain,queue,film,show,pickup,dropoff,dropoffBad,dropoffLate missingEn=0 e.g. 夭壽喔！騎那麼快是要去哪啦！ / Whoa! Where are you rushing off to?!
+
+ ✓ tests/unit/barks.test.ts > barks > has ≥ 40 bark lines in zh-TW with English counterparts 6ms
+stdout | tests/sim/traffic.test.ts > traffic_perf > steps 300 agents in < 2 ms per tick
+[traffic_perf] {"agents":357,"msPerTick":"1.426"}
+
+ ↓ tests/sim/traffic.test.ts > lane_graph > builds directional lanes with straight/left/right connections at junctions
+ ↓ tests/sim/traffic.test.ts > lane_graph > largest strongly connected component covers ≥ 90% of lanes inside the playable slice
+ ↓ tests/sim/traffic.test.ts > signals > never shows green to both groups; every phase has yellow and all-red; cycles 60–150 s
+ ↓ tests/sim/traffic.test.ts > signals > coordinates a green wave along 中華路 (offsets track position)
+ ↓ tests/sim/traffic.test.ts > traffic_flow > 10 game minutes off-peak: agents follow lanes without overlapping, average > 15 km/h
+ ↓ tests/sim/traffic.test.ts > traffic_red > AI never enters on red over 30 game minutes at rush hour
+ ↓ tests/sim/traffic.test.ts > scooter_swarm > scooters filter to the 停等區 on red and launch first on green
+ ↓ tests/sim/traffic.test.ts > two_stage_left > scooters turning left at 兩段式左轉 approaches wait in the 待轉區 and cross on the cross green
+ ↓ tests/sim/traffic.test.ts > traffic_density > peaks at 08:00 and 18:00 and drops ≥ 70% at 03:00
+ ✓ tests/sim/traffic.test.ts > traffic_perf > steps 300 agents in < 2 ms per tick 2563ms
+
+ Test Files  2 passed (2)
+      Tests  2 passed | 9 skipped (11)
+   Start at  10:13:27
+   Duration  3.18s (tests 91%, transform 6%, import 3%)
+

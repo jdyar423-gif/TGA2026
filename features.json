@@ -944,8 +944,8 @@
    "Node 中 300 台 AI 載具每 tick 平均 < 2 ms"
   ],
   "verify": "sim:traffic_perf",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/sim/traffic.test.ts traffic_perf 'steps 300 agents in < 2 ms per tick' ✓ (asserts ≥ 300 agents); reports/evidence/perf-barks-20261128-1013.log: [traffic_perf] agents=357 msPerTick=1.426"
  },
  {
   "id": "M1-TRF-018",
@@ -1163,8 +1163,8 @@
    "bark 字串表 zh-TW ≥ 40 句且有英文對照"
   ],
   "verify": "sim:barks",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "tests/unit/barks.test.ts ✓; reports/evidence/perf-barks-20261128-1013.log: [ped017] barks=50 (zh-TW) missingEn=0"
  },
  {
   "id": "M1-PED-018",
