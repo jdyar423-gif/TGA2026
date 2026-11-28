@@ -125,3 +125,12 @@ await page.evaluate(() => { __game.teleportTo('ximending'); __game.spawn('scoote
 await page.evaluate(() => { __game.input.set({ throttle: 1 }); __game.step(180); });
 const t = await page.evaluate(() => __game.telemetry());
 ```
+
+## 機器人與任務（M1）
+
+```ts
+__game.bot.mission(id: 'lastOrder'|'nightRun'|'temple'): true  // 由只走輸入的 MissionBot 接手（走到標記→GPS 自動駕駛→完成）
+__game.bot.stop(): void                                        // 還給玩家輸入
+__game.missions.list(): { id; done; available }[]
+__game.missions.start(id) / .state() / .retry() / .abandon() / .complete(id)
+```
