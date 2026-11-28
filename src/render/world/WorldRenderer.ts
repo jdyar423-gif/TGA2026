@@ -139,7 +139,8 @@ export class WorldRenderer {
         const P = (a: number, b: number) => [d.x + rx * a + fx * b, y, d.z + rz * a + fz * b];
         const A = P(hw, -hh), B = P(-hw, -hh), C = P(-hw, hh), D = P(hw, hh);
         pos.push(...A, ...C, ...B, ...A, ...D, ...C);
-        uvs.push(u0, v0, u1, v1, u1, v0, u0, v0, u0, v1, u1, v1);
+        // A/D are on the rider's right, B/C on the left: U runs left -> right as they roll up to it (was mirrored)
+        uvs.push(u1, v0, u0, v1, u0, v0, u1, v0, u1, v1, u0, v1);
       }
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));

@@ -11,7 +11,7 @@ import { UIRoot } from './ui/UIRoot';
 import { buildUIView } from './ui/viewModel';
 import { createUIActions } from './ui/actions';
 
-const VERSION = '0.1.0-m0';
+const VERSION = '0.2.0-m1';
 const q = new URLSearchParams(location.search);
 // persisted settings first: they pick the language of the loading screen and the default quality preset
 const settings = loadSettings();
@@ -34,9 +34,10 @@ const opts: GameOptions = {
 
 const loading = document.createElement('div');
 loading.id = 'loading';
-loading.innerHTML = '<div class="ld-title"><b></b><span></span></div><div class="ld-bar"><i></i></div><div class="ld-msg"></div>';
+loading.innerHTML = '<div class="ld-title"><b></b><span></span></div><div class="ld-bar"><i></i></div><div class="ld-msg"></div><div class="ld-tip"></div>';
 (loading.querySelector('.ld-title b') as HTMLElement).textContent = t('game.title');
 (loading.querySelector('.ld-title span') as HTMLElement).textContent = t('game.wordmark');
+(loading.querySelector('.ld-tip') as HTMLElement).textContent = t(`loading.tip.${Math.floor(Math.random() * 6)}`);
 document.body.appendChild(loading);
 const setProgress = (key: string, f: number, vars?: I18nVars) => {
   (loading.querySelector('.ld-msg') as HTMLElement).textContent = t(key, vars);

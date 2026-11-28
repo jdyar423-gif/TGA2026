@@ -7,6 +7,7 @@ import type { GarbageSystem } from './sim/peds/Garbage';
 import type { SimEvent } from './sim/events';
 import { groundRing } from './sim/world/buildingGeom';
 import { pointInPolygon } from './core/geom';
+import { EventCursor } from './sim/EventCursor';
 
 type Tune = 'elise' | 'prayer';
 /** Garbage-truck audio for one frame: the truck as a positional source and the tune it plays (null = no round on). */
@@ -117,9 +118,10 @@ export class AudioBridge {
 
   /** Map one tick's sim events to sounds. */
   onEvents(): void {
-    if (!this.started) return;
     const sim = this.game.sim;
-    for (const e of sim.events) {
+    // a cursor, not sim.events: also hears events emitted between ticks (missions started from the phone, UI actions)
+    if (!this.started) { this.cursor.attach(sim); return; }
+    this.cursor.take(sim, (e) => {
       switch (e.type) {
         case 'crash': this.engine.trigger({ type: 'crash', x: e.x, y: e.y, z: e.z, intensity: e.force }); break;
         case 'horn': { const v = sim.vehicles.get(e.vehicleId); this.engine.trigger({ type: 'horn', x: e.x, z: e.z, intensity: 1, ...(v ? { kind: this.kindOf(v.def.kind) } : {}) } as never); break; }
@@ -140,8 +142,9 @@ export class AudioBridge {
         }
         default: break;
       }
-    }
+    });
   }
+  private readonly cursor = new EventCursor();
 
   setRadio(station: number | null): void { this.radioStation = station; this.engine.setRadio(station); }
 }

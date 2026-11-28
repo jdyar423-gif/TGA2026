@@ -3,8 +3,10 @@ import * as THREE from 'three/webgpu';
 import type { Sim } from '../sim/Sim';
 import type { Vehicle } from '../sim/vehicles/Vehicle';
 import * as M from './models';
+import T from './tsl';
+const { vec3 } = T;
 
-interface VView { v: Vehicle; group: THREE.Group; body: THREE.Mesh; rider: THREE.Mesh | null; headlight: THREE.SpotLight | null; color: THREE.Color }
+interface VView { v: Vehicle; group: THREE.Group; body: THREE.Mesh; rider: THREE.Mesh | null; headlight: THREE.SpotLight | null; color: THREE.Color; brake: THREE.Group }
 
 const PALETTE = [0xe8e6e0, 0x2d2f33, 0xb8bcc0, 0xc42a24, 0x2a5aa8, 0x5a6a7a, 0x8a1a1a, 0xf0f0f0];
 
@@ -13,6 +15,8 @@ export class VehicleRenderer {
   private views = new Map<number, VView>();
   private geos: Record<string, THREE.BufferGeometry> = {};
   private q0 = new THREE.Quaternion(); private q1 = new THREE.Quaternion();
+  private brakeGeo = new THREE.PlaneGeometry(1, 1).rotateY(Math.PI);
+  private brakeMat = (() => { const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.4 }); m.colorNode = vec3(0.9, 0.05, 0.03); m.emissiveNode = vec3(1.0, 0.06, 0.03).mul(4.5); return m; })();
 
   constructor(private mat: THREE.Material) {
     this.geos.scooter = M.scooterGeometry({ deliveryBox: true });
@@ -41,8 +45,17 @@ export class VehicleRenderer {
       headlight.target.position.set(0, 0, 14);
       group.add(headlight); group.add(headlight.target);
     }
+    // brake lights over the tail lamps (lit while braking / holding still)
+    const brake = new THREE.Group();
+    const two = !v.def.twoWheel, L = v.def.half[2];
+    for (const sx of two ? [-0.62, 0.62] : [0]) {
+      const q = new THREE.Mesh(this.brakeGeo, this.brakeMat);
+      q.position.set(sx, two ? 0.82 : 0.74, -(two ? L : 0.76) - 0.04); q.scale.set(two ? 0.34 : 0.22, two ? 0.12 : 0.08, 1);
+      brake.add(q);
+    }
+    brake.visible = false; body.add(brake);
     this.root.add(group);
-    return { v, group, body, rider: null, headlight, color };
+    return { v, group, body, rider: null, headlight, color, brake };
   }
 
   update(sim: Sim, alpha: number, night: number): void {
@@ -72,6 +85,7 @@ export class VehicleRenderer {
         view.body.add(view.rider);
       } else if (!wantRider && view.rider) { view.body.remove(view.rider); view.rider = null; }
       if (view.headlight) { view.headlight.visible = night > 0.25; view.headlight.intensity = 26 * night; }
+      view.brake.visible = (isPlayer && (v.brakeIn > 0.1 || v.handbrake)) || (!isPlayer && Math.abs(v.speed) < 0.3 && v.driver !== 'none');
     }
     for (const [id, view] of this.views) if (!seen.has(id)) { this.root.remove(view.group); this.views.delete(id); }
   }

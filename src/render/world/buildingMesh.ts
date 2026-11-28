@@ -178,9 +178,33 @@ function buildTemple(g: GeoBuilder, b: Building): void {
   // walls (red), then a sweeping roof with ridge and upturned swallowtail ends along the long axis
   const n = b.poly.length;
   const wallTop = Math.min(b.h * 0.55, 6.5);
-  g.kind(WallKind.temple);
+  // the street front is a 三川門: three doorways (the middle one widest) between stone-based panels under painted beams
+  let fe = b.front[0] ?? -1;
+  if (fe < 0) { let best = 0; for (let i = 0; i < n; i++) { const p = b.poly[i], q = b.poly[(i + 1) % n]; const l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l > best) { best = l; fe = i; } } }
   let u = 0;
-  for (let i = 0; i < n; i++) u = g.wall(b.poly[i], b.poly[(i + 1) % n], 0, wallTop, u);
+  for (let i = 0; i < n; i++) {
+    const p = b.poly[i], q = b.poly[(i + 1) % n];
+    const el = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    if (i !== fe || el < 7) { g.kind(WallKind.temple); u = g.wall(p, q, 0, wallTop, u); continue; }
+    const at = (t: number): P2 => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+    const parts: [number, boolean][] = [[0.12, false], [0.15, true], [0.08, false], [0.3, true], [0.08, false], [0.15, true], [0.12, false]];
+    const doorH = Math.min(4.2, wallTop * 0.72);
+    const nx = (q[1] - p[1]) / el, nz = -(q[0] - p[0]) / el, inset = 0.35;   // doors sit in a shallow recess
+    let t0 = 0;
+    for (const [w, door] of parts) {
+      const a = at(t0), c = at(t0 + w); t0 += w;
+      g.kind(WallKind.templeFront);
+      if (!door) { u = g.wall(a, c, 0, wallTop, u); continue; }
+      u = g.wall(a, c, doorH, wallTop, u);
+      // recess jambs + the door leaves (UV 0..1 across the doorway)
+      const ai: P2 = [a[0] - nx * inset, a[1] - nz * inset], ci: P2 = [c[0] - nx * inset, c[1] - nz * inset];
+      g.wall(a, ai, 0, doorH, 0); g.wall(ci, c, 0, doorH, 0);
+      g.kind(WallKind.templeDoor);
+      const ctr = [ (a[0] + c[0]) / 2 - nx * 3, doorH / 2, (a[1] + c[1]) / 2 - nz * 3 ];
+      g.tri3([ai[0], 0, ai[1]], [ci[0], doorH, ci[1]], [ai[0], doorH, ai[1]], [[0, 0], [1, 1], [0, 1]], ctr);
+      g.tri3([ai[0], 0, ai[1]], [ci[0], 0, ci[1]], [ci[0], doorH, ci[1]], [[0, 0], [1, 0], [1, 1]], ctr);
+    }
+  }
   // oriented bounding box via longest edge
   let li = 0, ll = 0;
   for (let i = 0; i < n; i++) { const p = b.poly[i], q = b.poly[(i + 1) % n]; const l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l > ll) { ll = l; li = i; } }
@@ -188,41 +212,62 @@ function buildTemple(g: GeoBuilder, b: Building): void {
   const ax = (p1[0] - p0[0]) / ll, az = (p1[1] - p0[1]) / ll, bx = -az, bz = ax;
   let minA = Infinity, maxA = -Infinity, minB = Infinity, maxB = -Infinity;
   for (const p of b.poly) { const a = p[0] * ax + p[1] * az, bb = p[0] * bx + p[1] * bz; minA = Math.min(minA, a); maxA = Math.max(maxA, a); minB = Math.min(minB, bb); maxB = Math.max(maxB, bb); }
-  const ov = 1.2;
-  minA -= ov; maxA += ov; minB -= ov; maxB += ov;
   const P = (a: number, bb: number, y: number) => [a * ax + bb * bx, y, a * az + bb * bz];
-  const midB = (minB + maxB) / 2;
-  const ridgeY = wallTop + Math.min(5.5, (maxB - minB) * 0.32);
-  const inA = Math.min(2, (maxA - minA) * 0.15);
-  g.kind(WallKind.templeRoof);
-  // two long slopes (concave-ish: add a mid crease for the curved look)
-  const creaseY = wallTop + (ridgeY - wallTop) * 0.38;
-  const cen = P((minA + maxA) / 2, midB, wallTop - 4);
-  for (const side of [minB, maxB]) {
-    const crease = midB + (side - midB) * 0.55;
-    const quads = [[side, wallTop - 0.2, crease, creaseY], [crease, creaseY, midB, ridgeY]];
-    for (const [b0, y0, b1, y1] of quads) {
-      const A = P(minA, b0, y0), B = P(maxA, b0, y0), C = P(maxA - inA, b1, y1), D = P(minA + inA, b1, y1);
-      g.tri3(A, D, C, [[0, 0], [0, 1], [1, 1]], cen); g.tri3(A, C, B, [[0, 0], [1, 1], [1, 0]], cen);
-    }
-  }
-  // hip ends
-  for (const [aEnd, aIn] of [[minA, minA + inA], [maxA, maxA - inA]] as const) {
-    const A = P(aEnd, minB, wallTop - 0.2), B = P(aEnd, maxB, wallTop - 0.2), C = P(aIn, midB, ridgeY);
-    g.tri3(A, C, B, [[0, 0], [0.5, 1], [1, 0]], cen);
-  }
-  // ridge beam with upturned swallowtails
-  g.kind(WallKind.ridge);
-  const r0 = minA + inA, r1 = maxA - inA;
-  const ridgeBox = (a0: number, a1: number, y0: number, y1: number, lift0: number, lift1: number) => {
-    const w = 0.35;
-    const c = [P(a0, midB - w, y0 + lift0), P(a1, midB - w, y0 + lift1), P(a1, midB + w, y0 + lift1), P(a0, midB + w, y0 + lift0)];
-    const t = [P(a0, midB - w, y1 + lift0), P(a1, midB - w, y1 + lift1), P(a1, midB + w, y1 + lift1), P(a0, midB + w, y1 + lift0)];
-    const mid = P((a0 + a1) / 2, midB, (y0 + y1) / 2 + (lift0 + lift1) / 2);
-    for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; g.tri3(c[i], t[i], t[j], [[0, 0], [0, 1], [1, 1]], mid); g.tri3(c[i], t[j], c[j], [[0, 0], [1, 1], [1, 0]], mid); }
-    g.tri3(t[0], t[3], t[2], [[0, 0], [0, 1], [1, 1]], mid); g.tri3(t[0], t[2], t[1], [[0, 0], [1, 1], [1, 0]], mid);
+  const cen = P((minA + maxA) / 2, (minB + maxB) / 2, wallTop - 4);
+  const box = (a0: number, a1: number, b0: number, b1: number, y0: number, y1: number, lift0: number, lift1: number, inside: number[]) => {
+    const c = [P(a0, b0, y0 + lift0), P(a1, b0, y0 + lift1), P(a1, b1, y0 + lift1), P(a0, b1, y0 + lift0)];
+    const t = [P(a0, b0, y1 + lift0), P(a1, b0, y1 + lift1), P(a1, b1, y1 + lift1), P(a0, b1, y1 + lift0)];
+    for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; g.tri3(c[i], t[i], t[j], [[0, 0], [0, 1], [1, 1]], inside); g.tri3(c[i], t[j], c[j], [[0, 0], [1, 1], [1, 0]], inside); }
+    g.tri3(t[0], t[3], t[2], [[0, 0], [0, 1], [1, 1]], inside); g.tri3(t[0], t[2], t[1], [[0, 0], [1, 1], [1, 0]], inside);
   };
-  ridgeBox(r0, r1, ridgeY, ridgeY + 0.6, 0, 0);
-  ridgeBox(r0 - 1.6, r0, ridgeY, ridgeY + 0.5, 1.4, 0);
-  ridgeBox(r1, r1 + 1.6, ridgeY, ridgeY + 0.5, 0, 1.4);
+  /** Sweeping hipped roof (crease for the curve) with a ridge beam, upturned 燕尾 swallowtails and 剪黏 on the ridge. */
+  const roof = (a0: number, a1: number, b0: number, b1: number, eave: number, ridgeY: number, tail: number) => {
+    const midB = (b0 + b1) / 2;
+    const inA = Math.min(2, (a1 - a0) * 0.15);
+    g.kind(WallKind.templeRoof);
+    const creaseY = eave + (ridgeY - eave) * 0.38;
+    for (const side of [b0, b1]) {
+      const crease = midB + (side - midB) * 0.55;
+      const quads = [[side, eave - 0.2, crease, creaseY], [crease, creaseY, midB, ridgeY]];
+      for (const [bb0, y0, bb1, y1] of quads) {
+        const A = P(a0, bb0, y0), B = P(a1, bb0, y0), C = P(a1 - inA, bb1, y1), D = P(a0 + inA, bb1, y1);
+        g.tri3(A, D, C, [[0, 0], [0, 1], [1, 1]], cen); g.tri3(A, C, B, [[0, 0], [1, 1], [1, 0]], cen);
+      }
+    }
+    for (const [aEnd, aIn] of [[a0, a0 + inA], [a1, a1 - inA]] as const) {
+      const A = P(aEnd, b0, eave - 0.2), B = P(aEnd, b1, eave - 0.2), C = P(aIn, midB, ridgeY);
+      g.tri3(A, C, B, [[0, 0], [0.5, 1], [1, 0]], cen);
+    }
+    g.kind(WallKind.ridge);
+    const r0 = a0 + inA, r1 = a1 - inA, w = 0.35;
+    const mid = P((r0 + r1) / 2, midB, ridgeY);
+    box(r0, r1, midB - w, midB + w, ridgeY, ridgeY + 0.6, 0, 0, mid);
+    box(r0 - tail, r0, midB - w * 0.8, midB + w * 0.8, ridgeY, ridgeY + 0.45, tail * 0.95, 0, mid);
+    box(r1, r1 + tail, midB - w * 0.8, midB + w * 0.8, ridgeY, ridgeY + 0.45, 0, tail * 0.95, mid);
+    // 雙龍搶珠: a pearl on a stand at the centre of the ridge, a dragon either side (colour comes from the ridge mosaic)
+    const cA = (r0 + r1) / 2, span = r1 - r0;
+    if (span > 5) {
+      box(cA - 0.35, cA + 0.35, midB - 0.35, midB + 0.35, ridgeY + 0.6, ridgeY + 1.5, 0, 0, mid);
+      for (const sgn of [-1, 1]) box(cA + sgn * span * 0.18, cA + sgn * span * 0.32, midB - 0.22, midB + 0.22, ridgeY + 0.6, ridgeY + 1.05, sgn < 0 ? 0 : 0.5, sgn < 0 ? 0.5 : 0, mid);
+    }
+  };
+  const ov = 1.2;
+  const A0 = minA - ov, A1 = maxA + ov, B0 = minB - ov, B1 = maxB + ov;
+  const ridgeY = wallTop + Math.min(5.5, (B1 - B0) * 0.32);
+  const big = maxA - minA > 14 && maxB - minB > 9;
+  if (!big) { roof(A0, A1, B0, B1, wallTop, ridgeY, 1.9); return; }
+  // 重簷: a lower skirt roof, then a clerestory and a second, smaller roof on top
+  const yL = wallTop + (ridgeY - wallTop) * 0.42, yU = yL + 1.9;
+  const ia = (A1 - A0) * 0.2, ib = (B1 - B0) * 0.24;
+  roof(A0, A1, B0, B1, wallTop, ridgeY, 1.9);
+  g.kind(WallKind.temple);
+  const ring: P2[] = [[A0 + ia, B0 + ib], [A1 - ia, B0 + ib], [A1 - ia, B1 - ib], [A0 + ia, B1 - ib]].map(([a, bb]) => { const v = P(a, bb, 0); return [v[0], v[2]] as P2; });
+  // keep the ring's winding the same as the footprint (outward normals)
+  const sa = ring.reduce((acc, v, i) => { const w2 = ring[(i + 1) % 4]; return acc + v[0] * w2[1] - w2[0] * v[1]; }, 0);
+  const so = b.poly.reduce((acc, v, i) => { const w2 = b.poly[(i + 1) % n]; return acc + v[0] * w2[1] - w2[0] * v[1]; }, 0);
+  if (Math.sign(sa) !== Math.sign(so)) ring.reverse();
+  let uu = 0;
+  for (let i = 0; i < 4; i++) uu = g.wall(ring[i], ring[(i + 1) % 4], yL, yU, uu);
+  const ub0 = B0 + ib - 0.9, ub1 = B1 - ib + 0.9;
+  roof(A0 + ia - 0.9, A1 - ia + 0.9, ub0, ub1, yU, yU + Math.min(4.2, (ub1 - ub0) * 0.34), 2.2);
 }

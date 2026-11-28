@@ -20,13 +20,20 @@ export class MissionBot {
 
   constructor(private sim: Sim) { this.ap = new Autopilot(sim); }
 
+  private startStillT = 0;
+  private startLast: [number, number] = [0, 0];
+
   /** Walk into a mission's start marker (on foot) and stop there. */
   toStart(id: string): InputFrame {
     const sim = this.sim, def = sim.missions.defs.find((d) => d.id === id);
     if (!def || sim.missions.active) return neutralInput();
     const [sx, sz] = sim.missions.startPos(def);
     const pos = sim.player.pos;
-    return Math.hypot(pos.x - sx, pos.z - sz) > 2 ? this.ap.walk(sx, sz, false) : { ...neutralInput(), interact: (sim.tick & 7) < 4 };
+    // walk in, then press interact: at the centre, or anywhere inside once something (a kerb, a parked bike) stops us
+    const d = Math.hypot(pos.x - sx, pos.z - sz);
+    this.startStillT = Math.hypot(pos.x - this.startLast[0], pos.z - this.startLast[1]) < 0.01 ? this.startStillT + 1 / 60 : 0;
+    this.startLast = [pos.x, pos.z];
+    return d > 2 && !(d < def.start.radius - 1 && this.startStillT > 1) ? this.ap.walk(sx, sz, false) : { ...neutralInput(), interact: (sim.tick & 7) < 4 };
   }
 
   input(): InputFrame {

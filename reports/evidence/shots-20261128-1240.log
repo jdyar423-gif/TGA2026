@@ -1,0 +1,28 @@
+
+> taipei-rush@0.1.0 shots
+> tsx tools/shots/shots.ts
+
+[ensure] fonts out of date -> fonts:build
+[fonts] 2295 chars -> Medium 277KB, Bold 280KB, Black 275KB
+[shots] ximending_rain_2100 29624ms draws=106 tris=3207086
+[shots] ximending_plaza_2000 32951ms draws=150 tris=3378907
+[shots] ximending_crowd_2000 31226ms draws=85 tris=1881444
+[shots] arcade_xining_2100 29546ms draws=150 tris=2090209
+[shots] arcade_kangding_2100 26213ms draws=120 tris=1523167
+[shots] arcade_rush_0800 29661ms draws=116 tris=1574677
+[shots] longfu_1900 31585ms draws=155 tris=2208999
+[shots] zhonghua_overview_2100 30594ms draws=194 tris=2801234
+[shots] zhonghua_overview_0600 36214ms draws=194 tris=1563648
+[shots] zhonghua_overview_1200 30444ms draws=191 tris=1885622
+[shots] zhonghua_overview_1830 38502ms draws=198 tris=3296031
+[shots] scooter_ride_2100 32502ms draws=111 tris=3194470
+[shots] nightmarket_2030 30019ms draws=124 tris=2421406
+[shots] rain_ximending_2030 29550ms draws=108 tris=2006812
+[shots] day_ximending_1400 32225ms draws=100 tris=1742171
+[shots] junction_chengdu_1500 31196ms draws=133 tris=1902074
+[shots] redbrick_1600 26537ms draws=182 tris=1249976
+[shots] store_2200 27284ms draws=113 tris=1605969
+[shots] police_2200 41688ms draws=190 tris=1426415
+[shots] vehicles_1700 33667ms draws=182 tris=1535607
+exit 0
+CHAIN_DONE

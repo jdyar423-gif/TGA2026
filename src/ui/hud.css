@@ -202,3 +202,4 @@
 @keyframes tr-fade-down { from { opacity: 0; transform: translateY(calc(-10 * var(--tr-u))); } to { opacity: 1; transform: none; } }
 @keyframes tr-fade-up { from { opacity: 0; transform: translateY(calc(8 * var(--tr-u))); } to { opacity: 1; transform: none; } }
 @keyframes tr-fade-out { to { opacity: 0; } }
+.tr-ui .hud .obj .nb { white-space: nowrap; }

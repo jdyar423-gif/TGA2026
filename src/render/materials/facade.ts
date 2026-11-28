@@ -12,7 +12,7 @@ const FacadeOut = struct({ col: 'vec3', rough: 'float', metal: 'float', emis: 'v
 
 export const WallKind = {
   front: 0, side: 1, shopfront: 2, arcadeShop: 3, arcadeCeil: 4, roof: 5, addonWall: 6, addonRoof: 7, parapet: 8,
-  temple: 9, redbrick: 10, glass: 11, column: 12, arcadeFloor: 13, templeRoof: 14, ridge: 15,
+  temple: 9, redbrick: 10, glass: 11, column: 12, arcadeFloor: 13, templeRoof: 14, ridge: 15, templeFront: 16, templeDoor: 17,
 } as const;
 export const StyleId: Record<string, number> = { apartment70: 0, apartment90: 1, tower: 2, shophouse: 3, redbrick: 4, temple: 5, octagon: 6, glass: 7, market: 8, shed: 9, school: 10 };
 
@@ -294,12 +294,42 @@ export function createFacadeMaterial(lightmap: THREE.Texture): { material: THREE
       emis.assign(vec3(1.0, 0.35, 0.12).mul(deco).mul(uNight).mul(0.6));
       rough.assign(0.7);
     });
+    // 三川門 front: carved granite dado, red panels, painted beams (blue / green / gold bands) under the eaves
+    If(isKind(16).greaterThan(0.5), () => {
+      const dado = step(V, 1.25);
+      const carve = step(0.86, fract(U.div(0.9))).add(step(0.86, fract(V.div(0.42)))).min(1).mul(dado).mul(float(1).sub(smoothstep(0.1, 0.4, pix.div(0.42))));
+      const beams = step(3.6, V);
+      const stripe = fract(V.sub(3.6).div(0.55));
+      const beamCol = select(stripe.lessThan(0.33), vec3(0.12, 0.3, 0.6), select(stripe.lessThan(0.66), vec3(0.1, 0.45, 0.3), vec3(0.82, 0.62, 0.16)));
+      const motif = step(0.7, fract(U.div(1.3).add(floor(V.div(0.55)).mul(0.5)))).mul(beams);
+      const wallR = vec3(0.6, 0.12, 0.08);
+      col.assign(mix(mix(mix(wallR, vec3(0.52, 0.5, 0.47).mul(float(1).sub(carve.mul(0.35))), dado), beamCol.mul(float(1).sub(motif.mul(0.35))), beams), vec3(0.85, 0.66, 0.2), motif.mul(0.5)));
+      emis.assign(vec3(1.0, 0.5, 0.18).mul(beams).mul(uNight).mul(0.18));
+      rough.assign(mix(float(0.7), float(0.5), beams));
+    });
+    // door leaves (UV 0..1 across the doorway): two leaves, gold stud grid, a painted 門神 on each, dark frame
+    If(isKind(17).greaterThan(0.5), () => {
+      const lu = fract(U.mul(2.0));                                    // 0..1 within each leaf
+      const frame = max(step(U, 0.035), step(0.965, U)).max(step(0.97, V)).max(step(abs(U.sub(0.5)), 0.012));
+      const figD = vec2(lu.sub(0.5).div(0.3), V.sub(0.52).div(0.36)).length();
+      const fig = step(figD, 1.0);
+      const head = step(vec2(lu.sub(0.5).div(0.11), V.sub(0.83).div(0.07)).length(), 1.0);
+      const armour = select(U.lessThan(0.5), vec3(0.15, 0.4, 0.55), vec3(0.2, 0.45, 0.25));
+      const studs = step(vec2(fract(lu.mul(5.0)).sub(0.5), fract(V.mul(9.0)).sub(0.5)).length(), 0.16).mul(float(1).sub(fig)).mul(float(1).sub(smoothstep(0.02, 0.06, pix.mul(5.0))));
+      const leaf = mix(vec3(0.42, 0.07, 0.05), armour, fig);
+      col.assign(mix(mix(mix(leaf, vec3(0.92, 0.72, 0.55), head), vec3(0.9, 0.7, 0.25), studs), vec3(0.08, 0.05, 0.04), frame));
+      metal.assign(studs.mul(0.6)); rough.assign(mix(float(0.55), float(0.3), studs));
+      emis.assign(vec3(1.0, 0.62, 0.3).mul(frame).mul(uNight).mul(0.35));
+    });
     If(isKind(14).add(isKind(15)).greaterThan(0.5), () => {
       const tiles = mix(step(0.5, fract(U.div(0.25))), float(0.5), smoothstep(0.2, 0.6, pix.div(0.25)));
       const roofCol = mix(vec3(0.75, 0.42, 0.12), vec3(0.18, 0.45, 0.32), step(0.5, fract(seed.mul(5.0))));
       col.assign(roofCol.mul(tiles.mul(0.15).add(0.85)));
-      col.assign(mix(col, vec3(0.85, 0.65, 0.2), isKind(15)));
-      emis.assign(vec3(1.0, 0.5, 0.2).mul(isKind(15)).mul(uNight).mul(0.5));
+      // 剪黏 on the ridges: shards of green / gold / blue / red porcelain (world-space bands, they read from the street)
+      const mos = fract(positionWorld.x.add(positionWorld.z).mul(0.85).add(positionWorld.y.mul(0.6)));
+      const mosaic = select(mos.lessThan(0.25), vec3(0.12, 0.55, 0.35), select(mos.lessThan(0.5), vec3(0.88, 0.7, 0.18), select(mos.lessThan(0.75), vec3(0.18, 0.42, 0.78), vec3(0.78, 0.18, 0.12))));
+      col.assign(mix(col, mosaic, isKind(15)));
+      emis.assign(mosaic.mul(isKind(15)).mul(uNight).mul(0.12));
       rough.assign(0.35); metal.assign(0.2);
     });
 
@@ -322,10 +352,18 @@ export function createFacadeMaterial(lightmap: THREE.Texture): { material: THREE
 
     // ---------- glass curtain wall
     If(isKind(11).greaterThan(0.5), () => {
-      const mull = max(step(0.95, fract(U.div(1.5))), step(0.96, fract(V.div(3.6))));
-      col.assign(mix(vec3(0.08, 0.12, 0.16), vec3(0.5, 0.52, 0.55), mull));
-      rough.assign(mix(float(0.06), float(0.5), mull)); metal.assign(0.8);
-      emis.assign(litCol.mul(lit).mul(uNight).mul(0.3).mul(float(1).sub(mull)));
+      // panes on the shared window grid: mullions at bay edges and mid-bay, an opaque spandrel band at every floor slab,
+      // so lit offices read one pane at a time (art M1: whole floors glowed as merged blocks)
+      const aaM = smoothstep(0.08, 0.35, pix.div(bayW));
+      const mullV = max(max(step(0.955, fu), step(fu, 0.045)), step(abs(fu.sub(0.5)), 0.018));
+      const spandrel = step(fv, 0.22);
+      const mullH = step(abs(fv.sub(0.22)), 0.02).add(step(0.975, fv)).min(1);
+      const frameM = mix(max(mullV, mullH), float(0.18), aaM);
+      const pane = float(1).sub(frameM).mul(float(1).sub(spandrel));
+      const blind = step(0.5, fract(fv.mul(16.0))).mul(step(cellHash2, 0.45)).mul(float(1).sub(aaM));
+      col.assign(mix(mix(vec3(0.08, 0.12, 0.16), vec3(0.5, 0.52, 0.55), frameM), vec3(0.14, 0.15, 0.17), spandrel));
+      rough.assign(mix(float(0.06), float(0.5), max(frameM, spandrel))); metal.assign(mix(float(0.8), float(0.2), spandrel));
+      emis.assign(litCol.mul(lit).mul(pane).mul(uNight).mul(0.3).mul(cellHash.mul(0.45).add(0.55)).mul(float(1).sub(blind.mul(0.55))));
     });
 
     // ---------- arcade floor: ceramic tiles, lit by the lightmap

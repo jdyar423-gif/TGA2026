@@ -1,0 +1,11 @@
+
+> taipei-rush@0.1.0 shots
+> tsx tools/shots/shots.ts --only=junction_chengdu_1500,redbrick_1600,store_2200,police_2200,vehicles_1700
+
+[ensure] fonts out of date -> fonts:build
+[fonts] 2296 chars -> Medium 277KB, Bold 280KB, Black 275KB
+[shots] junction_chengdu_1500 36716ms draws=103 tris=1877031
+[shots] redbrick_1600 27403ms draws=1 tris=1
+[shots] store_2200 30654ms draws=194 tris=1806620
+[shots] police_2200 28620ms draws=108 tris=2219518
+[shots] vehicles_1700 38830ms draws=160 tris=2232199

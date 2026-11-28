@@ -2,7 +2,7 @@
 import type { OsmData } from './sources';
 import { wayRing } from './sources';
 import type { P2 } from '../../src/core/geom';
-import { centroid, offsetPolyline, polylineLength, samplePolyline, trimPolyline, pointInPolygon, convexHull, distPointPolyline } from '../../src/core/geom';
+import { centroid, offsetPolyline, polylineLength, samplePolyline, trimPolyline, pointInPolygon, convexHull, distPointPolyline, signedArea } from '../../src/core/geom';
 import type { Building, Zone, Poi, PoiKind, Prop, SignSpec, RoadNetwork, RoadSegment, Place } from '../../src/sim/world/types';
 import { GroundMat } from '../../src/sim/world/types';
 import { Rng } from '../../src/core/rng';
@@ -160,6 +160,18 @@ export function buildProps(net: RoadNetwork, buildings: Building[], zones: Zone[
   const pedZones = zones.filter((z) => z.kind === 'pedestrian');
   const templeZones = zones.filter((z) => z.kind === 'temple');
   const inZone = (x: number, z: number, zs: Zone[]) => zs.some((zz) => pointInPolygon(x, z, zz.poly));
+  // halves of a dual carriageway (two one-way ways of the same street running opposite, < 30 m apart): their left edge
+  // is the median, where nobody parks — a row of empty scooters there reads as a riderless queue (art M1 blocker)
+  const dualHalf = new Set<number>();
+  for (const s of net.segments) {
+    if (!s.oneway || !s.name || s.pts.length < 2) continue;
+    const m = samplePolyline(s.pts, s.len / 2);
+    for (const o of net.segments) {
+      if (o === s || !o.oneway || o.name !== s.name || o.pts.length < 2) continue;
+      const q = samplePolyline(o.pts, o.len / 2);
+      if (Math.hypot(q.x - m.x, q.z - m.z) < 45 && m.tx * q.tx + m.tz * q.tz < -0.8) { dualHalf.add(s.id); break; }
+    }
+  }
   for (const s of net.segments) {
     const na = net.nodes[s.a], nb = net.nodes[s.b];
     const trimmed = trimPolyline(s.pts, na.r > 0 ? na.r + 8 : 2, nb.r > 0 ? nb.r + 8 : 2);
@@ -186,14 +198,15 @@ export function buildProps(net: RoadNetwork, buildings: Building[], zones: Zone[
       continue;
     }
     for (const side of [-1, 1]) {
-      // parked scooter rows along the curb (not on trunk/primary moving lanes edges near junctions)
-      if (s.cls !== 'trunk') {
+      // parked scooter rows along the kerb: not on trunks, not on the median edge of a dual carriageway (side -1 = left
+      // of the travel direction), and not within ~18 m of a junction (stop line + scooter box: no parking there)
+      if (s.cls !== 'trunk' && !(side === -1 && dualHalf.has(s.id))) {
         const curbOff = side * (s.width / 2 - 0.9);
         const line = offsetPolyline(trimmed, curbOff);
-        let d = rng.range(1, 6);
-        while (d < L - 1) {
+        let d = rng.range(10, 15);
+        while (d < L - 10) {
           const run = rng.int(5, 22);
-          for (let i = 0; i < run && d < L - 1; i++, d += rng.range(0.68, 0.82)) {
+          for (let i = 0; i < run && d < L - 10; i++, d += rng.range(0.68, 0.82)) {
             const p = samplePolyline(line, d);
             if (!inB(p.x, p.z) || inZone(p.x, p.z, nmZones) || inZone(p.x, p.z, templeZones)) continue;
             const h = Math.atan2(p.tx, p.tz) + side * (Math.PI / 2) + rng.range(-0.25, 0.25);
@@ -275,7 +288,8 @@ export function buildProps(net: RoadNetwork, buildings: Building[], zones: Zone[
     else if (t.amenity === 'bicycle_rental') props.push({ kind: 'youbike_dock', x: r2(nd.x), z: r2(nd.z), rot: 0 });
     else if (t.railway === 'subway_entrance') props.push({ kind: 'mrt_entrance', x: r2(nd.x), z: r2(nd.z), rot: 0, s: /龍山寺/.test(t.name ?? '') ? 'BL' : 'BLG' });
   }
-  // night market stalls: two rows along market street centrelines
+  // night market stalls: two rows along market street centrelines (kept off the big temples' frontage)
+  const bigTemples = buildings.filter((b) => b.style === 'temple' && (!!b.landmark || Math.abs(signedArea(b.poly)) > 300));
   for (const z of nmZones) {
     const segs = net.segments.filter((s) => { const m = samplePolyline(s.pts, s.len / 2); return pointInPolygon(m.x, m.z, z.poly); });
     for (const s of segs) for (const side of [-1, 1]) {
@@ -283,6 +297,9 @@ export function buildProps(net: RoadNetwork, buildings: Building[], zones: Zone[
       const L = polylineLength(line);
       for (let d = 3; d < L - 3; d += rng.range(2.6, 3.4)) {
         const p = samplePolyline(line, d);
+        // the temple forecourt (廟埕) and the street in front of the gate stay open: no stalls within 25 m of the grounds
+        if (templeZones.some((tz) => pointInPolygon(p.x, p.z, tz.poly) || distPointPolyline(p.x, p.z, [...tz.poly, tz.poly[0]]).d < 25)) continue;
+        if (bigTemples.some((tb) => distPointPolyline(p.x, p.z, [...tb.poly, tb.poly[0]]).d < 32)) continue;
         props.push({ kind: 'stall', x: r2(p.x), z: r2(p.z), rot: r2(Math.atan2(p.tx, p.tz) - side * Math.PI / 2), v: rng.int(0, 11) });
       }
     }

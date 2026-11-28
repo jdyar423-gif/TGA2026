@@ -44,8 +44,9 @@ ADRs: `docs/DECISIONS.md`. Done-contract: `features.json`. Session log: `PROGRES
 - Never weaken tests/acceptance to go green; never special-case test inputs.
 - Report only what tool output in this session shows; say "unverified" otherwise.
 - Keep context clean: commands print short summaries, details to `logs/`; delegate broad exploration.
-- No network calls at game runtime. No secrets in repo. Don't push unless the user asks
-  (origin = github.com/jdyar423-gif/tga2026, currently read-only in this session).
+- No network calls at game runtime. No secrets in repo. Sync to GitHub regularly (user request 2026-11-28):
+  commit, then `git push -u origin claude/taipei-rush-m1` after each verified step, at least hourly. Never force-push;
+  never push `main` without asking (origin = github.com/jdyar423-gif/tga2026).
 - Code, comments, commit messages: English. `docs/` and evaluator reports: Traditional Chinese.
 - Parallel work: only after interfaces are in ARCHITECTURE.md; each subagent gets feature ids, contract,
   verify command, own worktree; avoid heavy commands in parallel. Claim with `locks/<feature-id>` if multi-session.

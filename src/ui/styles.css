@@ -8,3 +8,4 @@ html, body { margin: 0; height: 100%; background: #1b1a1f; overflow: hidden; fon
 #loading .ld-bar { width: 420px; height: 10px; background: #2b2d33; }
 #loading .ld-bar i { display: block; height: 100%; width: 0; background: #0070bd; transition: width .2s; }
 #loading .ld-msg { font-size: 18px; font-weight: 700; color: #b8bcc0; }
+#loading .ld-tip { position: absolute; bottom: 56px; max-width: 760px; padding: 10px 18px; border-left: 4px solid #f8b61c; background: #202227; font-size: 17px; font-weight: 500; color: #e4e1d8; }

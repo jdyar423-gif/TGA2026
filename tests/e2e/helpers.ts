@@ -35,3 +35,24 @@ export async function drive(page: Page, frame: Record<string, unknown>, ticks: n
   for (let t = 0; t < ticks; t += every) { await step(page, Math.min(every, ticks - t)); out.push(await tel(page)); }
   return out;
 }
+
+// ---- DOM helpers for the UI specs (page code is passed as strings: tsx would inject __name into closures)
+export const ui = <T>(page: Page, expr: string): Promise<T> => page.evaluate((e) => (0, eval)(e), expr) as Promise<T>;
+export const text = (page: Page, sel: string): Promise<string> => page.evaluate((s) => (document.querySelector(s) as HTMLElement | null)?.innerText ?? '', sel);
+export const visible = (page: Page, sel: string): Promise<boolean> => page.evaluate((s) => {
+  const el = document.querySelector(s) as HTMLElement | null; if (!el) return false;
+  const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+  return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' && Number(cs.opacity) > 0.05 && !el.classList.contains('is-off');
+}, sel);
+export const wait = (page: Page, ms: number) => page.waitForTimeout(ms);
+// dispatch the click on the element itself: menu items pulse (infinite CSS animation), so Playwright's "stable" wait never
+// settles; the same DOM click handlers run either way
+// (no waitForSelector: at 1080p each software-GL frame takes seconds and Playwright's in-page polling starves)
+export const click = async (page: Page, sel: string) => {
+  for (let i = 0; i < 60; i++) {
+    const ok = await page.evaluate(`(() => { const el = document.querySelector(${JSON.stringify(sel)}); if (!el) return false; el.click(); return true; })()`);
+    if (ok) { await wait(page, 150); return; }
+    await wait(page, 250);
+  }
+  throw new Error(`click: ${sel} never appeared`);
+};

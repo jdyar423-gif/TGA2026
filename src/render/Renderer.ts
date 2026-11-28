@@ -106,14 +106,25 @@ export class GameRenderer {
     this.resize();
   }
 
-  frame(sim: Sim, alpha: number, dt: number, rayWall: (ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, m: number) => number, render = true): void {
-    const t0 = performance.now();
+  /** What the camera follows: the player (interpolated by alpha) or the vehicle they ride. */
+  private subject(sim: Sim, alpha: number): { x: number; y: number; z: number; heading: number; speed: number; vehicle: boolean; big: boolean } {
     const p = sim.player;
     const pos = p.pos, pr = p.prev;
     const x = pr.x + (pos.x - pr.x) * alpha, y = pr.y + (pos.y - pr.y) * alpha, z = pr.z + (pos.z - pr.z) * alpha;
     const veh = p.mode === 'vehicle' && p.vehicle ? p.vehicle : null;
-    const heading = veh ? veh.heading() : p.heading;
-    this.rig.update(dt, { x, y: veh ? y - 0.6 : y - 0.85, z, heading, speed: veh ? veh.speed : p.speed, vehicle: !!veh, big: !!veh && !veh.def.twoWheel }, rayWall);
+    return { x, y: veh ? y - 0.6 : y - 0.85, z, heading: veh ? veh.heading() : p.heading, speed: veh ? veh.speed : p.speed, vehicle: !!veh, big: !!veh && !veh.def.twoWheel };
+  }
+
+  /** Advance only the camera rig by dt (no render): __game.step() keeps the camera in time with the ticks it simulates. */
+  advanceCamera(sim: Sim, dt: number, rayWall: (ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, m: number) => number): void {
+    this.rig.update(dt, this.subject(sim, 1), rayWall);
+  }
+
+  frame(sim: Sim, alpha: number, dt: number, rayWall: (ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, m: number) => number, render = true): void {
+    const t0 = performance.now();
+    const subj = this.subject(sim, alpha);
+    const { x, z } = subj;
+    this.rig.update(dt, subj, rayWall);
     updatePixK(this.rig.camera, this.renderer.domElement.height);
     const clock = sim.clock;
     const night = clock.night;

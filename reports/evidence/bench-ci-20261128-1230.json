@@ -1,0 +1,203 @@
+{
+ "budget": {
+  "drawCalls": 2000,
+  "triangles": 4000000,
+  "chunkBuildMs": 50,
+  "heapMB": 600
+ },
+ "report": {
+  "renderer": "webgl",
+  "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.36 Safari/537.36",
+  "at": "2026-11-28T12:30:18.205Z",
+  "frames": 310,
+  "fpsAvg": 1.3267463941386657,
+  "frameMsP50": 765.8999999985099,
+  "frameMsP95": 1022.5,
+  "frameMsP99": 1083.5,
+  "maxDrawCalls": 219,
+  "maxTriangles": 1704085,
+  "maxCpuMs": 157.5,
+  "maxChunkBuildMs": 23.5,
+  "heapMB": 454,
+  "worst": [
+   {
+    "label": "diag4",
+    "frameMs": 719.7999999970198,
+    "cpuMs": 19.5,
+    "drawCalls": 195,
+    "triangles": 1704085,
+    "buildMs": 6.800000000745058
+   },
+   {
+    "label": "diag4",
+    "frameMs": 814.7000000029802,
+    "cpuMs": 6.5,
+    "drawCalls": 195,
+    "triangles": 1704085,
+    "buildMs": 0
+   },
+   {
+    "label": "diag4",
+    "frameMs": 1059.5,
+    "cpuMs": 8.699999999254942,
+    "drawCalls": 195,
+    "triangles": 1704085,
+    "buildMs": 0
+   }
+  ],
+  "byPoint": {
+   "orbit0": {
+    "draws": 185,
+    "tris": 916593
+   },
+   "orbit1": {
+    "draws": 196,
+    "tris": 1165908
+   },
+   "orbit2": {
+    "draws": 198,
+    "tris": 1476291
+   },
+   "orbit3": {
+    "draws": 201,
+    "tris": 1417027
+   },
+   "orbit4": {
+    "draws": 213,
+    "tris": 1080833
+   },
+   "orbit5": {
+    "draws": 177,
+    "tris": 272946
+   },
+   "orbit6": {
+    "draws": 210,
+    "tris": 806961
+   },
+   "orbit7": {
+    "draws": 198,
+    "tris": 1293437
+   },
+   "diag0": {
+    "draws": 178,
+    "tris": 236770
+   },
+   "diag1": {
+    "draws": 191,
+    "tris": 877849
+   },
+   "diag2": {
+    "draws": 161,
+    "tris": 1183790
+   },
+   "diag3": {
+    "draws": 148,
+    "tris": 1289817
+   },
+   "diag4": {
+    "draws": 195,
+    "tris": 1704085
+   },
+   "diag5": {
+    "draws": 219,
+    "tris": 986421
+   },
+   "street:ximending": {
+    "draws": 111,
+    "tris": 1140316
+   },
+   "street:wuchang": {
+    "draws": 85,
+    "tris": 857142
+   },
+   "street:octagon": {
+    "draws": 129,
+    "tris": 1348826
+   },
+   "street:longfu": {
+    "draws": 154,
+    "tris": 1201845
+   },
+   "street:performer": {
+    "draws": 192,
+    "tris": 1095817
+   },
+   "street:nightmarket": {
+    "draws": 125,
+    "tris": 1263984
+   },
+   "street:redbrick": {
+    "draws": 124,
+    "tris": 1170049
+   },
+   "street:arcade_kangding": {
+    "draws": 130,
+    "tris": 1226826
+   },
+   "street:arcade_xining": {
+    "draws": 162,
+    "tris": 1555428
+   },
+   "street:zhonghua": {
+    "draws": 210,
+    "tris": 1467796
+   },
+   "street:kunming": {
+    "draws": 122,
+    "tris": 1123930
+   },
+   "street:mrt_longshan": {
+    "draws": 93,
+    "tris": 1384104
+   },
+   "street:store": {
+    "draws": 126,
+    "tris": 1179044
+   },
+   "street:police": {
+    "draws": 91,
+    "tris": 1558152
+   },
+   "street:clinic": {
+    "draws": 104,
+    "tris": 1489799
+   },
+   "street:mrt_ximen": {
+    "draws": 172,
+    "tris": 1630310
+   },
+   "street:claw": {
+    "draws": 128,
+    "tris": 1287777
+   }
+  }
+ },
+ "checks": [
+  [
+   "drawCalls",
+   true,
+   "219 ≤ 2000"
+  ],
+  [
+   "triangles",
+   true,
+   "1704085 ≤ 4000000"
+  ],
+  [
+   "chunkBuildMs",
+   true,
+   "23.5 ≤ 50"
+  ],
+  [
+   "heapMB",
+   true,
+   "454 ≤ 600"
+  ],
+  [
+   "errors",
+   true,
+   "0 page errors"
+  ]
+ ],
+ "errors": []
+}

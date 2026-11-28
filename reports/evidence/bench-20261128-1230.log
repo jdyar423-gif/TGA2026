@@ -1,0 +1,13 @@
+
+> taipei-rush@0.1.0 bench:ci
+> tsx tools/bench/bench-ci.ts
+
+[ensure] fonts out of date -> fonts:build
+[fonts] 2294 chars -> Medium 277KB, Bold 280KB, Black 275KB
+[bench] PASS drawCalls: 219 ≤ 2000
+[bench] PASS triangles: 1704085 ≤ 4000000
+[bench] PASS chunkBuildMs: 23.5 ≤ 50
+[bench] PASS heapMB: 454 ≤ 600
+[bench] PASS errors: 0 page errors
+[bench] frames=310 worst-view tris=1704085 draws=219 (report: reports/bench/bench-ci.json)
+exit 0

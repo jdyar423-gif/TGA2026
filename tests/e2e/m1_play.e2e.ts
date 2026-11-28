@@ -43,6 +43,9 @@ export async function run(ctx: E2EContext): Promise<string> {
     const v = await page.evaluate(() => (window as any).__ui.view().wanted);
     const t2 = await tel(page);
     ctx.assert(v.level === 2 || v.level === 1, `HUD view shows wanted level (${v.level})`);
+    await page.waitForTimeout(800);   // a couple of UI frames redraw the HUD and the minimap
+    const hudW = await page.evaluate(`({ lit: document.querySelectorAll('.hud .wanted .blk:not(.off)').length, mm: __ui.maps().minimap })`) as { lit: number; mm: { search: boolean; police: number } };
+    ctx.assert(hudW.lit === v.level && v.searching && hudW.mm.search, `HUD wanted blocks lit (${hudW.lit}) and the minimap draws the search circle while police search (searching=${v.searching}, circle=${hudW.mm.search}, police dots ${hudW.mm.police})`);
     await ctx.shot(page, 'wanted_hud');
     out.push(`wanted level=${v.level} searching=${v.searching} police=${t2.counts.police}`);
     // ---------------------------------------------------------------- phone open / close

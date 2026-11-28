@@ -1,0 +1,27 @@
+e2e 2026-11-28T13:01:47.487Z
+[m1_ui] ok: title: 新遊戲/設定/製作名單 shown, no 繼續 without a save (true,false,true,true)
+[m1_ui] ok: title → 新遊戲 starts the game (screen=hud)
+[m1_ui] ok: HUD: minimap, clock+weather, cash+debt, mission receipt (clock="21:00 週三 WED 晴 CLEAR")
+[m1_ui] ok: HUD: speed badge on the scooter ("時速 KM/H 000 路面乾燥")
+[m1_ui] ok: HUD: one wanted block lit at level 1 (1)
+[m1_ui] ok: minimap: real street names drawn (on foot: 峨眉街、中華路一段、衡陽路、武昌街二段、秀山街; on the scooter: 中華路一段)
+[m1_ui] ok: minimap rotates with the player (rot -1.74 → -2.94)
+[m1_ui] ok: toast on wanted change / mission start (通緝升到 2 級 / 甩掉警察了！)
+[m1_ui] ok: mission line shown as a subtitle with the speaker label ("彪哥 BROTHER BIAO 阿凱，最後一單送完，今晚利息就先饒你。別讓我等。")
+[m1_ui] ok: subtitle settings: off + size large ({"quality":"medium","lang":"zh-TW","subtitles":false,"subtitleSize":"large","fov)
+[m1_ui] ok: subtitles hidden when turned off ("")
+[m1_ui] ok: subtitles back on, drawn at the large size
+[m1_ui] ok: prompt next to a parked scooter (prompt.ride, visible=true)
+[m1_ui] ok: prompt at the convenience store door (prompt.store)
+[m1_ui] ok: Esc pauses and shows the pause menu
+[m1_ui] ok: pause → 存檔 saves (已存檔)
+[m1_ui] ok: title shows 繼續 once a save exists
+[m1_ui] ok: 繼續 resumes the saved game
+[m1_ui] ok: quality presets: low/high shadows false/true, pixel ratio 0.85/1, draw calls 97/119
+[m1_ui] ok: comfort: FOV slider 88°, shake off, speed-FOV off, motion blur off, applied to the camera rig ({"fovBase":88,"shake":false,"speedFov":false})
+[m1_ui] ok: no console errors in the UI run, part 1 ()
+[m1_ui2] ok: five separate volume sliders ({"master":0.5,"music":0.1,"sfx":0.75,"ambience":0.25,"voice":0.95})
+[m1_ui2] ok: language → English updates HUD ("Cash") and phone ("Messages 訊息 4 unread") immediately
+[m1_ui2] ok: settings survive a reload (lang="en" quality="medium" subtitles=true subtitleSize="medium" fov=62 cameraShake=true speedFov=true)
+[m1_ui2] ok: phone map: real street names (中華路一段、和平西路三段、成都路、愛國西路、艋舺大道)
+[m1_ui2] FAIL markers for side activities on the maps (temple,mrt,store,police,claw,cctv,delivery; phone drew 15)

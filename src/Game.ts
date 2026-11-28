@@ -5,7 +5,8 @@ import { Sim } from './sim/Sim';
 import type { WeatherKind } from './sim/clock/Clock';
 import { GameRenderer, type Quality } from './render/Renderer';
 import { InputManager } from './input/Input';
-import { BOOKMARKS, resolveBookmark, resolveArcade } from './render/bookmarks';
+import { BOOKMARKS, resolveBookmark, resolveArcade, type BookmarkDef } from './render/bookmarks';
+import { AGENT_SPECS, type AgentKind } from './sim/traffic/Traffic';
 import { DT } from './core/math';
 import * as THREE from 'three/webgpu';
 import { AudioBridge } from './AudioBridge';
@@ -151,7 +152,12 @@ export class Game {
 
   /** Advance sim n ticks synchronously (debug/bots). */
   stepTicks(n: number): void {
-    for (let i = 0; i < n; i++) this.tickOnce();
+    const ray = (ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, m: number) => this.sim.phys.rayStatic(ox, oy, oz, dx, dy, dz, m);
+    for (let i = 0; i < n; i++) {
+      this.tickOnce();
+      // the camera lives through the stepped ticks too (smoothing, speed FOV, recentring); the final frame adds the last 1/60 s
+      if (this.gfx && i < n - 1) this.gfx.advanceCamera(this.sim, DT, ray);
+    }
     this.renderNow(1);
   }
 
@@ -199,6 +205,9 @@ export class Game {
     if (!b) return false;
     this.sim.clock.setTime(b.hours);
     this.sim.clock.setWeather(b.weather);
+    // a bookmark shows its weather as named: clear / cloudy means dry roads (no leftover wetness from the start weather,
+    // which made the HUD say 「路面濕滑」 over dry asphalt — art M1)
+    if (b.weather === 'clear' || b.weather === 'cloudy') this.sim.clock.weather.wetness = 0;
     this.sim.clock.weatherLocked = true;
     if (b.spawnScooter) {
       const pl = this.world.manifest.places.find((p) => p.id === b.place)!;
@@ -213,7 +222,7 @@ export class Game {
       this.sim.traffic.prewarm();
       return true;
     }
-    const r = b.arcade ? resolveArcade(b, this.world.manifest.places, (x, z, rr) => this.sim.query.buildingsNear(x, z, rr)) : resolveBookmark(b, this.world.manifest.places);
+    const r = b.scene ? this.sceneCamera(b) : b.arcade ? resolveArcade(b, this.world.manifest.places, (x, z, rr) => this.sim.query.buildingsNear(x, z, rr)) : resolveBookmark(b, this.world.manifest.places);
     if (!r) return false;
     const pl = this.world.manifest.places.find((p) => p.id === b.place)!;
     // put the player a few metres in front of the camera, walking into the shot (visible, never inside the lens)
@@ -221,7 +230,9 @@ export class Game {
     { void pl;
       const fx = r.target[0] - r.pos[0], fz = r.target[2] - r.pos[2], fl = Math.hypot(fx, fz) || 1;
       const ux = fx / fl, uz = fz / fl;
-      let px = r.pos[0] + ux * 5.5, pz = r.pos[2] + uz * 5.5;
+      // staged road scenes keep the player out of the picture (behind the camera)
+      const ahead = b.scene && b.scene !== 'facade' ? -3 : 5.5;
+      let px = r.pos[0] + ux * ahead, pz = r.pos[2] + uz * ahead;
       if (this.sim.query.buildingAt(px, pz)) { px = r.pos[0] + ux * 3.5; pz = r.pos[2] + uz * 3.5; }
       this.sim.player.teleport(px, 1, pz, Math.atan2(ux, uz));
     }
@@ -229,6 +240,92 @@ export class Game {
     this.sim.peds.peds.length = 0;
     this.sim.peds.prewarm();
     this.sim.traffic.prewarm();
+    if (b.scene && this.staged) this.stageScene(this.staged);
     return true;
+  }
+
+  /** Lane chosen by sceneCamera() for the staged vehicles (art-review bookmarks). */
+  private staged: { lane: number; kinds: AgentKind[]; at: number[] } | null = null;
+
+  /** Art-review scenes framed from the world data (they survive world rebuilds; no hand-tuned offsets):
+   *  police / lineup — vehicles parked on a straight stretch of the nearest main road, seen front-three-quarter from over
+   *  the opposite lanes; junction — the nearest scooter stop box from behind, as a rider rolls up to it;
+   *  facade — the nearest building (of a style) seen across the street at its longest arcade / street front. */
+  private sceneCamera(b: BookmarkDef): { pos: [number, number, number]; target: [number, number, number] } | null {
+    const pl = this.world.manifest.places.find((p) => p.id === b.place);
+    if (!pl) return null;
+    this.staged = null;
+    const net = this.world.roads;
+    // keep a camera out of walls: pull it back toward its target if a building is in the way
+    const clear = (tx: number, ty: number, tz: number, px: number, py: number, pz: number): [number, number, number] => {
+      const dx = px - tx, dy = py - ty, dz = pz - tz, d = Math.hypot(dx, dy, dz) || 1;
+      const hit = this.sim.phys.rayStatic(tx, ty, tz, dx / d, dy / d, dz / d, d);
+      const k = hit < d ? Math.max(0.2, (hit - 0.6) / d) : 1;
+      return [tx + dx * k, ty + dy * k, tz + dz * k];
+    };
+    if (b.scene === 'junction') {
+      let best: { x: number; z: number; heading: number } | null = null, bd = Infinity;
+      for (const w of net.waitBoxes) { if (w.kind !== 'scooterStop') continue; const d = Math.hypot(w.x - pl.x, w.z - pl.z); if (d < bd) { bd = d; best = w; } }
+      if (!best) return null;
+      const fx = Math.sin(best.heading), fz = Math.cos(best.heading);
+      const target: [number, number, number] = [best.x + fx * 5, 0, best.z + fz * 5];
+      return { pos: clear(target[0], 1, target[2], best.x - fx * 15, 7.5, best.z - fz * 15), target };
+    }
+    if (b.scene === 'store') {
+      // the nearest convenience-store storefront sign (全日便利 / 好厝邊), seen across the street, three-quarter on
+      let best: { x: number; z: number; rot: number } | null = null, bd = Infinity;
+      for (const c of this.world.chunks.values()) for (const sg of c.signs) {
+        if (sg.kind !== 'storefront') continue;
+        const d = Math.hypot(sg.x - pl.x, sg.z - pl.z); if (d < bd) { bd = d; best = sg; }
+      }
+      if (!best) return null;
+      const nx = Math.sin(best.rot), nz = Math.cos(best.rot), tx = nz, tz = -nx;
+      const target: [number, number, number] = [best.x, 2.2, best.z];
+      return { pos: clear(target[0] + nx, 1.7, target[2] + nz, best.x + nx * 10 + tx * 5, 1.9, best.z + nz * 10 + tz * 5), target };
+    }
+    if (b.scene === 'facade') {
+      const cands = this.sim.query.buildingsNear(pl.x, pl.z, 80).filter((bd) => (!b.facadeStyle || bd.style === b.facadeStyle) && bd.front.length);
+      let best: { x: number; z: number; tx: number; tz: number; len: number } | null = null, score = Infinity;
+      for (const bd of cands) {
+        for (const e of bd.arcade.length ? bd.arcade : bd.front) {
+          const p = bd.poly[e], q = bd.poly[(e + 1) % bd.poly.length];
+          const len = Math.hypot(q[0] - p[0], q[1] - p[1]);
+          if (len < 6) continue;
+          const mx = (p[0] + q[0]) / 2, mz = (p[1] + q[1]) / 2;
+          const s = Math.hypot(mx - pl.x, mz - pl.z) - len * 0.5;
+          if (s < score) { score = s; best = { x: mx, z: mz, tx: (q[0] - p[0]) / len, tz: (q[1] - p[1]) / len, len }; }
+        }
+      }
+      if (!best) return null;
+      const nx = best.tz, nz = -best.tx;                       // outward normal of the edge
+      const target: [number, number, number] = [best.x + best.tx * best.len * 0.15 + nx * 0.5, 2.8, best.z + best.tz * best.len * 0.15 + nz * 0.5];
+      return { pos: clear(target[0], 1.7, target[2], best.x + nx * 11 - best.tx * Math.min(9, best.len * 0.45), 2.0, best.z + nz * 11 - best.tz * Math.min(9, best.len * 0.45)), target };
+    }
+    const MAIN = new Set(['trunk', 'primary', 'secondary', 'tertiary']);
+    const nl = this.sim.query.nearestLane(pl.x, pl.z, 120, (l) => { const sg = net.segments[l.seg]; return !sg.pedOnly && MAIN.has(sg.cls) && l.len > 70; });
+    if (!nl) return null;
+    // smallest nearest the camera (it stands ahead of the line looking back), so nothing hides behind the bus or the truck
+    const kinds: AgentKind[] = b.scene === 'police' ? ['police', 'policeScooter', 'police'] : ['garbageTruck', 'bus', 'police', 'taxi', 'car', 'policeScooter', 'scooter'];
+    const at: number[] = [];
+    let s = 0;
+    kinds.forEach((k, i) => { if (i) s += AGENT_SPECS[kinds[i - 1]].len / 2 + 2.2 + AGENT_SPECS[k].len / 2; at.push(s); });
+    const span = s;
+    const path = this.sim.traffic.paths.lane[nl.lane.id];
+    const s0 = Math.max(6, Math.min(path.len - 14 - span, nl.s - span / 2));
+    this.staged = { lane: nl.lane.id, kinds, at: at.map((x) => s0 + x) };
+    const head = { x: 0, z: 0, h: 0 }, mid = { x: 0, z: 0, h: 0 };
+    path.sample(Math.min(path.len, s0 + span + 7), head); path.sample(s0 + span * 0.42, mid);
+    // above the lane ahead of the front vehicle, looking back down the line: each vehicle shows over the smaller one in front
+    const lx = Math.cos(head.h), lz = -Math.sin(head.h);
+    const target: [number, number, number] = [mid.x, 0.5, mid.z];
+    return { pos: clear(target[0], 1.2, target[2], head.x + lx * 1.2, b.scene === 'police' ? 5.0 : 7.0, head.z + lz * 1.2), target };
+  }
+
+  private stageScene(st: { lane: number; kinds: AgentKind[]; at: number[] }): void {
+    const tr = this.sim.traffic;
+    // clear the stretch, then park the line-up (scripted agents hold still and are rendered like any other traffic)
+    const lo = st.at[0] - 12, hi = st.at[st.at.length - 1] + 14;
+    for (const a of tr.agents) if (!a.onConn && a.elem === st.lane && a.s > lo && a.s < hi) tr.despawn(a);
+    st.kinds.forEach((k, i) => { const a = tr.spawnOnLane(st.lane, st.at[i], k, true); a.v = 0; a.braking = true; });
   }
 }

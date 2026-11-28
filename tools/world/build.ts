@@ -7,7 +7,7 @@ import { buildRoads } from './roads';
 import { buildBuildings, makeRaster, rasterPoly, R_ROAD, R_OPEN, SegIndex } from './buildings';
 import { buildZones, buildPois, buildProps, buildSigns, buildGround, buildPlaces } from './dressing';
 import { wayRing } from './sources';
-import { offsetPolyline, centroid, convexHull } from '../../src/core/geom';
+import { offsetPolyline, centroid, convexHull, pointInPolygon } from '../../src/core/geom';
 import type { P2 } from '../../src/core/geom';
 import type { ChunkData, WorldManifest } from '../../src/sim/world/types';
 import { chunkId } from '../../src/sim/world/types';
@@ -65,6 +65,17 @@ async function main(): Promise<void> {
   log(`buildings ${JSON.stringify(bReport)}`);
 
   const zones = buildZones(osm, net, buildings);
+  // 紅磚寮老街 (剝皮寮): the row inside the heritage block gets the Qing / Japanese-era red-brick arcade fronts
+  {
+    const rb = zones.filter((z) => z.kind === 'redbrick');
+    let n = 0;
+    for (const b of buildings) {
+      if (b.style === 'temple' || b.landmark) continue;
+      const c = centroid(b.poly);
+      if (rb.some((z) => pointInPolygon(c[0], c[1], z.poly))) { b.style = 'redbrick'; b.color = 0xa4523c; b.roof = 'pitched'; b.floors = Math.min(b.floors, 3); b.h = Math.min(b.h, 10.5); n++; }
+    }
+    log(`redbrick row: ${n} buildings`);
+  }
   const pois = buildPois(osm, buildings, zones, bounds);
   const props = buildProps(net, buildings, zones, osm, bounds);
   const signs = buildSigns(buildings, pois, zones, segIndex, net.segments.filter((s) => s.pedOnly || (s.cls === 'pedestrian')));

@@ -1,86 +1,50 @@
 {
- "at": "2026-11-28T07:03:12.777Z",
+ "at": "2026-11-28T13:08:15.623Z",
  "results": [
   {
-   "name": "boot",
+   "name": "m1_ui",
    "ok": true,
-   "ms": 19008,
-   "detail": "draws=85 tris=1460021 peds=459",
+   "ms": 232116,
+   "detail": "minimap labels=1 | drawCalls low=97 high=119 | quality ok",
    "evidence": [
-    "renderer is webgl (got webgl)",
-    "frame not blank (mean 104.8, distinct 1104)",
-    "reports/e2e/boot-first-frame.png",
-    "player above ground (y=0.85)",
-    "no console errors ()"
+    "title: 新遊戲/設定/製作名單 shown, no 繼續 without a save (true,false,true,true)",
+    "reports/e2e/m1_ui-title.png",
+    "title → 新遊戲 starts the game (screen=hud)",
+    "HUD: minimap, clock+weather, cash+debt, mission receipt (clock=\"21:00 週三 WED 晴 CLEAR\")",
+    "HUD: speed badge on the scooter (\"時速 KM/H 000 路面乾燥\")",
+    "HUD: one wanted block lit at level 1 (1)",
+    "reports/e2e/m1_ui-hud_vehicle.png",
+    "minimap: real street names drawn (on foot: 峨眉街、中華路一段、衡陽路、武昌街二段、秀山街; on the scooter: 中華路一段)",
+    "minimap rotates with the player (rot -1.74 → -2.94)",
+    "toast on wanted change / mission start (通緝升到 2 級 / 甩掉警察了！)",
+    "mission line shown as a subtitle with the speaker label (\"彪哥 BROTHER BIAO 阿凱，最後一單送完，今晚利息就先饒你。別讓我等。\")",
+    "subtitle settings: off + size large ({\"quality\":\"medium\",\"lang\":\"zh-TW\",\"subtitles\":false,\"subtitleSize\":\"large\",\"fov)",
+    "subtitles hidden when turned off (\"\")",
+    "subtitles back on, drawn at the large size",
+    "prompt next to a parked scooter (prompt.ride, visible=true)",
+    "prompt at the convenience store door (prompt.store)",
+    "reports/e2e/m1_ui-prompt_store.png",
+    "Esc pauses and shows the pause menu",
+    "reports/e2e/m1_ui-pause.png",
+    "pause → 存檔 saves (已存檔)",
+    "title shows 繼續 once a save exists",
+    "繼續 resumes the saved game",
+    "quality presets: low/high shadows false/true, pixel ratio 0.85/1, draw calls 97/119",
+    "comfort: FOV slider 88°, shake off, speed-FOV off, motion blur off, applied to the camera rig ({\"fovBase\":88,\"shake\":false,\"speedFov\":false})",
+    "no console errors in the UI run, part 1 ()"
    ]
   },
   {
-   "name": "build_size",
-   "ok": true,
-   "ms": 707,
-   "detail": "raw 22.5 MB, gzip 5.8 MB",
+   "name": "m1_ui2",
+   "ok": false,
+   "ms": 155362,
+   "detail": "markers for side activities on the maps (temple,mrt,store,police,claw,cctv,delivery; phone drew 15)",
    "evidence": [
-    "dist raw 22.5 MB ≤ 25 MB"
-   ]
-  },
-  {
-   "name": "camera_modes",
-   "ok": true,
-   "ms": 31596,
-   "detail": "ok",
-   "evidence": [
-    "free camera moves",
-    "follow camera stays outside buildings (0 samples inside)",
-    "no console errors"
-   ]
-  },
-  {
-   "name": "debug_api",
-   "ok": true,
-   "ms": 12170,
-   "detail": "missing(all, M1 scope): save,load,missions.list,missions.start,missions.state,wanted.get,wanted.set,wanted.clear",
-   "evidence": [
-    "M0 core methods present (missing: none)",
-    "setTime works (time=8.5)",
-    "setWeather works (rain)",
-    "teleportTo moves the player",
-    "telemetry fields complete",
-    "telemetry types",
-    "no console errors ()"
-   ]
-  },
-  {
-   "name": "m0_ride",
-   "ok": true,
-   "ms": 53302,
-   "detail": "vmax=58.82",
-   "evidence": [
-    "mounted scooter",
-    "throttle accelerates (max 58.82 km/h)",
-    "never below ground while accelerating",
-    "travelled > 40 m",
-    "steering turns (dh=-0.48)",
-    "scooter leans into the turn",
-    "brakes to a stop (0 km/h)",
-    "reports/e2e/m0_ride-ride.png",
-    "no console errors ()"
-   ]
-  },
-  {
-   "name": "shots",
-   "ok": true,
-   "ms": 63336,
-   "detail": "ximending_rain_2100:132 arcade_xining_2100:120 longfu_1900:14",
-   "evidence": [
-    "ximending_rain_2100 renders (mean 131.7 distinct 1651)",
-    "reports/e2e/shots-ximending_rain_2100.png",
-    "ximending_rain_2100 no console errors",
-    "arcade_xining_2100 renders (mean 120.2 distinct 713)",
-    "reports/e2e/shots-arcade_xining_2100.png",
-    "arcade_xining_2100 no console errors",
-    "longfu_1900 renders (mean 14.0 distinct 84)",
-    "reports/e2e/shots-longfu_1900.png",
-    "longfu_1900 no console errors"
+    "five separate volume sliders ({\"master\":0.5,\"music\":0.1,\"sfx\":0.75,\"ambience\":0.25,\"voice\":0.95})",
+    "language → English updates HUD (\"Cash\") and phone (\"Messages 訊息 4 unread\") immediately",
+    "reports/e2e/m1_ui2-english.png",
+    "settings survive a reload (lang=\"en\" quality=\"medium\" subtitles=true subtitleSize=\"medium\" fov=62 cameraShake=true speedFov=true)",
+    "phone map: real street names (中華路一段、和平西路三段、成都路、愛國西路、艋舺大道)"
    ]
   }
  ]

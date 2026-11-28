@@ -1,0 +1,21 @@
+// Dev probe: worshippers at 艋舺龍福寺 at 19:00 after a bookmark-style prewarm (art M1: none visible).
+import { join } from 'node:path';
+import { loadWorld, nodeLoader } from '../../src/sim/world/load';
+import { Sim } from '../../src/sim/Sim';
+const W = await loadWorld(nodeLoader(join('/home/user', 'public')));
+const sim = await Sim.create({ seed: 5, world: W, startTime: 19, weather: 'clear', spawn: 'longfu' });
+sim.peds.peds.length = 0; sim.peds.prewarm();
+const sites = (sim.peds as any).sites ?? (sim.peds as any).activity?.sites;
+const ws = (sites ?? []).filter((s: any) => s.kind === 'worship');
+console.log('worship sites', ws.length, ws.map((s: any) => `${s.name}@${s.x.toFixed(0)},${s.z.toFixed(0)} spots=${s.spots.length}`).join(' | '));
+const pl = W.manifest.places.find((p) => p.id === 'longfu')!;
+const near = sim.peds.peds.filter((p: any) => Math.hypot(p.x - pl.x, p.z - pl.z) < 80);
+const byState = new Map<string, number>(); for (const p of near as any[]) byState.set(`${p.state}/${p.act?.kind ?? p.activity ?? '-'}`, (byState.get(`${p.state}/${p.act?.kind ?? p.activity ?? '-'}`) ?? 0) + 1);
+console.log('peds within 80 m of longfu place', near.length, [...byState].map(([k, n]) => `${k}:${n}`).join(' '));
+for (let i = 0; i < 600; i++) sim.step({ ...(await import('../../src/sim/input')).neutralInput() });
+const near2 = sim.peds.peds.filter((p: any) => Math.hypot(p.x - pl.x, p.z - pl.z) < 80);
+const bs2 = new Map<string, number>(); for (const p of near2 as any[]) bs2.set(`${p.state}/${p.act?.kind ?? p.activity ?? '-'}`, (bs2.get(`${p.state}/${p.act?.kind ?? p.activity ?? '-'}`) ?? 0) + 1);
+console.log('after 10 s', near2.length, [...bs2].map(([k, n]) => `${k}:${n}`).join(' '));
+const lf = ws.find((s: any) => s.name === 'longfu');
+console.log('longfu spots (dx,dz from place):', lf.spots.map((s: any) => `${(s.x - pl.x).toFixed(0)},${(s.z - pl.z).toFixed(0)}`).join(' '));
+console.log('nm zone at place-35?', sim.query.zonesAt(pl.x, pl.z - 35).map((z: any) => z.kind).join(','), ' at -25:', sim.query.zonesAt(pl.x, pl.z - 25).map((z: any) => z.kind).join(','));

@@ -164,3 +164,5 @@
 .tr-ui .menus .subprev .spk { flex: none; padding: calc(4 * var(--tr-u)) var(--tr-sp-2); border-radius: var(--tr-r-s); font-weight: 900; font-size: var(--tr-fs-body); }
 .tr-ui .menus .subprev p { margin: 0; font-weight: 700; font-size: calc(var(--sz, 30) * var(--tr-u)); line-height: 1.3; }
 .tr-ui .menus .subprev.off { opacity: .35; }
+/* status lines wrap between words (「萬華區 廣州街」), never inside a street name */
+.tr-ui .menus .p-sign .st, .tr-ui .menus .slip .row .num { word-break: keep-all; }

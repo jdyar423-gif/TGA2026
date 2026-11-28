@@ -34,7 +34,7 @@ __game.getTime(): number
 __game.setTimeScale(gameSecondsPerRealSecond: number): void   // 預設 60（1 真實秒 = 1 遊戲分）
 __game.setWeather(kind: 'clear'|'cloudy'|'rain'|'storm'|'afterRain', intensity?: number): void
 __game.pause(paused: boolean): void
-__game.step(ticks: number): void             // 同步推進 sim N 個 1/60 s tick（暫停狀態下也可用），之後渲染一幀
+__game.step(ticks: number): void             // 同步推進 sim N 個 1/60 s tick（暫停狀態下也可用；跟隨鏡頭也逐 tick 推進），之後渲染一幀
 ```
 
 ## 玩家與實體
@@ -105,7 +105,7 @@ __ui.state(): { screen; phone: { open; app }; tab; capture; lang; toasts: string
 __ui.settings(): Settings              // 目前設定（localStorage 'taipeirush.settings.v1'）
 __ui.mock(patch: Partial<UIView> | null): void   // 除錯：把資料疊在遊戲的 UIView 上（尚未實作的系統也能預覽、測版面）
 __ui.view(): UIView | null             // 最後一幀實際渲染的 view
-__ui.maps(): { minimap: { labels: string[]; rot: number; markers: number; police: number }; phone: { labels: string[]; markers: number } }
+__ui.maps(): { minimap: { labels: string[]; rot: number; markers: number; police: number; search: boolean }; phone: { labels: string[]; markers: number } }
                                         // 地圖畫布上一幀畫了哪些街名、旋轉角與標記數（畫布內容無法從 DOM 讀）
 __ui.perf(): { frames; avgMs; maxMs }  // 最近 120 幀 UI update 耗時
 __ui.bench(n?: number): { n; avgMs }   // 用最後一幀的 view 連跑 n 次 update（含小地圖完整重繪），量穩態成本
@@ -141,6 +141,7 @@ const t = await page.evaluate(() => __game.telemetry());
 ```ts
 __game.bot.mission(id: 'lastOrder'|'nightRun'|'temple'): true  // 由只走輸入的 MissionBot 接手（走到標記→GPS 自動駕駛→完成）
 __game.bot.stop(): void                                        // 還給玩家輸入
+__game.bot.state(): { active: boolean; limit: string; objective: string }  // 自動駕駛目前的限速原因（'signal'、'traffic:car'、'ped:walk'…）與任務目標 key
 __game.missions.list(): { id; done; available }[]
 __game.missions.start(id) / .state() / .retry() / .abandon() / .complete(id)
 ```

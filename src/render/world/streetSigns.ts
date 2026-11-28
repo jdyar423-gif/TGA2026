@@ -2,7 +2,7 @@
 // Names come from world data (street_sign props: "中文|English"); drawn once into an RG8 atlas like the shop signs.
 import * as THREE from 'three/webgpu';
 import T from '../tsl';
-const { Fn, uv, vec2, vec3, float, mix, step, texture, normalLocal, abs, max, instancedBufferAttribute, struct } = T;
+const { Fn, uv, vec2, vec3, float, mix, step, texture, normalGeometry, abs, max, instancedBufferAttribute, struct } = T;
 import type { Prop } from '../../sim/world/types';
 import { FONT_STACK } from './signs';
 
@@ -52,9 +52,10 @@ export function buildStreetPlates(props: Prop[], atlas: StreetSignAtlas, uNight:
   const mat = new THREE.MeshStandardNodeMaterial({ roughness: 0.45, metalness: 0.1 });
   const cellN = instancedBufferAttribute(cellA, 'float');
   const g = Fn(() => {
-    const face = step(0.5, abs(normalLocal.z));
-    const back = step(normalLocal.z, 0.0);
-    const u = mix(uv().x, float(1).sub(uv().x), back); // the back face reads correctly too
+    // raw geometry normal: on an InstancedMesh normalLocal is already rotated by the instance (CLAUDE.md pitfalls), so a
+    // test on it picks faces by street direction. BoxGeometry maps both big faces to read correctly from their own side.
+    const face = step(0.5, abs(normalGeometry.z));
+    const u = uv().x;
     const c = cellN.add(0.5).floor();                     // attribute jitter guard (CLAUDE.md pitfalls)
     const cy = c.add(0.5).div(COLS).floor(), cx = c.sub(cy.mul(COLS));
     const m = texture(atlas.tex, vec2(cx.add(u).mul(CW / (CW * COLS)), cy.add(float(1).sub(uv().y)).mul(CH / atlas.h)));

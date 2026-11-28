@@ -220,7 +220,7 @@ export class Hud {
         const right = h('span', { class: 'r' }, l.state === 'done' ? t('hud.done') : l.state === 'optional' ? t('hud.optional') : '');
         this.objDist.push(l.state === 'active' || l.state === 'todo' ? right : null);
         return h('div', { class: `item ${cls}` }, box,
-          h('span', null, h('span', { class: 't' }, h('span', { class: 'no' }, pad2(i + 1)), t(l.key, l.vars)), h('span', { class: 'en' }, tAlt(l.key, l.vars))),
+          h('span', null, h('span', { class: 't' }, h('span', { class: 'no' }, pad2(i + 1)), ...keepParen(t(l.key, l.vars))), h('span', { class: 'en' }, tAlt(l.key, l.vars))),
           right);
       }));
       const code = (hash(o.id) % 9000) + 1000;
@@ -281,4 +281,10 @@ export class Hud {
   }
 
   setPhoneOpen(open: boolean): void { setClass(this.el, 'phone-open', open); }
+}
+
+/** A receipt line may wrap before a full-width parenthesis, never inside it (art M1: 「（餐點完好度／100%）」). */
+function keepParen(text: string): (string | HTMLElement)[] {
+  const i = text.indexOf('（');
+  return i <= 0 ? [text] : [text.slice(0, i), h('span', { class: 'nb' }, text.slice(i))];
 }

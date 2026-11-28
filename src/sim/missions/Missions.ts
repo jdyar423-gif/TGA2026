@@ -61,6 +61,9 @@ export class MissionSystem implements SimSystem {
   /** events for tests / UI */
   stats = { starts: 0, fails: 0, retries: 0, completes: 0 };
   private prevInteract = false;
+  /** markers that fire by just stopping inside them: armed once the player has been outside (never at spawn, never
+   *  right after abandoning or failing while standing on it). Pressing interact on a marker always starts. */
+  private armed = new Set<string>();
 
   constructor(private sim: Sim) {}
 
@@ -72,11 +75,23 @@ export class MissionSystem implements SimSystem {
     return [p.x + (d.start.offset?.[0] ?? 0), p.z + (d.start.offset?.[1] ?? 0)];
   }
 
+  /** The available mission whose marker the player stands in (for the HUD's 「開始〈…〉」 prompt), if no run is active. */
+  startable(): MissionDef | null {
+    if (this.active) return null;
+    const pp = this.sim.player.pos;
+    for (const d of this.available()) {
+      const [sx, sz] = this.startPos(d);
+      if (Math.hypot(pp.x - sx, pp.z - sz) < d.start.radius && (d.character === 'any' || d.character === this.sim.player.active)) return d;
+    }
+    return null;
+  }
+
   start(id: string): boolean {
     const def = this.defs.find((d) => d.id === id);
     if (!def || this.active) return false;
     if (def.character !== 'any' && this.sim.player.active !== def.character) this.sim.switchCharacter(def.character);
     this.active = { def, step: 0, t: 0, stepT: 0, checkpoint: 0, cpState: null, data: {}, failT: 0, failReason: '', deadline: NaN };
+    this.armed.clear();   // ending this run on top of a marker must not restart it
     this.stats.starts++;
     this.sim.emit({ type: 'missionStart', id });
     this.saveCheckpoint();
@@ -166,7 +181,8 @@ export class MissionSystem implements SimSystem {
         const [sx, sz] = this.startPos(d);
         const dd = Math.hypot(pp.x - sx, pp.z - sz);
         const slow = (sim.player.mode === 'vehicle' && sim.player.vehicle ? Math.abs(sim.player.vehicle.speed) : sim.player.speed) < 1.5;
-        if (dd < d.start.radius && (slow || interactEdge) && (d.character === 'any' || d.character === sim.player.active)) { this.start(d.id); break; }
+        if (dd > d.start.radius + 1.5) this.armed.add(d.id);
+        if (dd < d.start.radius && ((slow && this.armed.has(d.id)) || interactEdge) && (d.character === 'any' || d.character === sim.player.active)) { this.start(d.id); break; }
       }
       return;
     }

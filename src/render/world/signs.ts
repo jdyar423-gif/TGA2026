@@ -1,7 +1,7 @@
 // Signage: canvas-drawn monochrome text atlases (Noto Sans TC subset) + instanced sign boxes coloured in TSL.
 import * as THREE from 'three/webgpu';
 import T from '../tsl';
-const { Fn, uv, vec2, vec3, float, mix, step, texture, normalLocal, abs, max, instancedBufferAttribute, struct, smoothstep, sin } = T;
+const { Fn, uv, vec2, vec3, float, mix, step, texture, normalGeometry, abs, max, instancedBufferAttribute, struct, smoothstep, sin } = T;
 import type { SignSpec } from '../../sim/world/types';
 
 export const SIGN_PALETTES: [number, number][] = [
@@ -25,6 +25,9 @@ export class SignAtlas {
   hTex!: THREE.DataTexture;
   private vCells = new Map<string, number>();
   private hCells = new Map<string, number>();
+  /** fraction of the cell's long axis the drawn text takes (for aspect-correct sampling on any sign shape) */
+  private vFrac: number[] = [];
+  private hFrac: number[] = [];
   readonly vCols: number; readonly hCols: number;
   readonly vCell: readonly [number, number]; readonly hCell: readonly [number, number];
   readonly size: number;
@@ -70,6 +73,7 @@ export class SignAtlas {
     ctx.font = `900 ${size}px ${FONT_STACK}`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const total = size * chars.length;
+    this.vFrac[i] = Math.min(1, total / ch);
     const y0 = cy + (ch - total) / 2 + size / 2;
     chars.forEach((c, kk) => ctx.fillText(c, cx + cw / 2, y0 + kk * size));
     ctx.restore();
@@ -89,11 +93,15 @@ export class SignAtlas {
     ctx.font = `900 ${size}px ${FONT_STACK}`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(main, cx + cw / 2, cy + (hasSub ? ch * 0.38 : ch / 2 + k));
-    if (hasSub) { ctx.font = `700 ${Math.round(12 * k)}px ${FONT_STACK}`; ctx.fillText(sub!, cx + cw / 2, cy + ch * 0.8); }
+    let tw = ctx.measureText(main).width;
+    if (hasSub) { ctx.font = `700 ${Math.round(12 * k)}px ${FONT_STACK}`; ctx.fillText(sub!, cx + cw / 2, cy + ch * 0.8); tw = Math.max(tw, ctx.measureText(sub!).width); }
+    this.hFrac[i] = Math.min(1, tw / cw);
     ctx.restore();
   }
 
   vertical(text: string): number { return this.vCells.get(text) ?? (text.length % Math.max(1, this.vCells.size)); }
+  /** text extent along the cell's long axis (0..1) */
+  textFrac(vertical: boolean, cell: number): number { return (vertical ? this.vFrac[cell] : this.hFrac[cell]) ?? 1; }
   horizontal(text: string): number { return this.hCells.get(text) ?? (text.length % Math.max(1, this.hCells.size)); }
 }
 
@@ -105,13 +113,14 @@ export function createSignMaterial(atlas: THREE.Texture, cell: readonly [number,
   const ATLAS_N = atlasSize;
   const mat = new THREE.MeshStandardNodeMaterial();
   // attributes set per InstancedMesh via setAttribute on geometry: sCell, sBg, sFg, sLit
-  const make = (sCell: THREE.InstancedBufferAttribute, sBg: THREE.InstancedBufferAttribute, sFg: THREE.InstancedBufferAttribute, sLit: THREE.InstancedBufferAttribute) => {
+  const make = (sCell: THREE.InstancedBufferAttribute, sBg: THREE.InstancedBufferAttribute, sFg: THREE.InstancedBufferAttribute, sLit: THREE.InstancedBufferAttribute, sTf: THREE.InstancedBufferAttribute) => {
     const cellN = instancedBufferAttribute(sCell, 'float');
+    const tf = instancedBufferAttribute(sTf, 'vec2'); // (text extent along the long axis, face aspect w/h)
     const bg = instancedBufferAttribute(sBg, 'vec3');
     const fg = instancedBufferAttribute(sFg, 'vec3');
     const lit = instancedBufferAttribute(sLit, 'vec2'); // (brightness, neon)
     const g = Fn(() => {
-      const face = step(0.5, abs(normalLocal.z));
+      const face = step(0.5, abs(normalGeometry.z));   // raw normal: normalLocal is instance-rotated
       // instanced attributes reach the fragment stage with ~1e-7 jitter: round before floor/mod or rows flip per pixel
       const cellR = cellN.add(0.5).floor();
       const cy = cellR.add(0.5).div(cols).floor();
@@ -121,7 +130,22 @@ export function createSignMaterial(atlas: THREE.Texture, cell: readonly [number,
       const inBand = banner ? step(0.08, uv().y).mul(step(uv().y, 0.42)) : float(1);
       const cu = vec2(cx.add(uv().x).mul(cell[0] / ATLAS_N), cy.add(float(1).sub(bandV)).mul(cell[1] / ATLAS_N));
       const m = texture(atlas, cu);
-      const textM = m.r.mul(face).mul(inBand), frame = m.g.mul(face).mul(inBand), subM = float(0);
+      // glyphs keep their proportions on any sign shape (art M1: 「鹹酥雞」 stretched 1.4x): the cell is sampled at the
+      // face's aspect around the centre and shrunk evenly when the text would not fit; outside the cell = plain board
+      const ca = cell[0] / cell[1];
+      let tu = uv().x, tv = bandV;
+      if (!banner) {
+        if (kindIsVertical) {
+          const g = float(ca).div(tf.y.max(0.05)), s = max(float(1), tf.x.mul(1.08).div(g));
+          tv = bandV.sub(0.5).mul(g).mul(s).add(0.5); tu = uv().x.sub(0.5).mul(s).add(0.5);
+        } else {
+          const f = tf.y.div(ca), s = max(float(1), tf.x.mul(1.08).div(f));
+          tu = uv().x.sub(0.5).mul(f).mul(s).add(0.5); tv = bandV.sub(0.5).mul(s).add(0.5);
+        }
+      }
+      const inCell = step(0.0, tu).mul(step(tu, 1.0)).mul(step(0.0, tv)).mul(step(tv, 1.0));
+      const mt = texture(atlas, vec2(cx.add(tu.clamp(0, 1)).mul(cell[0] / ATLAS_N), cy.add(float(1).sub(tv.clamp(0, 1))).mul(cell[1] / ATLAS_N)));
+      const textM = mt.r.mul(inCell).mul(face).mul(inBand), frame = m.g.mul(face).mul(inBand), subM = float(0);
       const art = banner ? mix(bg, fg, step(0.5, sin(uv().x.mul(9.0).add(uv().y.mul(5.0)).add(cellN)).mul(0.5).add(0.5)).mul(0.35)).mul(smoothstep(0.42, 0.5, uv().y)).mul(face) : vec3(0);
       const neon = lit.y;
       const faceCol = mix(mix(bg, fg, max(textM, subM)), vec3(0.75, 0.75, 0.72), frame.mul(0.6)).add(art.mul(0.6));
@@ -156,14 +180,15 @@ export function buildSignMeshes(signs: SignSpec[], atlas: SignAtlas, uNight: any
   for (const g of groups) {
     if (!g.list.length) continue;
     const n = g.list.length;
-    const cell = new Float32Array(n), bg = new Float32Array(n * 3), fg = new Float32Array(n * 3), lit = new Float32Array(n * 2);
+    const cell = new Float32Array(n), bg = new Float32Array(n * 3), fg = new Float32Array(n * 3), lit = new Float32Array(n * 2), tf = new Float32Array(n * 2);
     const geo = box.clone();
-    const attrs = { cell: new THREE.InstancedBufferAttribute(cell, 1), bg: new THREE.InstancedBufferAttribute(bg, 3), fg: new THREE.InstancedBufferAttribute(fg, 3), lit: new THREE.InstancedBufferAttribute(lit, 2) };
+    const attrs = { cell: new THREE.InstancedBufferAttribute(cell, 1), bg: new THREE.InstancedBufferAttribute(bg, 3), fg: new THREE.InstancedBufferAttribute(fg, 3), lit: new THREE.InstancedBufferAttribute(lit, 2), tf: new THREE.InstancedBufferAttribute(tf, 2) };
     const mat = createSignMaterial(g.vertical ? atlas.vTex : atlas.hTex, g.vertical ? atlas.vCell : atlas.hCell, g.vertical ? atlas.vCols : atlas.hCols, uNight, g.vertical, g.banner, atlas.size);
-    (mat as unknown as { __make: (a: THREE.InstancedBufferAttribute, b: THREE.InstancedBufferAttribute, c: THREE.InstancedBufferAttribute, d: THREE.InstancedBufferAttribute) => void }).__make(attrs.cell, attrs.bg, attrs.fg, attrs.lit);
+    (mat as unknown as { __make: (a: THREE.InstancedBufferAttribute, b: THREE.InstancedBufferAttribute, c: THREE.InstancedBufferAttribute, d: THREE.InstancedBufferAttribute, e: THREE.InstancedBufferAttribute) => void }).__make(attrs.cell, attrs.bg, attrs.fg, attrs.lit, attrs.tf);
     const mesh = new THREE.InstancedMesh(geo, mat, n);
     g.list.forEach((s, i) => {
       cell[i] = g.vertical ? atlas.vertical(s.text) : atlas.horizontal(s.text);
+      tf[i * 2] = atlas.textFrac(g.vertical, cell[i]); tf[i * 2 + 1] = s.w / Math.max(0.05, s.h);
       const pal = SIGN_PALETTES[s.palette % SIGN_PALETTES.length];
       c.setHex(pal[0]).convertSRGBToLinear(); bg.set([c.r, c.g, c.b], i * 3);
       c.setHex(pal[1]).convertSRGBToLinear(); fg.set([c.r, c.g, c.b], i * 3);

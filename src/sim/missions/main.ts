@@ -49,7 +49,9 @@ export const MAIN_MISSIONS: MissionDef[] = [
         enter: (c) => {
           const p = c.sim.player.pos;
           if (c.sim.player.mode !== 'vehicle') { const id = c.spawnVehicleNear('scooter', p.x + 4, p.z, c.sim.player.heading); c.run.data.bike = id; }
-          const pick = poiNear(c, ['fastfood', 'restaurant', 'stall'], p.x, p.z, 160, 420);
+          // the job is picked from the marker, not from where inside it the player triggered it (same order every time)
+          const [mx, mz] = c.sim.missions.startPos(c.run.def);
+          const pick = poiNear(c, ['fastfood', 'restaurant', 'stall'], mx, mz, 160, 420);
           c.run.data.pickup = onRoad(c, pick.x, pick.z); c.run.data.shop = pick.name || '阿龍雞排';
           // 彪哥's back office: a shop on the Wanhua side of Kangding Rd, ~600 m away
           const kd = c.place('arcade_kangding');

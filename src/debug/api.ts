@@ -11,6 +11,7 @@ import { runBench } from './bench';
 import { serializeSim, stateHash, type SaveData } from '../sim/save/Save';
 
 export function installDebugApi(game: Game, version: string): Record<string, unknown> {
+  let activeBot: MissionBot | null = null;
   const api = {
     version,
     get ready() { return game.ready; },
@@ -90,10 +91,14 @@ export function installDebugApi(game: Game, version: string): Record<string, unk
       /** Let the playtest bot play a main mission (walks to the marker, rides with the GPS autopilot). */
       mission: (id: string) => {
         const bot = new MissionBot(game.sim);
+        activeBot = bot;
         game.inputOverride = () => (game.sim.missions.active ? bot.input() : game.sim.missions.completed.has(id) ? neutralInput() : bot.toStart(id));
         return true;
       },
-      stop: () => { game.inputOverride = null; },
+      stop: () => { game.inputOverride = null; activeBot = null; },
+      /** What the bot is doing: the autopilot's current speed limiter ('signal', 'traffic:car', 'ped:walk', 'corner', …)
+       *  and the mission objective key — lets automation tell waiting at a light or the counter from being stuck. */
+      state: () => ({ active: !!activeBot && !!game.inputOverride, limit: activeBot?.ap.limit ?? '', objective: game.sim.missions.objective()?.key ?? '' }),
     },
     missions: {
       list: () => game.sim.missions.defs.map((d) => ({ id: d.id, done: game.sim.missions.completed.has(d.id), available: game.sim.missions.available().some((a) => a.id === d.id) })),

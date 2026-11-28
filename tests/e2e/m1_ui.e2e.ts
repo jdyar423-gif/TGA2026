@@ -2,26 +2,9 @@
 // title / pause (UI-005/006), HUD elements (UI-001), minimap (UI-002), subtitles + their settings (UI-003, SET-003),
 // prompts (UI-004), toasts (UI-009), quality presets (SET-001), comfort (SET-004), volumes (SET-005),
 // language switch (SET-006), persistence across reload (SET-007), phone map + waypoint (PHN-002), BURP app (PHN-007),
-// side-activity markers (ACT-008), audio after a gesture (AUD-009).
-import type { Page } from 'playwright';
+// side-activity markers (ACT-008), audio after a gesture (AUD-009). Part 2 (volumes … audio) is m1_ui2.e2e.ts.
 import type { E2EContext } from '../../tools/e2e/run-e2e';
-import { tel, step } from './helpers';
-
-const ui = <T>(page: Page, expr: string): Promise<T> => page.evaluate((e) => (0, eval)(e), expr) as Promise<T>;
-const text = (page: Page, sel: string): Promise<string> => page.evaluate((s) => (document.querySelector(s) as HTMLElement | null)?.innerText ?? '', sel);
-const visible = (page: Page, sel: string): Promise<boolean> => page.evaluate((s) => {
-  const el = document.querySelector(s) as HTMLElement | null; if (!el) return false;
-  const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
-  return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' && Number(cs.opacity) > 0.05 && !el.classList.contains('is-off');
-}, sel);
-const wait = (page: Page, ms: number) => page.waitForTimeout(ms);
-// dispatch the click on the element itself: menu items pulse (infinite CSS animation), so Playwright's "stable" wait never
-// settles; the same DOM click handlers run either way
-const click = async (page: Page, sel: string) => {
-  await page.waitForSelector(sel, { state: 'attached', timeout: 8000 });
-  await page.$eval(sel, (el) => (el as HTMLElement).click());
-  await wait(page, 150);
-};
+import { tel, step, ui, visible, wait, click } from './helpers';
 
 export async function run(ctx: E2EContext): Promise<string> {
   const out: string[] = [];
@@ -45,6 +28,8 @@ export async function run(ctx: E2EContext): Promise<string> {
   }));
   ctx.assert(hud.minimap && /\d\d:\d\d/.test(hud.clock) && /NT\$|現金|CASH/.test(hud.money) && /債務|DEBT/.test(hud.money) && hud.receipt,
     `HUD: minimap, clock+weather, cash+debt, mission receipt (clock="${hud.clock.replace(/\s+/g, ' ').slice(0, 30)}")`);
+  // on foot the minimap is zoomed in and names the side streets too; on a vehicle it zooms out to the main roads
+  const mmFoot = await ui<{ minimap: { labels: string[] } }>(page, '__ui.maps()');
   await page.evaluate(() => { const g = (window as any).__game; g.spawn('scooter'); g.enterVehicle(); g.wanted.set(1); });
   await step(page, 20); await wait(page, 400);
   const hud2 = await page.evaluate(() => ({ speed: (document.querySelector('.hud .badge') as HTMLElement | null)?.innerText ?? '', lit: document.querySelectorAll('.hud .wanted .blk:not(.off)').length }));
@@ -53,10 +38,11 @@ export async function run(ctx: E2EContext): Promise<string> {
   await ctx.shot(page, 'hud_vehicle');
   const mm1 = await ui<{ minimap: { labels: string[]; rot: number } }>(page, '__ui.maps()');
   await page.evaluate(() => { const g = (window as any).__game; g.input.set({ throttle: 0.6, steer: 0.8 }); });
-  await page.evaluate(() => (window as any).__game.pause(false)); await wait(page, 2500); await page.evaluate(() => (window as any).__game.pause(true));
+  await step(page, 150); await wait(page, 800);   // the sim turns the scooter; a few UI frames redraw the minimap
   await page.evaluate(() => (window as any).__game.input.clear());
   const mm2 = await ui<{ minimap: { labels: string[]; rot: number } }>(page, '__ui.maps()');
-  ctx.assert(mm1.minimap.labels.length >= 2 && mm1.minimap.labels.some((l) => /[路街巷]/.test(l)), `minimap: real street names drawn (${mm1.minimap.labels.slice(0, 4).join('、')})`);
+  ctx.assert(mmFoot.minimap.labels.filter((l) => /[路街巷]/.test(l)).length >= 2 && mm1.minimap.labels.some((l) => /[路街巷]/.test(l)),
+    `minimap: real street names drawn (on foot: ${mmFoot.minimap.labels.slice(0, 5).join('、')}; on the scooter: ${mm1.minimap.labels.slice(0, 3).join('、')})`);
   ctx.assert(Math.abs(mm2.minimap.rot - mm1.minimap.rot) > 0.2, `minimap rotates with the player (rot ${mm1.minimap.rot.toFixed(2)} → ${mm2.minimap.rot.toFixed(2)})`);
   out.push(`minimap labels=${mm1.minimap.labels.length}`);
 
@@ -143,79 +129,8 @@ export async function run(ctx: E2EContext): Promise<string> {
   ctx.assert(cs.fov > 80 && !cs.cameraShake && !cs.speedFov && !cs.motionBlur && rig.fovBase === cs.fov && rig.shake === false && rig.speedFov === false,
     `comfort: FOV slider ${cs.fov}°, shake off, speed-FOV off, motion blur off, applied to the camera rig (${JSON.stringify(rig)})`);
 
-  // ------------------------------------------------------------ volumes (SET-005)
-  await ui(page, "__ui.select('tab-audio')"); await wait(page, 150);
-  const vols: Record<string, number> = {};
-  for (const [k, f] of [['master', 0.5], ['music', 0.1], ['sfx', 0.75], ['ambience', 0.25], ['voice', 0.95]] as [string, number][]) {
-    const box = await page.locator(`[data-act="set-set.audio.${k}"] .slider`).boundingBox();
-    if (box) await page.mouse.click(box.x + box.width * f, box.y + box.height / 2);
-    await wait(page, 100);
-    vols[k] = (await ui<{ volumes: Record<string, number> }>(page, '__ui.settings()')).volumes[k];
-  }
-  const distinct = new Set(Object.values(vols).map((v) => Math.round(v * 20))).size;
-  ctx.assert(distinct === 5 && vols.music < 0.2 && vols.voice > 0.85, `five separate volume sliders (${JSON.stringify(vols)})`);
-
-  // ------------------------------------------------------------ language switch, live (SET-006)
-  await ui(page, "__ui.select('tab-language')"); await wait(page, 150);
-  await click(page, '[data-act="set-set.lang.ui"] button[data-v="en"]');
-  await ui(page, "__ui.show('hud')"); await step(page, 2); await wait(page, 300);
-  const enCash = await text(page, '.hud .money');
-  await ui(page, "__ui.app('messages')"); await wait(page, 400);
-  const enPhone = await text(page, '.phone .apphead');
-  ctx.assert((await ui<{ lang: string }>(page, '__ui.state()')).lang === 'en' && /^Cash/m.test(enCash.trim()) && /[A-Za-z]{3,}/.test(enPhone),
-    `language → English updates HUD ("${enCash.split('\n')[0]}") and phone ("${enPhone.replace(/\s+/g, ' ').slice(0, 30)}") immediately`);
-  await ctx.shot(page, 'english');
-  await ui(page, "__ui.press('phone')"); await wait(page, 300);
-
-  // ------------------------------------------------------------ persistence across reload (SET-007)
-  const before = await ui<Record<string, unknown>>(page, '__ui.settings()');
-  await page.reload();
-  await page.waitForFunction(() => (window as any).__game?.ready === true, null, { timeout: 180000 });
-  await wait(page, 800);
-  const after = await ui<Record<string, unknown>>(page, '__ui.settings()');
-  const keys = ['lang', 'quality', 'subtitles', 'subtitleSize', 'fov', 'cameraShake', 'speedFov'];
-  ctx.assert(keys.every((k) => JSON.stringify(after[k]) === JSON.stringify(before[k])) && JSON.stringify(after.volumes) === JSON.stringify(before.volumes),
-    `settings survive a reload (${keys.map((k) => `${k}=${JSON.stringify(after[k])}`).join(' ')})`);
-  // back to Chinese for the rest
-  await ui(page, "__ui.show('settings')"); await ui(page, "__ui.select('tab-language')"); await wait(page, 150);
-  await click(page, '[data-act="set-set.lang.ui"] button[data-v="zh-TW"]'); await ui(page, "__ui.show('hud')");
-
-  // ------------------------------------------------------------ phone map + waypoint (PHN-002), activity markers (ACT-008)
-  await page.evaluate(() => { const g = (window as any).__game; g.pause(true); g.teleportTo('ximending'); });
-  await step(page, 20);
-  await ui(page, "__ui.app('map')"); await wait(page, 900);
-  const pm = await ui<{ phone: { labels: string[]; markers: number } }>(page, '__ui.maps()');
-  const kinds: string[] = await page.evaluate(() => [...new Set(((window as any).__ui.view()?.markers ?? []).map((m: { kind: string }) => m.kind))] as string[]);
-  ctx.assert(pm.phone.labels.length >= 4 && pm.phone.labels.some((l) => /[路街]/.test(l)), `phone map: real street names (${pm.phone.labels.slice(0, 5).join('、')})`);
-  ctx.assert(pm.phone.markers > 0 && ['delivery', 'race', 'claw'].every((k) => kinds.includes(k)), `markers for side activities on the maps (${kinds.join(',')}; phone drew ${pm.phone.markers})`);
-  const cv = await page.locator('.phone .pm-cv').boundingBox();
-  if (cv) await page.mouse.click(cv.x + cv.width * 0.7, cv.y + cv.height * 0.35);
-  await wait(page, 300);
-  const wp = await page.evaluate(() => (window as any).__ui.view()?.waypoint ?? null);
-  ctx.assert(Array.isArray(wp), `tapping the phone map sets a waypoint (${JSON.stringify(wp)})`);
-  await ctx.shot(page, 'phone_map');
-
-  // ------------------------------------------------------------ BURP delivery app (PHN-007)
-  await ui(page, "__ui.app('burp')"); await wait(page, 600);
-  const offers = await page.evaluate(() => document.querySelectorAll('.phone .offer').length);
-  ctx.assert(offers > 0, `BURP app lists offers (${offers})`);
-  await click(page, '.phone .offer .acc');
-  await step(page, 5); await wait(page, 500);
-  const burp = await page.evaluate(() => ({ text: (document.querySelector('.phone') as HTMLElement).innerText, active: !!(window as any).__ui.view()?.phone?.activeDelivery }));
-  ctx.assert(burp.active && /今日|Today|收入|單/.test(burp.text), `accepting an order shows the current order and earnings (${burp.text.replace(/\s+/g, ' ').slice(0, 60)})`);
-  await ctx.shot(page, 'phone_burp');
-  await ui(page, "__ui.press('phone')"); await wait(page, 300);
-
-  // ------------------------------------------------------------ audio after a user gesture (AUD-009)
-  await page.mouse.click(960, 540); await page.keyboard.press('KeyW');
-  await page.evaluate(() => { const g = (window as any).__game; g.pause(false); g.spawn('scooter'); g.enterVehicle(); g.input.set({ throttle: 0.7 }); });
-  await wait(page, 3000);
-  const au = await page.evaluate(() => (window as any).__game.audio());
-  await page.evaluate(() => { const g = (window as any).__game; g.input.clear(); g.pause(true); });
-  const layerSum = au ? Object.values(au.layers ?? {}).reduce((s: number, x) => s + Number(x), 0) : 0;
-  ctx.assert(au && au.started && au.state === 'running' && au.playerEngine && layerSum > 0.1, `audio running after a gesture: engine ${au?.playerEngine?.kind ?? '-'}, ambience layers Σ=${layerSum.toFixed(2)}`);
-  ctx.assert(errors.length === 0, `no console errors in the UI run (${errors.slice(0, 2).join(' | ')})`);
-  out.push(`quality ok, lang ok, phone ok, audio=${au?.state}`);
+  ctx.assert(errors.length === 0, `no console errors in the UI run, part 1 (${errors.slice(0, 2).join(' | ')})`);
+  out.push(`quality ok`);
   await page.close();
   return out.join(' | ');
 }

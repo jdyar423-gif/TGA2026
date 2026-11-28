@@ -35,9 +35,9 @@ export class Minimap {
   private readonly sprites = new LabelSprites();
   private zoom = 1;
   private rot: number | null = null;
-  private markersDrawn = 0; private policeDrawn = 0;
+  private markersDrawn = 0; private policeDrawn = 0; private searchDrawn = false;
   /** Debug/e2e read-out: street names drawn last frame, map rotation (heading-up), markers and police dots. */
-  debug(): { labels: string[]; rot: number; markers: number; police: number } { return { labels: [...this.last], rot: this.rot ?? 0, markers: this.markersDrawn, police: this.policeDrawn }; }
+  debug(): { labels: string[]; rot: number; markers: number; police: number; search: boolean } { return { labels: [...this.last], rot: this.rot ?? 0, markers: this.markersDrawn, police: this.policeDrawn, search: this.searchDrawn }; }
   private hatch: CanvasPattern | string = DARK_THEME.outside;
   private hatchK = -1;
   private last = new Set<string>();
@@ -101,6 +101,7 @@ export class Minimap {
     const proj = (x: number, z: number, out: number[]): void => { const dx = x - px, dz = z - pz; out[0] = cx + (dx * cos - dz * sin) * k; out[1] = cy + (dx * sin + dz * cos) * k; };
     const o = this.tmp;
     const w = v.wanted;
+    this.searchDrawn = !!(w.level > 0 && w.searching && w.searchCenter);
     if (w.level > 0 && w.searching && w.searchCenter) { proj(w.searchCenter[0], w.searchCenter[1], o); drawSearch(ctx, o[0], o[1], w.searchRadius * k, K); }
     // GPS route geometry (screen space): travelled part, the part ahead and white "stations" at the turns
     const info = this.mc.route(v.route);

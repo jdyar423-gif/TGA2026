@@ -2,7 +2,7 @@
 // Static boards show one design; LED screens cycle designs with a pixel grid and a soft scan flicker.
 import * as THREE from 'three/webgpu';
 import T from '../tsl';
-const { Fn, uv, vec2, vec3, float, mix, step, texture, normalLocal, abs, instancedBufferAttribute, struct, fract, floor, sin, uniform, max } = T;
+const { Fn, uv, vec2, vec3, float, mix, step, texture, normalGeometry, abs, instancedBufferAttribute, struct, fract, floor, sin, uniform, max } = T;
 import type { SignSpec } from '../../sim/world/types';
 import { FONT_STACK } from './signs';
 
@@ -131,7 +131,7 @@ export function buildBillboardMeshes(signs: SignSpec[], atlas: BillboardAtlas, u
   const mat = new THREE.MeshStandardNodeMaterial({ roughness: 0.4 });
   const d = instancedBufferAttribute(attr, 'vec2'); // (design, led)
   const g = Fn(() => {
-    const face = step(0.5, normalLocal.z);
+    const face = step(0.5, normalGeometry.z);   // raw normal: normalLocal is instance-rotated
     const led = step(0.5, d.y);
     // LED screens cycle designs every 7 s; rounding guards against attribute jitter (see CLAUDE.md pitfalls)
     const base = d.x.add(0.5).floor();

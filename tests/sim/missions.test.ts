@@ -26,9 +26,13 @@ async function makeSim(hours: number, spawn: string, seed = 21): Promise<Sim> {
 function walkToStart(sim: Sim, id: string, bot: MissionBot, maxS = 120, events?: SimEvent[]): boolean {
   const def = sim.missions.defs.find((d) => d.id === id)!;
   const [sx, sz] = sim.missions.startPos(def);
+  let still = 0, last = [sim.player.pos.x, sim.player.pos.z];
   for (let i = 0; i < maxS * 60 && !sim.missions.active; i++) {
     const pos = sim.player.pos;
-    sim.step(Math.hypot(pos.x - sx, pos.z - sz) > 2 ? bot.ap.walk(sx, sz, false) : { ...neutralInput(), interact: (i & 7) < 4 });
+    // press interact at the centre, or anywhere inside the marker once something (a kerb, a parked bike) stops the walk
+    still = Math.hypot(pos.x - last[0], pos.z - last[1]) < 0.01 ? still + 1 : 0; last = [pos.x, pos.z];
+    const d = Math.hypot(pos.x - sx, pos.z - sz);
+    sim.step(d > 2 && !(d < def.start.radius - 1 && still > 60) ? bot.ap.walk(sx, sz, false) : { ...neutralInput(), interact: (i & 7) < 4 });
     if (events) for (const e of sim.events) events.push(e); // the first lines are spoken on the tick the mission starts
   }
   return sim.missions.active?.def.id === id;

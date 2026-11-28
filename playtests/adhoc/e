@@ -1,0 +1,10 @@
+#!/bin/bash
+# usage: e 'expr'   |  e shot name | e reload '&params' | e console
+P=${PORT:-4399}
+case "$1" in
+  shot) curl -s "http://127.0.0.1:$P/shot?name=$2"; echo;;
+  reload) curl -s --data-binary "$2" "http://127.0.0.1:$P/reload"; echo;;
+  console) curl -s "http://127.0.0.1:$P/console"; echo;;
+  quit) curl -s "http://127.0.0.1:$P/quit"; echo;;
+  *) curl -s --data-binary "$1" "http://127.0.0.1:$P/ev"; echo;;
+esac

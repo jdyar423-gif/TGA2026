@@ -12,6 +12,7 @@ import { wetGrip } from '../sim/vehicles/tuning';
 import { distPointPolyline } from '../core/geom';
 import { Gps } from '../sim/nav/Gps';
 import { RACE_TRACKS } from '../sim/activities/Race';
+import { EventCursor } from '../sim/EventCursor';
 
 interface SocialCache { key: string; forum: ForumPostView[]; messages: MessageView[] }
 interface Cache { gps: Gps | null; route: { key: string; t: number; pts: [number, number][] | null }; sx: number; sz: number; zh: string; en: string; markers: UIView['markers']; plates: Map<number, string>; segGrid: Map<number, number[]>; subs: UIView['subtitles']; toasts: UIView['toasts']; cams: [number, number][]; fadeAt: number; social: SocialCache }
@@ -58,16 +59,19 @@ function cache(game: Game): Cache {
     caches.set(game, c);
     const cc = c;
     // sim events -> subtitles / toasts (collected per tick, expired here)
+    // a cursor, not sim.events: events emitted between ticks (a mission started from the phone or the debug API, UI
+    // actions) land in the previous tick's array after this hook ran, and Sim.step() starts each tick with a new array
+    const cursor = new EventCursor(); cursor.attach(game.sim);
     game.onTick.push((g) => {
       const now = performance.now();
-      for (const e of g.sim.events) {
+      cursor.take(g.sim, (e) => {
         if (e.type === 'subtitle') cc.subs.push({ speakerKey: e.speaker, key: e.key, vars: e.vars, untilMs: now + e.duration * 1000 });
         else if (e.type === 'toast') cc.toasts.push({ key: e.key, vars: e.vars, kind: e.key.startsWith('toast.evaded') ? 'wanted' : 'info', atMs: now });
         else if (e.type === 'arrest' || e.type === 'hospital') cc.fadeAt = now;
         else if (e.type === 'missionStart' || e.type === 'missionComplete') { const d = g.sim.missions.defs.find((x) => x.id === e.id); if (d) cc.toasts.push({ key: e.type === 'missionStart' ? 'toast.missionStart' : 'toast.missionComplete', vars: { title: `@${d.titleKey}` }, kind: 'info', atMs: now }); }
         else if (e.type === 'missionFail') cc.toasts.push({ key: 'toast.missionFailed', vars: { reason: `@${e.reason}` }, kind: 'wanted', atMs: now });
         else if (e.type === 'money' && (e.reason === 'fine' || e.reason === 'hospital')) cc.toasts.push({ key: e.reason === 'fine' ? 'toast.arrested' : 'toast.hospital', vars: { amount: -e.delta }, kind: 'wanted', atMs: now });
-      }
+      });
       if (cc.subs.length > 12) cc.subs.splice(0, cc.subs.length - 12);
       if (cc.toasts.length > 12) cc.toasts.splice(0, cc.toasts.length - 12);
     });
@@ -159,7 +163,9 @@ export function buildUIView(game: Game): UIView {
   if (v) { plate = c.plates.get(v.id) ?? plateFor(v.id); c.plates.set(v.id, plate); }
   // interaction prompt: a rideable vehicle within the sim's mount radius (Sim.step: 3.2 m), anchored above it
   let prompt: UIView['prompt'] = null;
-  if (p.mode === 'foot' && sim.claw.canPlay()) prompt = { key: 'prompt.claw', keyLabel: keyLabel(game.input.bindings.interact[0]) };
+  const startable = sim.missions.startable();
+  if (startable) prompt = { key: 'prompt.mission', vars: { title: `@${startable.titleKey}` }, keyLabel: keyLabel(game.input.bindings.interact[0]) };
+  else if (p.mode === 'foot' && sim.claw.canPlay()) prompt = { key: 'prompt.claw', keyLabel: keyLabel(game.input.bindings.interact[0]) };
   else if (p.mode === 'foot' && sim.storeNear()) prompt = { key: 'prompt.store', keyLabel: keyLabel(game.input.bindings.interact[0]) };
   else if (p.mode === 'foot') {
     const near = sim.nearestVehicle(pos.x, pos.z, 3.2);

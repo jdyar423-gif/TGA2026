@@ -49,6 +49,10 @@ export async function runBench(game: Game, framesPerPoint = 45): Promise<Record<
     fpsAvg: 1000 / (ft.reduce((a, b) => a + b, 0) / ft.length), frameMsP50: pct(0.5), frameMsP95: pct(0.95), frameMsP99: pct(0.99),
     maxDrawCalls: Math.max(...samples.map((s) => s.drawCalls)), maxTriangles: Math.max(...samples.map((s) => s.triangles)),
     maxCpuMs: Math.max(...samples.map((s) => s.cpuMs)), maxChunkBuildMs: Math.max(...samples.map((s) => s.buildMs)),
+    // where the longest CPU frames happened (label#frame-index-at-that-point): first frames at a point = shader/pipeline compiles
+    cpuWorst: samples.map((s, i) => ({ s, i })).sort((a, b) => b.s.cpuMs - a.s.cpuMs).slice(0, 5)
+      .map(({ s, i }) => `${s.label}#${i - samples.findIndex((q) => q.label === s.label)}:${s.cpuMs.toFixed(1)}ms`),
+    cpuMsP99: samples.map((s) => s.cpuMs).sort((a, b) => a - b)[Math.floor(samples.length * 0.99)],
     heapMB: (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory ? Math.round((performance as unknown as { memory: { usedJSHeapSize: number } }).memory.usedJSHeapSize / 1e6) : null,
     worst: samples.slice().sort((a, b) => b.triangles - a.triangles).slice(0, 3),
     // per flyover point: the most draw calls / triangles seen there (where to look when a budget breaks)

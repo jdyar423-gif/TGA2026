@@ -1,0 +1,9 @@
+
+> taipei-rush@0.1.0 shots
+> tsx tools/shots/shots.ts --only=store_2200,police_2200,vehicles_1700
+
+[ensure] fonts out of date -> fonts:build
+[fonts] 2296 chars -> Medium 277KB, Bold 280KB, Black 275KB
+[shots] store_2200 30230ms draws=1 tris=1
+[shots] police_2200 31865ms draws=104 tris=2262278
+[shots] vehicles_1700 41930ms draws=157 tris=2183928

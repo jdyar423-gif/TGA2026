@@ -1,0 +1,23 @@
+
+> taipei-rush@0.1.0 e2e
+> tsx tools/e2e/run-e2e.ts
+
+[ensure] fonts out of date -> fonts:build
+[fonts] 2293 chars -> Medium 277KB, Bold 280KB, Black 275KB
+[e2e] PASS boot (32.2s) draws=106 tris=3184106 peds=656
+[e2e] PASS build_size (0.7s) raw 24.6 MB, gzip 6.6 MB
+[e2e] PASS camera_modes (42.1s) ok
+[e2e] PASS debug_api (25.1s) methods=40 missing=none calls ok=27
+[e2e] PASS m0_ride (103.9s) vmax=61.27
+[e2e] PASS m1_bench (88.7s) bench draws=211
+ERROR [e2e] FAIL m1_camera: follow camera widens FOV with speed (62.0° → 63.2° at 9.25 km/h)
+ERROR [e2e] FAIL m1_norender: bot core: walked 0 m to the marker, got on the scooter, rode the routes, finished 〈最後一單〉 in 155 s game time (9 s wall, 17.2× real time)
+[e2e] PASS m1_play (98.3s) mission1=done@160s claw=沒夾到，再來一次？ wanted level=2 searching=true police=1
+[e2e] PASS m1_soak (50.2s) heap max 342 MB
+ERROR [e2e] FAIL m1_ui: page.waitForSelector: Timeout 8000ms exceeded.
+Call log:
+[2m  - waiting for locator('[data-act="newGame"]')[22m
+[2m    - locator resolved to visible <li role="button" tabindex="-1" class="focus" da
+[e2e] PASS shots (93.7s) ximending_rain_2100:90 arcade_xining_2100:85 longfu_1900:59
+[e2e] 9/12 passed
+exit 1

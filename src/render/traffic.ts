@@ -22,6 +22,8 @@ export class TrafficRenderer {
   private c = new THREE.Color();
   count = 0;
   private bars: THREE.InstancedMesh;
+  /** brake lights: bright red quads over the tail lamps of agents that are braking (M1-VEH-018) */
+  private brakes: THREE.InstancedMesh;
   /** front LED destination boards of routed buses (route number in orange dot-matrix) */
   private led: THREE.InstancedMesh | null = null;
   private ledRow: THREE.InstancedBufferAttribute | null = null;
@@ -46,6 +48,11 @@ export class TrafficRenderer {
     this.bars = new THREE.InstancedMesh(barGeo, barMat, 64);
     this.bars.count = 0; this.bars.frustumCulled = false;
     this.root.add(this.bars);
+    const bkMat = new THREE.MeshStandardNodeMaterial({ roughness: 0.4 });
+    bkMat.colorNode = vec3(0.9, 0.05, 0.03); bkMat.emissiveNode = vec3(1.0, 0.06, 0.03).mul(4.5);
+    this.brakes = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateY(Math.PI), bkMat, 400);
+    this.brakes.count = 0; this.brakes.frustumCulled = false;
+    this.root.add(this.brakes);
     for (const k of Object.keys(geos) as AgentKind[]) {
       const mesh = new THREE.InstancedMesh(geos[k], mat, CAPS[k]);
       mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(CAPS[k] * 3).fill(1), 3);
@@ -56,7 +63,7 @@ export class TrafficRenderer {
 
   update(sim: Sim, alpha: number, cam: THREE.Camera): void {
     const counts = new Map<AgentKind, number>();
-    let bars = 0;
+    let bars = 0, brakes = 0;
     const cp = cam.position;
     for (const a of sim.traffic.agents) {
       const mesh = this.meshes.get(a.kind);
@@ -83,6 +90,16 @@ export class TrafficRenderer {
         this.m4.compose(new THREE.Vector3(x + off.x, off.y, z + off.z), this.q, new THREE.Vector3(car ? 1.0 : 0.34, car ? 0.12 : 0.08, car ? 0.26 : 0.1));
         this.bars.setMatrixAt(bars++, this.m4);
       }
+      // brake lights (cars, taxis, buses, police: a pair; scooters: one) while braking or stopped in a queue
+      if ((a.braking || (a.v < 0.3 && a.kind !== 'garbageTruck')) && brakes < 398 && (x - cp.x) ** 2 + (z - cp.z) ** 2 < 140 * 140) {
+        const two = a.kind !== 'scooter' && a.kind !== 'policeScooter';
+        const half = a.spec.len / 2 + 0.035, yl = a.kind === 'bus' ? 1.0 : two ? 0.82 : 0.74;
+        for (const sx of two ? [-0.62, 0.62] : [0]) {
+          const off = new THREE.Vector3(sx * (a.kind === 'bus' ? 1.45 : 1), yl, -half).applyQuaternion(this.q);
+          this.m4.compose(new THREE.Vector3(x + off.x, off.y, z + off.z), this.q, new THREE.Vector3(two ? 0.34 : 0.22, two ? 0.12 : 0.08, 1));
+          this.brakes.setMatrixAt(brakes++, this.m4);
+        }
+      }
       const pal = BODY_COLORS[a.kind] ?? BODY_COLORS.car;
       this.c.setHex(pal[a.color % pal.length]).convertSRGBToLinear();
       mesh.setColorAt(n, this.c);
@@ -95,6 +112,7 @@ export class TrafficRenderer {
     }
     this.count = total;
     this.bars.count = bars; this.bars.instanceMatrix.needsUpdate = true;
+    this.brakes.count = brakes; this.brakes.instanceMatrix.needsUpdate = true;
     this.updateLed(sim, alpha, cp);
   }
 

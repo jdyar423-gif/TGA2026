@@ -242,8 +242,8 @@
    "騎乘時鏡頭跟隨且不穿牆"
   ],
   "verify": "e2e:camera_modes",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "e2e camera_modes PASS (42.1s): free camera moves; follow camera stays outside buildings (0 samples inside) — reports/evidence/e2e-20261128-1215-summary.log"
  },
  {
   "id": "M0-REN-011",
@@ -255,8 +255,8 @@
    "npm run shots 輸出 PNG 到 reports/shots/ 且非全黑"
   ],
   "verify": "e2e:shots",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "e2e shots PASS (ximending_rain_2100 mean 90, arcade_xining_2100 85, longfu_1900 59, no console errors) — reports/evidence/e2e-20261128-1215-summary.log; npm run shots wrote 19 PNGs — reports/evidence/shots-20261128-1240.log"
  },
  {
   "id": "M0-VEH-001",
@@ -269,8 +269,8 @@
    "不穿模、不掉到地面以下"
   ],
   "verify": "e2e:m0_ride",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "e2e m0_ride PASS: mounted, throttle to 61.27 km/h, never below ground, travelled > 40 m, brakes to 0.26 km/h, no console errors — reports/evidence/e2e-20261128-1215-summary.log; reports/e2e/m0_ride-ride.png"
  },
  {
   "id": "M0-UI-001",
@@ -307,8 +307,8 @@
    "telemetry 回傳 drawCalls、triangles、player 位置"
   ],
   "verify": "e2e:debug_api",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "e2e debug_api PASS: methods=40 missing=none, 27 documented calls ok, telemetry fields/types complete — reports/evidence/e2e-20261128-1215-summary.log"
  },
  {
   "id": "M0-PRF-001",
@@ -319,8 +319,8 @@
    "bench:ci 在 M0 書籤視角量測 draw calls 與三角形並在預算內"
   ],
   "verify": "e2e:bench_ci",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "bench:ci PASS drawCalls 219 ≤ 2000, triangles 1,704,085 ≤ 4,000,000 (worst view diag4) — reports/evidence/bench-20261128-1230.log; reports/evidence/bench-ci-20261128-1230.json"
  },
  {
   "id": "M0-PRF-002",
@@ -1199,8 +1199,8 @@
    "06:00 晨光、12:00 白天、18:30 黃昏、21:00 夜（橘灰天空）各有截圖"
   ],
   "verify": "e2e:shots",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "npm run shots: zhonghua_overview_0600 (pink dawn), _1200 (white noon), _1830 (orange dusk), _2100 (grey-violet night) — reports/shots/zhonghua_overview_{0600,1200,1830,2100}.png, reports/evidence/shots-20261128-1240.log"
  },
  {
   "id": "M1-CLK-003",
@@ -1211,8 +1211,8 @@
    "白天招牌不發光，夜間發光"
   ],
   "verify": "e2e:shots",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "npm run shots: day_ximending_1400 signs unlit / ximending_rain_2100 neon lit; zhonghua_overview_2100 lit windows + street lamps vs _1200 — reports/shots/day_ximending_1400.png, reports/shots/ximending_rain_2100.png"
  },
  {
   "id": "M1-CLK-004",
@@ -1592,8 +1592,8 @@
    "e2e bot 在正式建置上完成主線一，console 零錯誤"
   ],
   "verify": "e2e:mission_main1",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "e2e m1_play PASS: bot completed 〈最後一單〉 in the production build (160 s game time), no console errors — reports/evidence/e2e-20261128-1215-summary.log; reports/e2e/m1_play-mission1_done.png"
  },
  {
   "id": "M1-MIS-009",
@@ -1691,8 +1691,8 @@
    "e2e bot 玩一局夾娃娃機無錯誤"
   ],
   "verify": "e2e:claw",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "e2e m1_play PASS: claw game started from the arcade, result toast 「沒夾到，再來一次？」, no console errors — reports/evidence/e2e-20261128-1215-summary.log; reports/e2e/m1_play-claw_aim.png"
  },
  {
   "id": "M1-ACT-008",
@@ -1715,8 +1715,8 @@
    "按 Tab／手把 Back 開關手機，有滑入動畫"
   ],
   "verify": "e2e:phone",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "e2e m1_play PASS: Tab opens and closes the phone (true → false), no console errors — reports/evidence/e2e-20261128-1215-summary.log; reports/e2e/m1_play-phone_open.png"
  },
  {
   "id": "M1-PHN-002",
@@ -2439,8 +2439,8 @@
    "DEBUG_API.md 列出的每個方法都存在且 e2e 呼叫成功"
   ],
   "verify": "e2e:debug_api",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "e2e debug_api PASS: all documented __game methods present (missing: none), documented calls succeed (27 ok) — reports/evidence/e2e-20261128-1215-summary.log"
  },
  {
   "id": "M1-DBG-002",
@@ -2451,8 +2451,8 @@
    "telemetry() 含 DEBUG_API.md 全部欄位且型別正確"
   ],
   "verify": "e2e:debug_api",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "e2e debug_api PASS: telemetry fields complete, field types match DEBUG_API.md (wrong: none) — reports/evidence/e2e-20261128-1215-summary.log"
  },
  {
   "id": "M1-DBG-003",
@@ -2463,8 +2463,8 @@
    "bench 模式跑飛越並產生 __game.benchReport（fps、frameMs 分位數、draw calls、三角形）"
   ],
   "verify": "e2e:bench_mode",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "e2e m1_bench PASS: ?bench=1 produced __game.benchReport (fpsAvg, frameMsP50/95/99, maxDrawCalls 211, maxTriangles 1,677,916) — reports/evidence/e2e-20261128-1215-summary.log"
  },
  {
   "id": "M1-DBG-004",
@@ -2523,8 +2523,8 @@
    "bench:ci 飛越全切片最糟視角 draw calls ≤ 2000"
   ],
   "verify": "e2e:bench_ci",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "bench:ci PASS drawCalls 219 ≤ 2000 over 310 flyover frames (byPoint max 219) — reports/evidence/bench-20261128-1230.log"
  },
  {
   "id": "M1-PRF-002",
@@ -2535,8 +2535,8 @@
    "bench:ci 飛越最糟視角三角形 ≤ 4,000,000"
   ],
   "verify": "e2e:bench_ci",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "bench:ci PASS triangles 1,704,085 ≤ 4,000,000 — reports/evidence/bench-20261128-1230.log"
  },
  {
   "id": "M1-PRF-003",
@@ -2583,8 +2583,8 @@
    "遊玩 10 分鐘 JS heap ≤ 600 MB 且無持續成長"
   ],
   "verify": "e2e:bench_ci",
-  "status": "failing",
-  "evidence": ""
+  "status": "passing",
+  "evidence": "e2e m1_soak PASS: heap over 10 game minutes 342 MB ≤ 600, no sustained growth — reports/evidence/e2e-20261128-1215-summary.log; bench:ci heapMB 454 ≤ 600 — reports/evidence/bench-20261128-1230.log"
  },
  {
   "id": "M1-GATE-001",
