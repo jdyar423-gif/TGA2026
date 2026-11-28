@@ -1,0 +1,2865 @@
+[
+ {
+  "id": "M0-WLD-001",
+  "milestone": "M0",
+  "area": "world",
+  "title": "OSM 與建管處 SHP 原始資料快取（含抓取日期）",
+  "acceptance": [
+   "data/raw/osm/*.osm.gz 與 FETCHED_AT.txt 存在",
+   "data/raw/taipei_buildings/*.zip 與 FETCHED_AT.txt 存在",
+   "world:fetch 在快取存在時不發網路請求"
+  ],
+  "verify": "sim:world_raw_cache",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M0-WLD-002",
+  "milestone": "M0",
+  "area": "world",
+  "title": "投影：WGS84 與 TWD97 轉到切片中心公尺座標",
+  "acceptance": [
+   "已知地標（龍山寺、西門紅樓）投影誤差 < 2 m",
+   "TWD97 與 OSM 同一建物輪廓中心差 < 3 m"
+  ],
+  "verify": "sim:world_projection",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M0-WLD-003",
+  "milestone": "M0",
+  "area": "world",
+  "title": "world:build 產生 manifest 與 200 m 區塊",
+  "acceptance": [
+   "manifest.json 含 origin、bounds、chunks、sources（ODbL 與建管處標示）",
+   "每個區塊檔可被解析且建物都落在區塊範圍內",
+   "build 完全離線且可重複（同輸入同輸出雜湊）"
+  ],
+  "verify": "sim:world_chunks",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M0-WLD-004",
+  "milestone": "M0",
+  "area": "world",
+  "title": "建物合併：OSM 輪廓＋SHP 樓層＋程序化填補",
+  "acceptance": [
+   "切片內建物總數 ≥ 2500",
+   "有樓層資料（OSM 或 SHP）的建物比例被報告",
+   "infill 建物不與道路或既有建物重疊",
+   "高度分布以 4–7 樓為主（中位數 4–7 樓）"
+  ],
+  "verify": "sim:world_buildings",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M0-WLD-005",
+  "milestone": "M0",
+  "area": "world",
+  "title": "道路網：分級、寬度、車道數、真實街名",
+  "acceptance": [
+   "中華路一段、成都路、康定路、西寧南路、漢中街存在且有中英街名",
+   "每段道路有寬度與車道數",
+   "路網最大連通分量涵蓋 ≥ 95% 路段"
+  ],
+  "verify": "sim:world_roads",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M0-WLD-006",
+  "milestone": "M0",
+  "area": "world",
+  "title": "區域標記：西門町徒步區與相鄰騎樓街",
+  "acceptance": [
+   "西門町徒步區 zone 多邊形涵蓋峨眉街／武昌街二段徒步段",
+   "至少一條相鄰街道標為騎樓街且其臨街建物有 arcade 邊",
+   "zones 含夜市、廟埕"
+  ],
+  "verify": "sim:world_zones",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M0-WLD-007",
+  "milestone": "M0",
+  "area": "world",
+  "title": "地面網格：路面、人行道、標線",
+  "acceptance": [
+   "每個區塊有路面與人行道三角網",
+   "路口有斑馬線；指定路口有機車停等區框",
+   "三角網無退化三角形（面積 > 0.01 m²）"
+  ],
+  "verify": "sim:world_ground",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M0-WLD-008",
+  "milestone": "M0",
+  "area": "world",
+  "title": "招牌規格：符合台灣命名習慣的店名",
+  "acceptance": [
+   "每 10 m 臨街面至少 1 個招牌",
+   "店名全為繁體中文（通過簡體字檢查）",
+   "店名依 POI 類型（餐飲、五金、眼鏡、KTV、旅社…）生成"
+  ],
+  "verify": "sim:world_signs",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M0-REN-001",
+  "milestone": "M0",
+  "area": "render",
+  "title": "WebGPURenderer 啟動與 WebGL2 退回",
+  "acceptance": [
+   "?renderer=webgl 時無 console 錯誤並渲染非全黑畫面",
+   "預設路徑在支援 WebGPU 的瀏覽器使用 WebGPU 後端（遙測 renderer 欄位）"
+  ],
+  "verify": "e2e:boot",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M0-REN-002",
+  "milestone": "M0",
+  "area": "render",
+  "title": "TSL 程序化立面：磁磚、窗格、鐵窗、樓層",
+  "acceptance": [
+   "立面可見樓層分隔、窗戶、鐵窗格柵與磁磚紋理",
+   "每棟建物依種子有不同磁磚色與窗型",
+   "夜間窗燈依時間隨機亮起"
+  ],
+  "verify": "eval:art.taipei",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M0-REN-003",
+  "milestone": "M0",
+  "area": "render",
+  "title": "屋頂水塔、頂樓加蓋、冷氣室外機",
+  "acceptance": [
+   "舊公寓屋頂可見水塔與鐵皮加蓋",
+   "立面可見冷氣室外機（實例化）"
+  ],
+  "verify": "eval:art.taipei",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M0-REN-004",
+  "milestone": "M0",
+  "area": "render",
+  "title": "直立與橫式招牌圖集（繁中字）",
+  "acceptance": [
+   "直立招牌垂直排字、橫式招牌在騎樓上方",
+   "夜間招牌發光並有 bloom",
+   "字形正確無缺字"
+  ],
+  "verify": "eval:art.craft",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M0-REN-005",
+  "milestone": "M0",
+  "area": "render",
+  "title": "騎樓：柱列、內縮店面、發光櫥窗",
+  "acceptance": [
+   "臨街騎樓可見柱子與天花",
+   "騎樓內店面有燈光與商品色塊",
+   "騎樓地面高低不平（不同材質段）"
+  ],
+  "verify": "eval:art.taipei",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M0-REN-006",
+  "milestone": "M0",
+  "area": "render",
+  "title": "濕柏油與霓虹倒影",
+  "acceptance": [
+   "雨後路面低粗糙度並映出招牌色光",
+   "積水區塊更亮更鏡面",
+   "倒影隨鏡頭移動"
+  ],
+  "verify": "eval:art.craft",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M0-REN-007",
+  "milestone": "M0",
+  "area": "render",
+  "title": "橘灰夜空與潮濕霧霾",
+  "acceptance": [
+   "21:00 天空為橘灰色，非純黑",
+   "遠景有大氣霧化"
+  ],
+  "verify": "eval:art.consistency",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M0-REN-008",
+  "milestone": "M0",
+  "area": "render",
+  "title": "Bloom 與色調映射後製",
+  "acceptance": [
+   "發光招牌有柔和光暈",
+   "畫面不過曝（亮部不全白）"
+  ],
+  "verify": "eval:art.craft",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M0-REN-009",
+  "milestone": "M0",
+  "area": "render",
+  "title": "路邊與騎樓停滿機車（實例化）",
+  "acceptance": [
+   "徒步區外街道路邊有成排機車",
+   "騎樓下有停放機車"
+  ],
+  "verify": "eval:art.taipei",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M0-REN-010",
+  "milestone": "M0",
+  "area": "render",
+  "title": "自由鏡頭與跟隨鏡頭",
+  "acceptance": [
+   "__game.camera.mode('free') 可自由飛行",
+   "騎乘時鏡頭跟隨且不穿牆"
+  ],
+  "verify": "e2e:camera_modes",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M0-REN-011",
+  "milestone": "M0",
+  "area": "render",
+  "title": "鏡頭書籤與 npm run shots",
+  "acceptance": [
+   "至少 3 個書籤（西門町雨後 21:00、騎樓街、龍山寺式廟宇）",
+   "npm run shots 輸出 PNG 到 reports/shots/ 且非全黑"
+  ],
+  "verify": "e2e:shots",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M0-VEH-001",
+  "milestone": "M0",
+  "area": "vehicles",
+  "title": "M0 可騎乘機車",
+  "acceptance": [
+   "在西門町生成機車並騎上",
+   "油門、轉向、煞車有反應，速度 > 30 km/h",
+   "不穿模、不掉到地面以下"
+  ],
+  "verify": "e2e:m0_ride",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M0-UI-001",
+  "milestone": "M0",
+  "area": "ui",
+  "title": "HUD mockup（捷運指標 × 收據）",
+  "acceptance": [
+   "ui-mockup/hud.html 含小地圖（真實街名）、速度、通緝、任務收據、金錢債務、字幕",
+   "無毛玻璃、紫藍漸層、emoji、Inter/Roboto"
+  ],
+  "verify": "eval:art.readability",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M0-UI-002",
+  "milestone": "M0",
+  "area": "ui",
+  "title": "手機介面 mockup",
+  "acceptance": [
+   "ui-mockup/phone.html 含地圖、訊息、鄉民論壇、外送 app 四畫面"
+  ],
+  "verify": "eval:art.readability",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M0-DBG-001",
+  "milestone": "M0",
+  "area": "debug",
+  "title": "除錯 API 核心",
+  "acceptance": [
+   "__game.ready、teleport、setTime、setWeather、camera.bookmark、telemetry 可用",
+   "telemetry 回傳 drawCalls、triangles、player 位置"
+  ],
+  "verify": "e2e:debug_api",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M0-PRF-001",
+  "milestone": "M0",
+  "area": "perf",
+  "title": "M0 預算：最糟視角 draw calls ≤ 2000、三角形 ≤ 4M",
+  "acceptance": [
+   "bench:ci 在 M0 書籤視角量測 draw calls 與三角形並在預算內"
+  ],
+  "verify": "e2e:bench_ci",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M0-PRF-002",
+  "milestone": "M0",
+  "area": "perf",
+  "title": "首次可玩下載 ≤ 25 MB",
+  "acceptance": [
+   "dist/ 中首次載入所需檔案總和 ≤ 25 MB"
+  ],
+  "verify": "e2e:build_size",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M0-GATE-001",
+  "milestone": "M0",
+  "area": "gate",
+  "title": "美術總監：台北辨識度 ≥ 4",
+  "acceptance": [
+   "reports/art/M0-*.md 第 1 項 ≥ 4"
+  ],
+  "verify": "eval:art.taipei",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M0-GATE-002",
+  "milestone": "M0",
+  "area": "gate",
+  "title": "美術總監：一致性 ≥ 4",
+  "acceptance": [
+   "reports/art/M0-*.md 第 2 項 ≥ 4"
+  ],
+  "verify": "eval:art.consistency",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M0-GATE-003",
+  "milestone": "M0",
+  "area": "gate",
+  "title": "美術總監：原創性 ≥ 4",
+  "acceptance": [
+   "reports/art/M0-*.md 第 3 項 ≥ 4"
+  ],
+  "verify": "eval:art.originality",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-VEH-001",
+  "milestone": "M1",
+  "area": "vehicles",
+  "title": "機車 0–50 km/h 加速 2.8–4.5 秒",
+  "acceptance": [
+   "平地乾地全油門 0→50 km/h 時間落在 2.8–4.5 s"
+  ],
+  "verify": "sim:vehicle_envelope",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-VEH-002",
+  "milestone": "M1",
+  "area": "vehicles",
+  "title": "機車 50→0 煞車距離 8–15 m（乾地）",
+  "acceptance": [
+   "50 km/h 全煞車停止距離 8–15 m"
+  ],
+  "verify": "sim:vehicle_envelope",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-VEH-003",
+  "milestone": "M1",
+  "area": "vehicles",
+  "title": "機車低速迴轉半徑 ≤ 3.5 m",
+  "acceptance": [
+   "10 km/h 全轉向的迴轉半徑 ≤ 3.5 m"
+  ],
+  "verify": "sim:vehicle_envelope",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-VEH-004",
+  "milestone": "M1",
+  "area": "vehicles",
+  "title": "機車壓車反應 ≤ 0.25 s",
+  "acceptance": [
+   "40 km/h 全轉向輸入後壓車角在 0.25 s 內達目標 90%",
+   "放開後 0.3 s 內回正"
+  ],
+  "verify": "sim:vehicle_lean",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-VEH-005",
+  "milestone": "M1",
+  "area": "vehicles",
+  "title": "機車極速 85–105 km/h",
+  "acceptance": [
+   "平地全油門 20 s 內極速落在 85–105 km/h"
+  ],
+  "verify": "sim:vehicle_envelope",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-VEH-006",
+  "milestone": "M1",
+  "area": "vehicles",
+  "title": "汽車 0–50 km/h 3.5–6 s、煞車 10–18 m",
+  "acceptance": [
+   "汽車 0→50 時間與 50→0 距離在範圍內"
+  ],
+  "verify": "sim:vehicle_envelope",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-VEH-007",
+  "milestone": "M1",
+  "area": "vehicles",
+  "title": "汽車迴轉半徑 ≤ 6.5 m",
+  "acceptance": [
+   "10 km/h 全轉向迴轉半徑 ≤ 6.5 m"
+  ],
+  "verify": "sim:vehicle_envelope",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-VEH-008",
+  "milestone": "M1",
+  "area": "vehicles",
+  "title": "計程車（黃色）可駕駛",
+  "acceptance": [
+   "spawn('taxi') 可上車駕駛，性能與汽車相近",
+   "外觀為黃色並有車頂燈"
+  ],
+  "verify": "sim:vehicle_envelope",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-VEH-009",
+  "milestone": "M1",
+  "area": "vehicles",
+  "title": "150 km/h 撞建物不穿模",
+  "acceptance": [
+   "以 150 km/h 正面撞牆，底盤中心不進入建物多邊形",
+   "撞後速度 < 30 km/h"
+  ],
+  "verify": "sim:vehicle_tunneling",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-VEH-010",
+  "milestone": "M1",
+  "area": "vehicles",
+  "title": "雨天抓地力下降",
+  "acceptance": [
+   "濕地 50→0 煞車距離 ≥ 乾地 1.2 倍",
+   "濕地極限側向加速度較低"
+  ],
+  "verify": "sim:vehicle_wet",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-VEH-011",
+  "milestone": "M1",
+  "area": "vehicles",
+  "title": "碰撞回饋：損壞值、鏡頭震動、音效事件",
+  "acceptance": [
+   "撞擊產生 sfx crash 事件與強度",
+   "載具損壞值累積，過高時冒煙"
+  ],
+  "verify": "sim:vehicle_damage",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-VEH-012",
+  "milestone": "M1",
+  "area": "vehicles",
+  "title": "騎上騎樓：可行但有代價",
+  "acceptance": [
+   "在騎樓上騎乘速度上限降低且有顛簸",
+   "行人抱怨並產生輕微違規（被目擊才計熱度）"
+  ],
+  "verify": "sim:arcade_riding",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-VEH-013",
+  "milestone": "M1",
+  "area": "vehicles",
+  "title": "鑽車縫：機車可在停等車陣間穿梭",
+  "acceptance": [
+   "機車碰撞寬度 ≤ 0.8 m",
+   "在兩排停等汽車間（間距 1.2 m）可通過"
+  ],
+  "verify": "sim:filtering",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-VEH-014",
+  "milestone": "M1",
+  "area": "vehicles",
+  "title": "上下車與偷車",
+  "acceptance": [
+   "靠近載具按互動鍵上車；按住離開",
+   "搶走有人駕駛的交通車輛產生 steal 犯罪事件"
+  ],
+  "verify": "sim:enter_exit",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-VEH-015",
+  "milestone": "M1",
+  "area": "vehicles",
+  "title": "跟隨鏡頭：速度 FOV、避讓、自動回正",
+  "acceptance": [
+   "高速時 FOV 增加",
+   "鏡頭被牆遮擋時拉近不穿牆",
+   "停止操作 2 s 後自動回到車後"
+  ],
+  "verify": "e2e:camera_follow",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-VEH-016",
+  "milestone": "M1",
+  "area": "vehicles",
+  "title": "汽車手煞車甩尾、機車後輪滑移",
+  "acceptance": [
+   "手煞車使汽車偏航角速度上升並可回正"
+  ],
+  "verify": "sim:vehicle_drift",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-VEH-017",
+  "milestone": "M1",
+  "area": "vehicles",
+  "title": "翻車自動回正",
+  "acceptance": [
+   "載具翻覆 3 s 後自動扶正"
+  ],
+  "verify": "sim:vehicle_flip",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-VEH-018",
+  "milestone": "M1",
+  "area": "vehicles",
+  "title": "車燈：頭燈、煞車燈、方向燈",
+  "acceptance": [
+   "夜間頭燈亮並照亮路面",
+   "煞車時尾燈變亮"
+  ],
+  "verify": "eval:art.craft",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-VEH-019",
+  "milestone": "M1",
+  "area": "vehicles",
+  "title": "手把類比輸入對映",
+  "acceptance": [
+   "手把左搖桿／扳機對映到 steer/throttle/brake 且有死區",
+   "按鍵與手把可同時使用"
+  ],
+  "verify": "sim:input_mapping",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-VEH-020",
+  "milestone": "M1",
+  "area": "vehicles",
+  "title": "喇叭與 AI 反應",
+  "acceptance": [
+   "按喇叭產生 horn 事件；前方行人讓路"
+  ],
+  "verify": "sim:horn_reaction",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-VEH-021",
+  "milestone": "M1",
+  "area": "vehicles",
+  "title": "載具手感評分 ≥ 4",
+  "acceptance": [
+   "playtester 第 1 項 ≥ 4"
+  ],
+  "verify": "eval:play.feel",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-PLY-001",
+  "milestone": "M1",
+  "area": "player",
+  "title": "步行：運動學角色控制器、上下人行道緣石",
+  "acceptance": [
+   "可走上 0.2 m 緣石",
+   "撞牆停下不穿牆"
+  ],
+  "verify": "sim:player_walk",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-PLY-002",
+  "milestone": "M1",
+  "area": "player",
+  "title": "不掉出地面",
+  "acceptance": [
+   "隨機步行與騎乘 10 分鐘遊戲時間 y 永遠 ≥ 地面 −0.1 m"
+  ],
+  "verify": "sim:player_ground",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-PLY-003",
+  "milestone": "M1",
+  "area": "player",
+  "title": "阿凱／小芸切換",
+  "acceptance": [
+   "切換後鏡頭移到另一位主角，兩人位置與金錢獨立",
+   "切換有轉場與字幕"
+  ],
+  "verify": "sim:character_switch",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-PLY-004",
+  "milestone": "M1",
+  "area": "player",
+  "title": "衝刺與體力",
+  "acceptance": [
+   "衝刺速度 ≥ 步行 1.6 倍，體力耗盡後恢復"
+  ],
+  "verify": "sim:player_walk",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-PLY-005",
+  "milestone": "M1",
+  "area": "player",
+  "title": "推擠行人（輕度犯罪）",
+  "acceptance": [
+   "推擠讓行人跌倒並產生 assault 犯罪事件"
+  ],
+  "verify": "sim:crimes",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-PLY-006",
+  "milestone": "M1",
+  "area": "player",
+  "title": "跳躍",
+  "acceptance": [
+   "按跳躍可跳上 0.5 m 高的物體"
+  ],
+  "verify": "sim:player_walk",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-PLY-007",
+  "milestone": "M1",
+  "area": "player",
+  "title": "便利商店互動：買飲料回體力",
+  "acceptance": [
+   "在全日便利門口按互動扣錢並回復體力，播放門鈴"
+  ],
+  "verify": "sim:store_interact",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-PLY-008",
+  "milestone": "M1",
+  "area": "player",
+  "title": "步行鏡頭環繞",
+  "acceptance": [
+   "滑鼠／右搖桿可環繞鏡頭，角色朝移動方向轉身"
+  ],
+  "verify": "e2e:walk_camera",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-TRF-001",
+  "milestone": "M1",
+  "area": "traffic",
+  "title": "車道圖：依道路分級推定車道數與路口銜接",
+  "acceptance": [
+   "每段道路依 lanes 標籤或分級產生雙向車道",
+   "路口有直行、左轉、右轉銜接"
+  ],
+  "verify": "sim:lane_graph",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-TRF-002",
+  "milestone": "M1",
+  "area": "traffic",
+  "title": "車道圖連通",
+  "acceptance": [
+   "最大強連通分量涵蓋 ≥ 90% 車道"
+  ],
+  "verify": "sim:lane_graph",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-TRF-003",
+  "milestone": "M1",
+  "area": "traffic",
+  "title": "號誌：綠黃全紅週期，衝突方向不同時綠燈",
+  "acceptance": [
+   "任何時刻衝突的車道銜接不會同時綠燈",
+   "每個週期有黃燈與全紅"
+  ],
+  "verify": "sim:signals",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-TRF-004",
+  "milestone": "M1",
+  "area": "traffic",
+  "title": "號誌週期 60–150 s，中華路綠波",
+  "acceptance": [
+   "所有號誌週期在範圍內",
+   "中華路連續路口偏移量形成綠波"
+  ],
+  "verify": "sim:signals",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-TRF-005",
+  "milestone": "M1",
+  "area": "traffic",
+  "title": "AI 車輛依 IDM 跟車無互撞",
+  "acceptance": [
+   "10 分鐘遊戲時間 AI 車輛之間無重疊",
+   "平均車速 > 15 km/h（非尖峰）"
+  ],
+  "verify": "sim:traffic_flow",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-TRF-006",
+  "milestone": "M1",
+  "area": "traffic",
+  "title": "AI 紅燈停、不闖紅燈",
+  "acceptance": [
+   "紅燈時 AI 車輛停在停止線前",
+   "闖紅燈次數 = 0"
+  ],
+  "verify": "sim:traffic_red",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-TRF-007",
+  "milestone": "M1",
+  "area": "traffic",
+  "title": "機車潮：紅燈時機車鑽到前方停等區",
+  "acceptance": [
+   "紅燈 20 s 後停止線前 15 m 內機車數 ≥ 汽車數",
+   "設有停等區的路口機車停在停等區框內"
+  ],
+  "verify": "sim:scooter_swarm",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-TRF-008",
+  "milestone": "M1",
+  "area": "traffic",
+  "title": "綠燈時機車潮放行",
+  "acceptance": [
+   "綠燈後 3 s 內停等區機車 ≥ 80% 起步",
+   "機車起步先於汽車"
+  ],
+  "verify": "sim:scooter_swarm",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-TRF-009",
+  "milestone": "M1",
+  "area": "traffic",
+  "title": "兩段式左轉：機車進待轉區等候",
+  "acceptance": [
+   "標記兩段式左轉的路口，左轉機車先直行到待轉區",
+   "待橫向綠燈後再出發，不直接左轉"
+  ],
+  "verify": "sim:two_stage_left",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-TRF-010",
+  "milestone": "M1",
+  "area": "traffic",
+  "title": "交通密度依時段變化",
+  "acceptance": [
+   "08:00 與 18:00 密度最高，03:00 最低（至少低 70%）"
+  ],
+  "verify": "sim:traffic_density",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-TRF-011",
+  "milestone": "M1",
+  "area": "traffic",
+  "title": "公車：路線、站牌、LED 路線牌",
+  "acceptance": [
+   "公車沿固定路線行駛並在站牌停靠",
+   "車頭 LED 顯示路線號碼"
+  ],
+  "verify": "sim:bus_routes",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-TRF-012",
+  "milestone": "M1",
+  "area": "traffic",
+  "title": "計程車比例與招手",
+  "acceptance": [
+   "汽車中 10–20% 為黃色計程車"
+  ],
+  "verify": "sim:traffic_mix",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-TRF-013",
+  "milestone": "M1",
+  "area": "traffic",
+  "title": "AI 對玩家的反應：按喇叭、煞車、閃避",
+  "acceptance": [
+   "玩家擋路時 AI 煞停並按喇叭（horn 事件）"
+  ],
+  "verify": "sim:traffic_reactions",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-TRF-014",
+  "milestone": "M1",
+  "area": "traffic",
+  "title": "被撞的 AI 車轉為動態再回收",
+  "acceptance": [
+   "玩家撞擊 AI 車後該車被推動／打滑",
+   "數秒後回到車流或淡出回收"
+  ],
+  "verify": "sim:traffic_impact",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-TRF-015",
+  "milestone": "M1",
+  "area": "traffic",
+  "title": "以玩家為中心生成／回收與數量上限",
+  "acceptance": [
+   "半徑外的車輛被回收，車輛總數不超過上限",
+   "生成點不在玩家視線正前方 30 m 內"
+  ],
+  "verify": "sim:traffic_spawn",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-TRF-016",
+  "milestone": "M1",
+  "area": "traffic",
+  "title": "地面標線：停等區、待轉區、斑馬線、紅黃線",
+  "acceptance": [
+   "指定路口可見機車停等區與待轉區白框與字樣"
+  ],
+  "verify": "eval:art.taipei",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-TRF-017",
+  "milestone": "M1",
+  "area": "traffic",
+  "title": "交通效能：300 代理人 step < 2 ms",
+  "acceptance": [
+   "Node 中 300 台 AI 載具每 tick 平均 < 2 ms"
+  ],
+  "verify": "sim:traffic_perf",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-TRF-018",
+  "milestone": "M1",
+  "area": "traffic",
+  "title": "違規駕駛：玩家闖紅燈、逆向被記錄",
+  "acceptance": [
+   "玩家闖紅燈或逆向時產生 traffic_violation 事件（被目擊才計熱度）"
+  ],
+  "verify": "sim:traffic_violation",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-PED-001",
+  "milestone": "M1",
+  "area": "peds",
+  "title": "行人導航圖：人行道、騎樓、斑馬線、徒步區",
+  "acceptance": [
+   "行人圖由 world:build 產生，含 arcade 與 crossing 邊"
+  ],
+  "verify": "sim:ped_graph",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-PED-002",
+  "milestone": "M1",
+  "area": "peds",
+  "title": "行人路徑成功率 ≥ 98%",
+  "acceptance": [
+   "500 組隨機起訖點，98% 以上找到路徑且到達"
+  ],
+  "verify": "sim:ped_paths",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-PED-003",
+  "milestone": "M1",
+  "area": "peds",
+  "title": "行人走斑馬線並等行人綠燈",
+  "acceptance": [
+   "過馬路只走 crossing 邊，紅燈時等待"
+  ],
+  "verify": "sim:ped_crossing",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-PED-004",
+  "milestone": "M1",
+  "area": "peds",
+  "title": "作息：清晨早餐店與晨運長輩",
+  "acceptance": [
+   "06:00–09:00 早餐店 POI 附近行人密度提高，有長者類型"
+  ],
+  "verify": "sim:ped_schedules",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-PED-005",
+  "milestone": "M1",
+  "area": "peds",
+  "title": "作息：尖峰通勤人潮",
+  "acceptance": [
+   "08:00 捷運站出口附近行人密度為 03:00 的 4 倍以上"
+  ],
+  "verify": "sim:ped_schedules",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-PED-006",
+  "milestone": "M1",
+  "area": "peds",
+  "title": "作息：黃昏夜市人潮",
+  "acceptance": [
+   "夜市 zone 在 20:00 行人數 ≥ 14:00 的 3 倍"
+  ],
+  "verify": "sim:ped_schedules",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-PED-007",
+  "milestone": "M1",
+  "area": "peds",
+  "title": "作息：廟宇晚間信眾",
+  "acceptance": [
+   "19:00 廟埕行人 ≥ 15 且有參拜動作"
+  ],
+  "verify": "sim:ped_schedules",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-PED-008",
+  "milestone": "M1",
+  "area": "peds",
+  "title": "作息：深夜便利商店",
+  "acceptance": [
+   "01:00 街上人少，但便利商店門口仍有人"
+  ],
+  "verify": "sim:ped_schedules",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-PED-009",
+  "milestone": "M1",
+  "area": "peds",
+  "title": "倒垃圾儀式：垃圾車與居民",
+  "acceptance": [
+   "約 19:30 垃圾車沿路線播放樂曲並停靠",
+   "每個停靠點 ≥ 5 名居民提垃圾袋聚集，車走後散去"
+  ],
+  "verify": "sim:garbage_truck",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-PED-010",
+  "milestone": "M1",
+  "area": "peds",
+  "title": "行人反應：閃避、逃跑、跌倒爬起（無血）",
+  "acceptance": [
+   "高速載具接近時行人閃避或逃跑",
+   "被撞行人跌倒 2–5 s 後爬起並罵人（字幕）"
+  ],
+  "verify": "sim:ped_reactions",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-PED-011",
+  "milestone": "M1",
+  "area": "peds",
+  "title": "行人拿手機拍",
+  "acceptance": [
+   "目擊事件的部分行人進入 film 狀態 5–15 s"
+  ],
+  "verify": "sim:ped_filming",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-PED-012",
+  "milestone": "M1",
+  "area": "peds",
+  "title": "雨天：撐傘、躲騎樓、人數減少",
+  "acceptance": [
+   "下雨時街上行人減少 ≥ 40%，騎樓內比例上升",
+   "行人撐傘"
+  ],
+  "verify": "sim:ped_rain",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-PED-013",
+  "milestone": "M1",
+  "area": "peds",
+  "title": "攤位排隊人潮",
+  "acceptance": [
+   "雞排、珍奶等攤位前有排隊行人"
+  ],
+  "verify": "sim:ped_queues",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-PED-014",
+  "milestone": "M1",
+  "area": "peds",
+  "title": "西門町街頭藝人",
+  "acceptance": [
+   "傍晚徒步區有街頭藝人並有圍觀人群"
+  ],
+  "verify": "sim:ped_performers",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-PED-015",
+  "milestone": "M1",
+  "area": "peds",
+  "title": "外觀多樣：≥ 8 種服裝、年齡類型",
+  "acceptance": [
+   "行人外觀至少 8 種組合（學生、上班族、長者、遊客…）"
+  ],
+  "verify": "eval:art.taipei",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-PED-016",
+  "milestone": "M1",
+  "area": "peds",
+  "title": "行人效能：400 人 step < 2 ms",
+  "acceptance": [
+   "Node 中 400 名行人每 tick 平均 < 2 ms"
+  ],
+  "verify": "sim:ped_perf",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-PED-017",
+  "milestone": "M1",
+  "area": "peds",
+  "title": "台灣華語台詞（台語味）≥ 40 句",
+  "acceptance": [
+   "bark 字串表 zh-TW ≥ 40 句且有英文對照"
+  ],
+  "verify": "sim:barks",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-PED-018",
+  "milestone": "M1",
+  "area": "peds",
+  "title": "行人不生成在建物內",
+  "acceptance": [
+   "所有生成點距建物多邊形外 ≥ 0.3 m"
+  ],
+  "verify": "sim:ped_spawn",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-CLK-001",
+  "milestone": "M1",
+  "area": "clock",
+  "title": "遊戲時鐘：1 真實秒 = 1 遊戲分",
+  "acceptance": [
+   "setTimeScale 預設 60；24 真實分鐘一天"
+  ],
+  "verify": "sim:clock",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-CLK-002",
+  "milestone": "M1",
+  "area": "clock",
+  "title": "日夜光線與天空",
+  "acceptance": [
+   "06:00 晨光、12:00 白天、18:30 黃昏、21:00 夜（橘灰天空）各有截圖"
+  ],
+  "verify": "e2e:shots",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-CLK-003",
+  "milestone": "M1",
+  "area": "clock",
+  "title": "夜間窗燈、路燈、招牌開啟；白天關閉",
+  "acceptance": [
+   "白天招牌不發光，夜間發光"
+  ],
+  "verify": "e2e:shots",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-CLK-004",
+  "milestone": "M1",
+  "area": "clock",
+  "title": "天氣狀態機與午後雷陣雨",
+  "acceptance": [
+   "天氣在晴、陰、雨、雷雨間轉換",
+   "夏季 14:00–17:00 雷雨機率較高"
+  ],
+  "verify": "sim:weather",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-CLK-005",
+  "milestone": "M1",
+  "area": "clock",
+  "title": "雨的視覺：雨絲、水花、濕地",
+  "acceptance": [
+   "雨天有落下的雨絲與地面水花"
+  ],
+  "verify": "eval:art.craft",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-CLK-006",
+  "milestone": "M1",
+  "area": "clock",
+  "title": "雨影響抓地力、人潮與警方",
+  "acceptance": [
+   "rain > 0.5 時抓地係數 < 0.8、行人密度下降、警方改變戰術"
+  ],
+  "verify": "sim:weather_effects",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-CLK-007",
+  "milestone": "M1",
+  "area": "clock",
+  "title": "雷電閃光與雷聲",
+  "acceptance": [
+   "雷雨時有閃電照亮天空與 thunder 事件"
+  ],
+  "verify": "sim:weather",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-CLK-008",
+  "milestone": "M1",
+  "area": "clock",
+  "title": "雨停後路面漸乾",
+  "acceptance": [
+   "雨停後濕度在 20 遊戲分鐘內下降到 0.3 以下"
+  ],
+  "verify": "sim:weather",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-WNT-001",
+  "milestone": "M1",
+  "area": "wanted",
+  "title": "犯罪事件類型",
+  "acceptance": [
+   "撞人、撞車、偷車、推人、騎樓危險駕駛、闖紅燈、逆向皆產生 crime 事件與嚴重度"
+  ],
+  "verify": "sim:crimes",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-WNT-002",
+  "milestone": "M1",
+  "area": "wanted",
+  "title": "目擊者：視線內 35 m 的行人",
+  "acceptance": [
+   "只有與犯罪點有視線（建物不遮擋）且在範圍內的行人成為目擊者"
+  ],
+  "verify": "sim:witness",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-WNT-003",
+  "milestone": "M1",
+  "area": "wanted",
+  "title": "通報延遲：目擊者 4–10 s 後報警",
+  "acceptance": [
+   "熱度只在 report 事件時上升",
+   "目擊者在通報前被嚇跑或離開 60 m 則不通報"
+  ],
+  "verify": "sim:witness_report",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-WNT-004",
+  "milestone": "M1",
+  "area": "wanted",
+  "title": "路口監視器",
+  "acceptance": [
+   "監視器視野內的犯罪自動通報（延遲 2 s）",
+   "監視器位置在小地圖可見"
+  ],
+  "verify": "sim:cctv",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-WNT-005",
+  "milestone": "M1",
+  "area": "wanted",
+  "title": "無人目擊的犯罪不累積熱度",
+  "acceptance": [
+   "無行人、無監視器、無警察的地點犯罪後熱度維持 0"
+  ],
+  "verify": "sim:unwitnessed",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-WNT-006",
+  "milestone": "M1",
+  "area": "wanted",
+  "title": "熱度對應 1–3 級通緝",
+  "acceptance": [
+   "熱度門檻對應 1、2、3 級並產生 wantedLevel 事件"
+  ],
+  "verify": "sim:wanted_levels",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-WNT-007",
+  "milestone": "M1",
+  "area": "wanted",
+  "title": "躲藏時熱度下降",
+  "acceptance": [
+   "脫離警方視線 > 15 s 後熱度下降，最終歸零",
+   "在警方視線內不下降"
+  ],
+  "verify": "sim:wanted_decay",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-WNT-008",
+  "milestone": "M1",
+  "area": "wanted",
+  "title": "警力派遣隨等級升級",
+  "acceptance": [
+   "1 級：1 台巡邏車或警用機車；2 級：3 台；3 級：5 台並包夾"
+  ],
+  "verify": "sim:police_dispatch",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-WNT-009",
+  "milestone": "M1",
+  "area": "wanted",
+  "title": "警車追捕：車道圖＋直接追逐",
+  "acceptance": [
+   "警車在 60 s 內縮短與玩家距離（玩家靜止時）",
+   "警用機車可進入巷弄"
+  ],
+  "verify": "sim:police_chase",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-WNT-010",
+  "milestone": "M1",
+  "area": "wanted",
+  "title": "逮捕：被警察貼近停止 3 s",
+  "acceptance": [
+   "通緝中停止且警察 4 m 內 3 s → arrest 事件，扣錢並在派出所重生"
+  ],
+  "verify": "sim:arrest",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-WNT-011",
+  "milestone": "M1",
+  "area": "wanted",
+  "title": "警察記憶：載具與主角",
+  "acceptance": [
+   "警方記得最後目擊的載具；換車且未被看到時熱度下降加速 2 倍",
+   "再犯時基礎反應更快"
+  ],
+  "verify": "sim:police_memory",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-WNT-012",
+  "milestone": "M1",
+  "area": "wanted",
+  "title": "雨天警方戰術",
+  "acceptance": [
+   "大雨時警車速度上限降低、警用機車減少"
+  ],
+  "verify": "sim:weather_effects",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-WNT-013",
+  "milestone": "M1",
+  "area": "wanted",
+  "title": "警察親眼目擊立即升熱度",
+  "acceptance": [
+   "警察視線內犯罪不經延遲直接增加熱度"
+  ],
+  "verify": "sim:witness",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-WNT-014",
+  "milestone": "M1",
+  "area": "wanted",
+  "title": "HUD 通緝指示與搜索範圍",
+  "acceptance": [
+   "通緝時 HUD 顯示等級方塊，小地圖顯示搜索圈"
+  ],
+  "verify": "e2e:hud",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-WNT-015",
+  "milestone": "M1",
+  "area": "wanted",
+  "title": "巷弄甩掉警察（機器人）",
+  "acceptance": [
+   "bot 在 2 級通緝下騎入巷弄可在 120 s 內脫離通緝"
+  ],
+  "verify": "e2e:police_escape",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-WNT-016",
+  "milestone": "M1",
+  "area": "wanted",
+  "title": "警燈與警笛",
+  "acceptance": [
+   "警車紅藍警燈閃爍並有 siren 音效"
+  ],
+  "verify": "eval:art.readability",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-WNT-017",
+  "milestone": "M1",
+  "area": "wanted",
+  "title": "尊重信仰：廟埕與遶境不可攻擊",
+  "acceptance": [
+   "在廟埕 zone 內推人與撞人被阻擋（不產生跌倒），顯示提示"
+  ],
+  "verify": "sim:temple_respect",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-WNT-018",
+  "milestone": "M1",
+  "area": "wanted",
+  "title": "重傷送醫流程（無死亡畫面）",
+  "acceptance": [
+   "玩家受重撞（健康歸零）→ 淡出、在診所醒來、扣醫藥費"
+  ],
+  "verify": "sim:hospital",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-MIS-001",
+  "milestone": "M1",
+  "area": "missions",
+  "title": "任務框架：步驟、目標、標記、失敗、檢查點",
+  "acceptance": [
+   "任務以資料定義步驟；失敗可從檢查點重來",
+   "每步有目標文字 key 與地圖標記"
+  ],
+  "verify": "sim:mission_framework",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-MIS-002",
+  "milestone": "M1",
+  "area": "missions",
+  "title": "主線一〈最後一單〉（阿凱）：可完成",
+  "acceptance": [
+   "腳本化輸入完成整個任務",
+   "包含取餐、限時送達、彪哥來電字幕"
+  ],
+  "verify": "sim:mission_main1",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-MIS-003",
+  "milestone": "M1",
+  "area": "missions",
+  "title": "主線二〈夜市逃亡〉（小芸）：可完成",
+  "acceptance": [
+   "載客離開夜市、甩掉 2 級通緝、抵達安全點"
+  ],
+  "verify": "sim:mission_main2",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-MIS-004",
+  "milestone": "M1",
+  "area": "missions",
+  "title": "主線三〈龍福寺前〉（雙主角切換）：可完成",
+  "acceptance": [
+   "任務中需切換主角至少一次",
+   "結局在廟前，尊重呈現"
+  ],
+  "verify": "sim:mission_main3",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-MIS-005",
+  "milestone": "M1",
+  "area": "missions",
+  "title": "失敗公平：原因清楚、重試快",
+  "acceptance": [
+   "失敗畫面顯示原因；重試 < 3 s 回到檢查點"
+  ],
+  "verify": "sim:mission_framework",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-MIS-006",
+  "milestone": "M1",
+  "area": "missions",
+  "title": "主線解鎖順序與存檔",
+  "acceptance": [
+   "主線一完成解鎖二、二完成解鎖三；進度寫入存檔"
+  ],
+  "verify": "sim:mission_progress",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-MIS-007",
+  "milestone": "M1",
+  "area": "missions",
+  "title": "任務對白中英字幕完整",
+  "acceptance": [
+   "所有任務台詞有 zh-TW 與 en"
+  ],
+  "verify": "sim:i18n_coverage",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-MIS-008",
+  "milestone": "M1",
+  "area": "missions",
+  "title": "機器人完成主線一（正式建置）",
+  "acceptance": [
+   "e2e bot 在正式建置上完成主線一，console 零錯誤"
+  ],
+  "verify": "e2e:mission_main1",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-MIS-009",
+  "milestone": "M1",
+  "area": "missions",
+  "title": "任務評分 ≥ 4",
+  "acceptance": [
+   "playtester 第 4 項 ≥ 4"
+  ],
+  "verify": "eval:play.missions",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-ACT-001",
+  "milestone": "M1",
+  "area": "activities",
+  "title": "外送支線：飽嗝外送接單、取餐、送達",
+  "acceptance": [
+   "從手機 app 接單，在真實餐飲 POI 取餐、送到住址",
+   "依時間與餐點完好度給錢"
+  ],
+  "verify": "sim:delivery",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-ACT-002",
+  "milestone": "M1",
+  "area": "activities",
+  "title": "外送可重複、隨機訂單",
+  "acceptance": [
+   "連續 5 單起訖點不同，皆來自 POI"
+  ],
+  "verify": "sim:delivery",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-ACT-003",
+  "milestone": "M1",
+  "area": "activities",
+  "title": "外送：撞擊損壞餐點",
+  "acceptance": [
+   "送餐途中碰撞降低餐點完好度與報酬"
+  ],
+  "verify": "sim:delivery",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-ACT-004",
+  "milestone": "M1",
+  "area": "activities",
+  "title": "街頭競速：檢查點賽道與對手",
+  "acceptance": [
+   "至少 2 條賽道穿過巷弄；有 3 名 AI 對手",
+   "名次與完成時間正確"
+  ],
+  "verify": "sim:race",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-ACT-005",
+  "milestone": "M1",
+  "area": "activities",
+  "title": "競速 AI 跑賽車線",
+  "acceptance": [
+   "AI 對手在無玩家干擾下 100% 完賽"
+  ],
+  "verify": "sim:race",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-ACT-006",
+  "milestone": "M1",
+  "area": "activities",
+  "title": "夾娃娃機小遊戲",
+  "acceptance": [
+   "在夾娃娃機店投 NT$10，移動爪子、下爪、可能夾到獎品",
+   "中獎機率可調且不為 0 或 100%"
+  ],
+  "verify": "sim:claw",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-ACT-007",
+  "milestone": "M1",
+  "area": "activities",
+  "title": "夾娃娃機 UI（正式建置）",
+  "acceptance": [
+   "e2e bot 玩一局夾娃娃機無錯誤"
+  ],
+  "verify": "e2e:claw",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-ACT-008",
+  "milestone": "M1",
+  "area": "activities",
+  "title": "支線入口在地圖與手機可見",
+  "acceptance": [
+   "地圖上顯示外送、競速、夾娃娃機圖示"
+  ],
+  "verify": "e2e:phone",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-PHN-001",
+  "milestone": "M1",
+  "area": "phone",
+  "title": "手機開關",
+  "acceptance": [
+   "按 Tab／手把 Back 開關手機，有滑入動畫"
+  ],
+  "verify": "e2e:phone",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-PHN-002",
+  "milestone": "M1",
+  "area": "phone",
+  "title": "地圖 app：真實街名、標記、設定導航點",
+  "acceptance": [
+   "全圖顯示街名與任務標記，點擊可設導航點"
+  ],
+  "verify": "e2e:phone",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-PHN-003",
+  "milestone": "M1",
+  "area": "phone",
+  "title": "GPS 路線沿車道圖",
+  "acceptance": [
+   "導航路線沿可行駛車道（尊重單行道）"
+  ],
+  "verify": "sim:gps_route",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-PHN-004",
+  "milestone": "M1",
+  "area": "phone",
+  "title": "訊息 app：任務驅動的對話串",
+  "acceptance": [
+   "彪哥、小芸、客戶對話隨任務進度出現"
+  ],
+  "verify": "sim:messages",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-PHN-005",
+  "milestone": "M1",
+  "area": "phone",
+  "title": "鄉民論壇：事件 30 s 內出現貼文",
+  "acceptance": [
+   "犯罪／事故被拍到後 30 遊戲秒內出現引用街名、時間、天氣的貼文"
+  ],
+  "verify": "sim:forum_posts",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-PHN-006",
+  "milestone": "M1",
+  "area": "phone",
+  "title": "論壇推噓與留言演進",
+  "acceptance": [
+   "貼文推噓數隨時間變化，留言 ≥ 3 則"
+  ],
+  "verify": "sim:forum_posts",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-PHN-007",
+  "milestone": "M1",
+  "area": "phone",
+  "title": "外送 app 介面",
+  "acceptance": [
+   "接單、目前訂單、收入紀錄"
+  ],
+  "verify": "e2e:phone",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-PHN-008",
+  "milestone": "M1",
+  "area": "phone",
+  "title": "手機實作符合 mockup",
+  "acceptance": [
+   "手機畫面使用 ui-mockup tokens，美術可讀性 ≥ 4"
+  ],
+  "verify": "eval:art.readability",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-UI-001",
+  "milestone": "M1",
+  "area": "ui",
+  "title": "HUD 實作（依 mockup tokens）",
+  "acceptance": [
+   "遊戲內 HUD 顯示小地圖、速度、通緝、目標收據、金錢債務、時間天氣"
+  ],
+  "verify": "e2e:hud",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-UI-002",
+  "milestone": "M1",
+  "area": "ui",
+  "title": "小地圖：真實街名、旋轉、警察點",
+  "acceptance": [
+   "小地圖隨玩家旋轉並顯示附近街名"
+  ],
+  "verify": "e2e:hud",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-UI-003",
+  "milestone": "M1",
+  "area": "ui",
+  "title": "字幕：說話者標籤、開關、大小",
+  "acceptance": [
+   "任務台詞以字幕顯示；設定可關閉與調大小"
+  ],
+  "verify": "e2e:subtitles",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-UI-004",
+  "milestone": "M1",
+  "area": "ui",
+  "title": "互動提示",
+  "acceptance": [
+   "靠近載具／商店顯示按鍵提示"
+  ],
+  "verify": "e2e:hud",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-UI-005",
+  "milestone": "M1",
+  "area": "ui",
+  "title": "標題畫面：新遊戲／繼續",
+  "acceptance": [
+   "標題畫面有新遊戲、繼續（有存檔時）、設定、製作名單"
+  ],
+  "verify": "e2e:title",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-UI-006",
+  "milestone": "M1",
+  "area": "ui",
+  "title": "暫停選單",
+  "acceptance": [
+   "Esc 暫停並顯示選單"
+  ],
+  "verify": "e2e:title",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-UI-007",
+  "milestone": "M1",
+  "area": "ui",
+  "title": "製作名單完整",
+  "acceptance": [
+   "遊戲內製作名單列出 CREDITS.md 全部項目",
+   "CREDITS.md 涵蓋所有 dependencies 與字型、資料來源"
+  ],
+  "verify": "sim:credits",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-UI-008",
+  "milestone": "M1",
+  "area": "ui",
+  "title": "載入畫面與進度",
+  "acceptance": [
+   "載入世界時顯示進度條與提示"
+  ],
+  "verify": "e2e:boot",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-UI-009",
+  "milestone": "M1",
+  "area": "ui",
+  "title": "通知 toast",
+  "acceptance": [
+   "通緝變化、新訊息、收入顯示短暫通知"
+  ],
+  "verify": "e2e:hud",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-UI-010",
+  "milestone": "M1",
+  "area": "ui",
+  "title": "選單與設定 mockup",
+  "acceptance": [
+   "ui-mockup/menu.html 含標題、暫停、設定、製作名單"
+  ],
+  "verify": "eval:art.readability",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-UI-011",
+  "milestone": "M1",
+  "area": "ui",
+  "title": "HUD 1080p 可讀性 ≥ 4",
+  "acceptance": [
+   "art-director 第 4 項 ≥ 4"
+  ],
+  "verify": "eval:art.readability",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-SET-001",
+  "milestone": "M1",
+  "area": "settings",
+  "title": "畫質預設 低／中／高",
+  "acceptance": [
+   "切換預設改變渲染解析度、陰影、可視距離、後製，draw calls 隨之變化"
+  ],
+  "verify": "e2e:settings",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-SET-002",
+  "milestone": "M1",
+  "area": "settings",
+  "title": "按鍵重設（含衝突偵測）",
+  "acceptance": [
+   "可重設任一動作按鍵；衝突時提示並交換",
+   "設定持久化"
+  ],
+  "verify": "sim:bindings",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-SET-003",
+  "milestone": "M1",
+  "area": "settings",
+  "title": "字幕設定",
+  "acceptance": [
+   "字幕開關與三種大小"
+  ],
+  "verify": "e2e:settings",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-SET-004",
+  "milestone": "M1",
+  "area": "settings",
+  "title": "防暈選項",
+  "acceptance": [
+   "FOV 滑桿、關閉鏡頭震動、關閉動態模糊、減少速度 FOV"
+  ],
+  "verify": "e2e:settings",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-SET-005",
+  "milestone": "M1",
+  "area": "settings",
+  "title": "音量滑桿",
+  "acceptance": [
+   "主音量、音樂、音效、環境、語音分別可調"
+  ],
+  "verify": "e2e:settings",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-SET-006",
+  "milestone": "M1",
+  "area": "settings",
+  "title": "語言切換 繁中／English",
+  "acceptance": [
+   "執行中切換語言，HUD 與手機立即更新"
+  ],
+  "verify": "e2e:lang",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-SET-007",
+  "milestone": "M1",
+  "area": "settings",
+  "title": "設定持久化",
+  "acceptance": [
+   "重新整理後設定保留（localStorage）"
+  ],
+  "verify": "e2e:settings",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-I18N-001",
+  "milestone": "M1",
+  "area": "i18n",
+  "title": "所有玩家可見字串走 i18n，中英完整",
+  "acceptance": [
+   "zh-TW 與 en 字串表鍵值一致，無缺漏"
+  ],
+  "verify": "sim:i18n_coverage",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-I18N-002",
+  "milestone": "M1",
+  "area": "i18n",
+  "title": "zh-TW 無簡體字",
+  "acceptance": [
+   "字串表與世界資料通過簡體字黑名單檢查"
+  ],
+  "verify": "sim:i18n_traditional",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-I18N-003",
+  "milestone": "M1",
+  "area": "i18n",
+  "title": "字型子集涵蓋所有用字",
+  "acceptance": [
+   "所有字串與店名、街名的字元都在 woff2 子集中"
+  ],
+  "verify": "sim:font_coverage",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-I18N-004",
+  "milestone": "M1",
+  "area": "i18n",
+  "title": "雙語路牌",
+  "acceptance": [
+   "路口有台北樣式雙語路牌（中文＋拼音）"
+  ],
+  "verify": "eval:art.taipei",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-SAV-001",
+  "milestone": "M1",
+  "area": "save",
+  "title": "存讀檔來回完全一致",
+  "acceptance": [
+   "serialize→load→serialize 兩份 JSON 完全相同",
+   "讀檔後再跑 600 tick 與原本狀態雜湊一致"
+  ],
+  "verify": "sim:save_roundtrip",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-SAV-002",
+  "milestone": "M1",
+  "area": "save",
+  "title": "自動存檔與繼續遊戲",
+  "acceptance": [
+   "完成任務時自動存檔；標題畫面繼續可回到該狀態"
+  ],
+  "verify": "e2e:save",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-SAV-003",
+  "milestone": "M1",
+  "area": "save",
+  "title": "存檔版本化",
+  "acceptance": [
+   "存檔含 version；舊版本經遷移函式可載入"
+  ],
+  "verify": "sim:save_roundtrip",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-AUD-001",
+  "milestone": "M1",
+  "area": "audio",
+  "title": "機車引擎合成（怠速、CVT、減速）",
+  "acceptance": [
+   "引擎聲隨 rpm 與油門變化；單元測試涵蓋參數對映"
+  ],
+  "verify": "sim:audio_engine",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-AUD-002",
+  "milestone": "M1",
+  "area": "audio",
+  "title": "汽車、公車、警車引擎與警笛",
+  "acceptance": [
+   "各載具種類有不同引擎聲；警笛為原創雙音"
+  ],
+  "verify": "sim:audio_engine",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-AUD-003",
+  "milestone": "M1",
+  "area": "audio",
+  "title": "環境音床：機車潮、人聲、夜市、廟宇、蟬鳴、雨",
+  "acceptance": [
+   "環境音依 AudioFrame.ambience 混音"
+  ],
+  "verify": "sim:audio_engine",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-AUD-004",
+  "milestone": "M1",
+  "area": "audio",
+  "title": "事件音效",
+  "acceptance": [
+   "所有 AudioEventType 都有對應合成音"
+  ],
+  "verify": "sim:audio_engine",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-AUD-005",
+  "milestone": "M1",
+  "area": "audio",
+  "title": "電台一：城市夜曲 FM（程序化）",
+  "acceptance": [
+   "種子化生成、可連續播放不重複"
+  ],
+  "verify": "sim:audio_radio",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-AUD-006",
+  "milestone": "M1",
+  "area": "audio",
+  "title": "電台二：夜市電台 AM（程序化）",
+  "acceptance": [
+   "種子化生成、風格與電台一明顯不同"
+  ],
+  "verify": "sim:audio_radio",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-AUD-007",
+  "milestone": "M1",
+  "area": "audio",
+  "title": "垃圾車樂曲：〈給愛麗絲〉〈少女的祈禱〉自行編曲",
+  "acceptance": [
+   "兩首音符表正確且為公有領域曲目"
+  ],
+  "verify": "sim:audio_tunes",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-AUD-008",
+  "milestone": "M1",
+  "area": "audio",
+  "title": "混音匯流排與音量",
+  "acceptance": [
+   "master/music/sfx/ambience/voice 可調，任務音效時音樂閃避"
+  ],
+  "verify": "sim:audio_engine",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-AUD-009",
+  "milestone": "M1",
+  "area": "audio",
+  "title": "音訊接入遊戲（正式建置無錯誤）",
+  "acceptance": [
+   "正式建置中 resume 後播放引擎與環境音，console 無錯誤"
+  ],
+  "verify": "e2e:audio",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-WLD-001",
+  "milestone": "M1",
+  "area": "world",
+  "title": "整個 bbox 串流與 LOD",
+  "acceptance": [
+   "全部區塊可載入；遠區塊以低 LOD 顯示"
+  ],
+  "verify": "e2e:streaming",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-WLD-002",
+  "milestone": "M1",
+  "area": "world",
+  "title": "地標：八角紅樓、龍福寺、紅磚寮老街、廣華夜市",
+  "acceptance": [
+   "四個地標在真實相對位置（誤差 < 15 m）並有專屬造型"
+  ],
+  "verify": "sim:landmarks",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-WLD-003",
+  "milestone": "M1",
+  "area": "world",
+  "title": "捷運站出入口（真實線色）",
+  "acceptance": [
+   "西門站、龍山寺站出入口有板南線藍與松山新店線綠標誌"
+  ],
+  "verify": "sim:landmarks",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-WLD-004",
+  "milestone": "M1",
+  "area": "world",
+  "title": "每個街廓都有可做或可發現的東西",
+  "acceptance": [
+   "每個 200 m 區塊至少 3 個互動或景點（POI、攤位、店、活動入口）"
+  ],
+  "verify": "sim:block_content",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-WLD-005",
+  "milestone": "M1",
+  "area": "world",
+  "title": "世界邊界與河岸",
+  "acceptance": [
+   "玩家無法離開 bounds；西側河岸有堤防",
+   "接近邊界有溫和阻擋"
+  ],
+  "verify": "sim:world_bounds",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-WLD-006",
+  "milestone": "M1",
+  "area": "world",
+  "title": "便利商店（諧仿品牌）明亮店面",
+  "acceptance": [
+   "全日便利／好厝邊店面發光並可互動"
+  ],
+  "verify": "eval:art.taipei",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-WLD-007",
+  "milestone": "M1",
+  "area": "world",
+  "title": "食物攤位蒸氣與油煙",
+  "acceptance": [
+   "夜市攤位有蒸氣／油煙粒子"
+  ],
+  "verify": "eval:art.taipei",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-WLD-008",
+  "milestone": "M1",
+  "area": "world",
+  "title": "廟宇：香煙、信眾、燈籠僅限廟宇",
+  "acceptance": [
+   "廟宇有香爐煙；紅燈籠只出現在廟宇，不在一般街道"
+  ],
+  "verify": "eval:art.originality",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-WLD-009",
+  "milestone": "M1",
+  "area": "world",
+  "title": "紅磚老街（清代與日治紅磚立面）",
+  "acceptance": [
+   "紅磚寮老街立面為紅磚拱廊樣式"
+  ],
+  "verify": "eval:art.taipei",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-WLD-010",
+  "milestone": "M1",
+  "area": "world",
+  "title": "活的城市評分 ≥ 4",
+  "acceptance": [
+   "playtester 第 2 項 ≥ 4"
+  ],
+  "verify": "eval:play.city",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-WLD-011",
+  "milestone": "M1",
+  "area": "world",
+  "title": "巷弄：窄巷可騎機車、汽車進不去",
+  "acceptance": [
+   "寬 < 3 m 的巷弄只允許機車與步行"
+  ],
+  "verify": "sim:alleys",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-REN-001",
+  "milestone": "M1",
+  "area": "render",
+  "title": "載具模型：機車、汽車、計程車、公車、警車、警用機車、垃圾車",
+  "acceptance": [
+   "七種載具有可辨識造型與燈"
+  ],
+  "verify": "eval:art.taipei",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-REN-002",
+  "milestone": "M1",
+  "area": "render",
+  "title": "行人模型與動作：走、站、拍手機、跌倒、撐傘",
+  "acceptance": [
+   "行人實例化並有走路擺動與狀態姿勢"
+  ],
+  "verify": "eval:art.readability",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-REN-003",
+  "milestone": "M1",
+  "area": "render",
+  "title": "LOD 漸變無明顯跳變",
+  "acceptance": [
+   "移動時建物 LOD 切換以淡入或抖動避免突跳"
+  ],
+  "verify": "eval:art.craft",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-REN-004",
+  "milestone": "M1",
+  "area": "render",
+  "title": "白天陰影",
+  "acceptance": [
+   "白天有方向光陰影（中、高畫質）"
+  ],
+  "verify": "eval:art.craft",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-REN-005",
+  "milestone": "M1",
+  "area": "render",
+  "title": "夜間頭燈與路燈光池",
+  "acceptance": [
+   "夜間路面有路燈光池與頭燈光錐"
+  ],
+  "verify": "eval:art.craft",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-REN-006",
+  "milestone": "M1",
+  "area": "render",
+  "title": "香煙與攤位蒸氣粒子",
+  "acceptance": [
+   "粒子系統在 draw call 預算內"
+  ],
+  "verify": "eval:art.craft",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-REN-007",
+  "milestone": "M1",
+  "area": "render",
+  "title": "美術總監全項 ≥ 4（M1）",
+  "acceptance": [
+   "reports/art/M1-*.md 五項皆 ≥ 4"
+  ],
+  "verify": "eval:art.all",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-DBG-001",
+  "milestone": "M1",
+  "area": "debug",
+  "title": "__game 完整 API（依 DEBUG_API.md）",
+  "acceptance": [
+   "DEBUG_API.md 列出的每個方法都存在且 e2e 呼叫成功"
+  ],
+  "verify": "e2e:debug_api",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-DBG-002",
+  "milestone": "M1",
+  "area": "debug",
+  "title": "遙測欄位完整",
+  "acceptance": [
+   "telemetry() 含 DEBUG_API.md 全部欄位且型別正確"
+  ],
+  "verify": "e2e:debug_api",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-DBG-003",
+  "milestone": "M1",
+  "area": "debug",
+  "title": "?bench=1 效能模式輸出 JSON",
+  "acceptance": [
+   "bench 模式跑飛越並產生 __game.benchReport（fps、frameMs 分位數、draw calls、三角形）"
+  ],
+  "verify": "e2e:bench_mode",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-DBG-004",
+  "milestone": "M1",
+  "area": "debug",
+  "title": "?norender=1 無渲染模式",
+  "acceptance": [
+   "norender 模式 sim 與 UI 正常，機器人可加速遊玩"
+  ],
+  "verify": "e2e:bot_core",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-TOOL-001",
+  "milestone": "M1",
+  "area": "debug",
+  "title": "verify 階梯輸出 ≤ 30 行並寫 logs/",
+  "acceptance": [
+   "npm run verify 輸出 ≤ 30 行，問題行以 ERROR/WARN 開頭，最後一行 VERIFY OK/FAILED"
+  ],
+  "verify": "sim:verify_contract",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-TOOL-002",
+  "milestone": "M1",
+  "area": "debug",
+  "title": "機器人試玩核心：生成、走路、上機車、騎路線",
+  "acceptance": [
+   "console 零錯誤、不低於地面、不卡住 > 5 s、完成時間在範圍內"
+  ],
+  "verify": "e2e:bot_core",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-TOOL-003",
+  "milestone": "M1",
+  "area": "debug",
+  "title": "features:summary",
+  "acceptance": [
+   "npm run features:summary 依里程碑與狀態統計"
+  ],
+  "verify": "sim:features_contract",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-PRF-001",
+  "milestone": "M1",
+  "area": "perf",
+  "title": "最糟視角 draw calls ≤ 2000",
+  "acceptance": [
+   "bench:ci 飛越全切片最糟視角 draw calls ≤ 2000"
+  ],
+  "verify": "e2e:bench_ci",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-PRF-002",
+  "milestone": "M1",
+  "area": "perf",
+  "title": "最糟視角三角形 ≤ 4M",
+  "acceptance": [
+   "bench:ci 飛越最糟視角三角形 ≤ 4,000,000"
+  ],
+  "verify": "e2e:bench_ci",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-PRF-003",
+  "milestone": "M1",
+  "area": "perf",
+  "title": "首次可玩下載 ≤ 25 MB",
+  "acceptance": [
+   "正式建置首次載入資源總和 ≤ 25 MB"
+  ],
+  "verify": "e2e:build_size",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-PRF-004",
+  "milestone": "M1",
+  "area": "perf",
+  "title": "區塊串流無 > 50 ms 卡頓（CPU）",
+  "acceptance": [
+   "飛越中 CPU 每幀時間（不含 GPU）無 > 50 ms 長幀"
+  ],
+  "verify": "e2e:bench_ci",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-PRF-005",
+  "milestone": "M1",
+  "area": "perf",
+  "title": "Sim 每 tick ≤ 4 ms（Node，全交通＋行人）",
+  "acceptance": [
+   "Node 中 19:00 西門町滿載情境平均 tick ≤ 4 ms"
+  ],
+  "verify": "sim:sim_perf",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-PRF-006",
+  "milestone": "M1",
+  "area": "perf",
+  "title": "記憶體：10 分鐘後 heap ≤ 600 MB",
+  "acceptance": [
+   "遊玩 10 分鐘 JS heap ≤ 600 MB 且無持續成長"
+  ],
+  "verify": "e2e:bench_ci",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-GATE-001",
+  "milestone": "M1",
+  "area": "gate",
+  "title": "npm run verify 全綠",
+  "acceptance": [
+   "完整 verify 最後一行 VERIFY OK"
+  ],
+  "verify": "sim:verify_contract",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-GATE-002",
+  "milestone": "M1",
+  "area": "gate",
+  "title": "美術總監各項 ≥ 4 無 blocker",
+  "acceptance": [
+   "最新 reports/art/M1-*.md SCORES 全 ≥ 4"
+  ],
+  "verify": "eval:art.all",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-GATE-003",
+  "milestone": "M1",
+  "area": "gate",
+  "title": "試玩員各項 ≥ 4 無 blocker",
+  "acceptance": [
+   "最新 reports/playtest/M1-*.md SCORES 全 ≥ 4，無未解 blocker"
+  ],
+  "verify": "eval:play.all",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-GATE-004",
+  "milestone": "M1",
+  "area": "gate",
+  "title": "PLAYTEST.md 十分鐘導覽路線",
+  "acceptance": [
+   "PLAYTEST.md 存在並給出十分鐘路線與操作說明"
+  ],
+  "verify": "eval:play.all",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-GATE-005",
+  "milestone": "M1",
+  "area": "gate",
+  "title": "DONE_M1.md 與證據",
+  "acceptance": [
+   "DONE_M1.md 含功能摘要、verify 輸出、兩位評審 SCORES、bench 結果"
+  ],
+  "verify": "eval:play.all",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-GATE-006",
+  "milestone": "M1",
+  "area": "gate",
+  "title": "系統交互評分 ≥ 4",
+  "acceptance": [
+   "playtester 第 3 項 ≥ 4"
+  ],
+  "verify": "eval:play.systems",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M1-GATE-007",
+  "milestone": "M1",
+  "area": "gate",
+  "title": "穩定度評分 ≥ 4",
+  "acceptance": [
+   "playtester 第 5 項 ≥ 4"
+  ],
+  "verify": "eval:play.stability",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M2-WLD-001",
+  "milestone": "M2",
+  "area": "world",
+  "title": "台北車站交通樞紐區",
+  "acceptance": [
+   "（粗略條目，M2 開始前細化）"
+  ],
+  "verify": "eval:play.all",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M2-WLD-002",
+  "milestone": "M2",
+  "area": "world",
+  "title": "大安林蔭大道與森林公園",
+  "acceptance": [
+   "（粗略條目，M2 開始前細化）"
+  ],
+  "verify": "eval:play.all",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M2-WLD-003",
+  "milestone": "M2",
+  "area": "world",
+  "title": "信義區超高層地標與空橋",
+  "acceptance": [
+   "（粗略條目，M2 開始前細化）"
+  ],
+  "verify": "eval:play.all",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M2-TRN-001",
+  "milestone": "M2",
+  "area": "traffic",
+  "title": "捷運搭乘與快速移動",
+  "acceptance": [
+   "（粗略條目，M2 開始前細化）"
+  ],
+  "verify": "eval:play.all",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M2-TRN-002",
+  "milestone": "M2",
+  "area": "traffic",
+  "title": "高架道路",
+  "acceptance": [
+   "（粗略條目，M2 開始前細化）"
+  ],
+  "verify": "eval:play.all",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M2-WNT-001",
+  "milestone": "M2",
+  "area": "wanted",
+  "title": "1–5 級通緝：路障與直升機",
+  "acceptance": [
+   "（粗略條目，M2 開始前細化）"
+  ],
+  "verify": "eval:play.all",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M2-CLK-001",
+  "milestone": "M2",
+  "area": "clock",
+  "title": "颱風事件：強風、淹水地下道",
+  "acceptance": [
+   "（粗略條目，M2 開始前細化）"
+  ],
+  "verify": "eval:play.all",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M2-MIS-001",
+  "milestone": "M2",
+  "area": "missions",
+  "title": "再八個任務",
+  "acceptance": [
+   "（粗略條目，M2 開始前細化）"
+  ],
+  "verify": "eval:play.all",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M2-GATE-001",
+  "milestone": "M2",
+  "area": "gate",
+  "title": "M2 評審各項 ≥ 4",
+  "acceptance": [
+   "（粗略條目，M2 開始前細化）"
+  ],
+  "verify": "eval:play.all",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M3-WLD-001",
+  "milestone": "M3",
+  "area": "world",
+  "title": "士林夜市",
+  "acceptance": [
+   "（粗略條目，M3 開始前細化）"
+  ],
+  "verify": "eval:play.all",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M3-WLD-002",
+  "milestone": "M3",
+  "area": "world",
+  "title": "北投溫泉",
+  "acceptance": [
+   "（粗略條目，M3 開始前細化）"
+  ],
+  "verify": "eval:play.all",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M3-WLD-003",
+  "milestone": "M3",
+  "area": "world",
+  "title": "陽明山山路與霧中競速",
+  "acceptance": [
+   "（粗略條目，M3 開始前細化）"
+  ],
+  "verify": "eval:play.all",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M3-WLD-004",
+  "milestone": "M3",
+  "area": "world",
+  "title": "河濱自行車道與夕陽碼頭",
+  "acceptance": [
+   "（粗略條目，M3 開始前細化）"
+  ],
+  "verify": "eval:play.all",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M3-FEA-001",
+  "milestone": "M3",
+  "area": "ui",
+  "title": "拍照模式",
+  "acceptance": [
+   "（粗略條目，M3 開始前細化）"
+  ],
+  "verify": "eval:play.all",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M3-FEA-002",
+  "milestone": "M3",
+  "area": "ui",
+  "title": "重播",
+  "acceptance": [
+   "（粗略條目，M3 開始前細化）"
+  ],
+  "verify": "eval:play.all",
+  "status": "failing",
+  "evidence": ""
+ },
+ {
+  "id": "M3-GATE-001",
+  "milestone": "M3",
+  "area": "gate",
+  "title": "M3 評審各項 ≥ 4",
+  "acceptance": [
+   "（粗略條目，M3 開始前細化）"
+  ],
+  "verify": "eval:play.all",
+  "status": "failing",
+  "evidence": ""
+ }
+]
